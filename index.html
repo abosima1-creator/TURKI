@@ -20,6 +20,8 @@
       --red: #ef4444;
       --red-soft: rgba(239, 68, 68, 0.15);
       --amber: #f59e0b;
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
       --ui-scale: 1;
     }
 
@@ -150,9 +152,7 @@
       min-width: 260px;
     }
 
-    .api-controls .input {
-      max-width: 340px;
-    }
+    .api-controls .input { max-width: 340px; }
 
     /* Filter Bar */
     .filter-bar {
@@ -161,7 +161,7 @@
       border-radius: 12px;
       padding: calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
       align-items: end;
     }
@@ -215,8 +215,56 @@
       gap: 6px;
     }
 
-    .add-price-input {
-      max-width: 82px;
+    .add-price-input { max-width: 82px; }
+
+    /* Technical Conditions Bar */
+    .tech-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: calc(10px * var(--ui-scale)) calc(16px * var(--ui-scale));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tech-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tech-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: calc(6px * var(--ui-scale)) calc(11px * var(--ui-scale));
+      border-radius: 8px;
+      font-size: calc(12px * var(--ui-scale));
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s ease;
+    }
+
+    .tech-chip:hover { border-color: var(--orange); }
+
+    .tech-chip.active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .tech-chip input {
+      accent-color: var(--green);
+      cursor: pointer;
+      margin: 0;
     }
 
     /* Main Split Grid */
@@ -260,9 +308,7 @@
     }
 
     /* Radar Table */
-    .table-wrap {
-      overflow-x: auto;
-    }
+    .table-wrap { overflow-x: auto; }
 
     table {
       width: 100%;
@@ -308,6 +354,26 @@
       display: block;
       font-size: calc(11px * var(--ui-scale));
       color: var(--muted);
+    }
+
+    .price-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--blue-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--blue);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-weight: 800;
+      font-size: calc(13px * var(--ui-scale));
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .price-trigger:hover {
+      background: var(--blue);
+      color: #070b12;
     }
 
     .up { color: var(--green); font-weight: 700; }
@@ -367,6 +433,28 @@
       border-color: rgba(139, 155, 180, 0.3);
     }
 
+    .mini-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .mini-tag {
+      font-size: calc(10px * var(--ui-scale));
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .mini-tag.ok {
+      background: var(--green-soft);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: var(--green);
+      font-weight: 700;
+    }
+
     /* Trade Plan Card */
     .plan-inputs {
       display: grid;
@@ -393,6 +481,15 @@
     .metric-item strong {
       font-size: calc(14px * var(--ui-scale));
       font-weight: 800;
+    }
+
+    .tech-info-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 8px;
     }
 
     .history-list {
@@ -598,7 +695,37 @@
       </div>
     </section>
 
-    <!-- Main Split: Candidates Table + Trade Plan -->
+    <!-- Technical Indicator Conditions Bar -->
+    <section class="tech-bar">
+      <div class="tech-chips">
+        <span class="panel-sub" style="font-weight:700; color:var(--orange);">شروط المؤشرات الفنية:</span>
+        <label class="tech-chip" id="chip-sma50">
+          <input type="checkbox" data-tech="sma50Cross" />
+          <span>اختراق متوسط 50</span>
+        </label>
+        <label class="tech-chip" id="chip-golden">
+          <input type="checkbox" data-tech="goldenCross" />
+          <span>تقاطع 50 مع 200</span>
+        </label>
+        <label class="tech-chip" id="chip-rsi50">
+          <input type="checkbox" data-tech="rsiAbove50" />
+          <span>RSI اخترق 50</span>
+        </label>
+        <label class="tech-chip" id="chip-macd">
+          <input type="checkbox" data-tech="macdBuy" />
+          <span>إشارة دخول MACD</span>
+        </label>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select class="input" id="tech-logic-mode" style="height:32px; width:auto; font-size:12px;">
+          <option value="ALL">تحقق كل الشروط المحددة (AND)</option>
+          <option value="ANY">تحقق أي شرط محدد (OR)</option>
+        </select>
+        <button class="btn" id="reset-tech-btn" style="padding:5px 10px;">مسح الفلاتر</button>
+      </div>
+    </section>
+
+    <!-- Main Split: Candidates Table + Trade Plan & Stock Info -->
     <div class="main-grid">
       <!-- Right Column: Candidates -->
       <section class="panel" id="radar-panel">
@@ -608,7 +735,7 @@
             <label style="font-size:11px; color:var(--muted); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
               <input type="checkbox" id="matched-only-chk" /> المطابقة للشروط فقط
             </label>
-            <span class="panel-sub">اضغط على أي سهم لفتح شارته.</span>
+            <span class="panel-sub">اضغط السهم لعرض معلوماته • اضغط <strong>السعر</strong> لفتح الشارت.</span>
           </div>
         </div>
 
@@ -617,11 +744,12 @@
             <thead>
               <tr>
                 <th data-sort="symbol">السهم <span class="sort-ind"></span></th>
-                <th data-sort="price">السعر <span class="sort-ind"></span></th>
+                <th data-sort="price">السعر (شارت) <span class="sort-ind"></span></th>
                 <th data-sort="changePct">التغير % <span class="sort-ind"></span></th>
                 <th data-sort="rvol">الحجم النسبي <span class="sort-ind"></span></th>
                 <th data-sort="volumeM">التداول <span class="sort-ind"></span></th>
                 <th data-sort="quantScore">نقاط الزخم <span class="sort-ind">▼</span></th>
+                <th>المؤشرات المتحققة</th>
                 <th data-sort="signal">الإشارات <span class="sort-ind"></span></th>
               </tr>
             </thead>
@@ -633,12 +761,18 @@
         </div>
       </section>
 
-      <!-- Left Column: Trade Plan -->
+      <!-- Left Column: Trade Plan & Stock Details -->
       <aside class="panel" id="plan-panel">
         <div class="panel-title">
-          <h2 id="plan-title">خطة الصفقة</h2>
-          <span class="panel-sub" id="plan-company">—</span>
+          <div>
+            <h2 id="plan-title">معلومات وخطة الصفقة</h2>
+            <span class="panel-sub" id="plan-company">—</span>
+          </div>
+          <button class="btn orange" id="open-selected-chart-btn" style="padding:5px 10px;">فتح الشارت</button>
         </div>
+
+        <!-- Technical Snapshot for Selected Stock -->
+        <div class="tech-info-box" id="plan-tech-snapshot"></div>
 
         <div class="plan-inputs">
           <div class="field">
@@ -765,8 +899,15 @@
           symbol: "YMAT",
           name: "J-Star Holding Co., Ltd.",
           price: 2.09,
+          prevClose: 2.43,
           high: 2.48,
           low: 1.98,
+          sma50: 3.15,
+          sma200: 5.40,
+          rsi14: 34.2,
+          prevRsi14: 39.0,
+          macdHist: -0.18,
+          prevMacdHist: -0.12,
           changePct: -14.0,
           rvol: 4.7,
           volumeM: 3.7,
@@ -792,8 +933,15 @@
           symbol: "LCID",
           name: "Lucid Group, Inc.",
           price: 2.97,
+          prevClose: 2.57,
           high: 3.05,
           low: 2.61,
+          sma50: 2.75,
+          sma200: 2.62,
+          rsi14: 61.5,
+          prevRsi14: 48.2,
+          macdHist: 0.09,
+          prevMacdHist: -0.02,
           changePct: 15.6,
           rvol: 2.8,
           volumeM: 34.2,
@@ -817,8 +965,15 @@
           symbol: "CHPT",
           name: "ChargePoint Holdings, Inc.",
           price: 0.82,
+          prevClose: 0.81,
           high: 0.85,
           low: 0.79,
+          sma50: 0.94,
+          sma200: 1.18,
+          rsi14: 44.0,
+          prevRsi14: 42.5,
+          macdHist: -0.01,
+          prevMacdHist: -0.03,
           changePct: 1.1,
           rvol: 0.9,
           volumeM: 12.6,
@@ -841,8 +996,15 @@
           symbol: "NVAX",
           name: "Novavax, Inc.",
           price: 7.61,
+          prevClose: 7.85,
           high: 7.92,
           low: 7.52,
+          sma50: 8.10,
+          sma200: 7.40,
+          rsi14: 47.0,
+          prevRsi14: 51.4,
+          macdHist: -0.06,
+          prevMacdHist: 0.01,
           changePct: -3.0,
           rvol: 0.8,
           volumeM: 33.0,
@@ -865,8 +1027,15 @@
           symbol: "PL",
           name: "Planet Labs PBC",
           price: 12.36,
+          prevClose: 11.82,
           high: 12.54,
           low: 11.75,
+          sma50: 11.95,
+          sma200: 10.40,
+          rsi14: 64.8,
+          prevRsi14: 49.5,
+          macdHist: 0.24,
+          prevMacdHist: -0.04,
           changePct: 4.6,
           rvol: 5.1,
           volumeM: 82.0,
@@ -889,8 +1058,15 @@
           symbol: "UEC",
           name: "Uranium Energy Corp.",
           price: 5.85,
+          prevClose: 6.95,
           high: 6.98,
           low: 5.68,
+          sma50: 6.70,
+          sma200: 6.45,
+          rsi14: 38.0,
+          prevRsi14: 49.0,
+          macdHist: -0.14,
+          prevMacdHist: -0.05,
           changePct: -15.8,
           rvol: 2.6,
           volumeM: 63.9,
@@ -913,8 +1089,15 @@
           symbol: "SERV",
           name: "Serve Robotics Inc.",
           price: 1.97,
+          prevClose: 2.18,
           high: 2.22,
           low: 1.91,
+          sma50: 2.40,
+          sma200: 2.85,
+          rsi14: 36.4,
+          prevRsi14: 44.0,
+          macdHist: -0.08,
+          prevMacdHist: -0.04,
           changePct: -9.8,
           rvol: 2.3,
           volumeM: 9.5,
@@ -937,8 +1120,15 @@
           symbol: "AMC",
           name: "AMC Entertainment",
           price: 3.78,
+          prevClose: 3.57,
           high: 3.84,
           low: 3.55,
+          sma50: 3.62,
+          sma200: 3.50,
+          rsi14: 58.2,
+          prevRsi14: 48.9,
+          macdHist: 0.05,
+          prevMacdHist: -0.01,
           changePct: 5.9,
           rvol: 1.7,
           volumeM: 64.3,
@@ -961,8 +1151,15 @@
           symbol: "EVGO",
           name: "EVgo Inc.",
           price: 4.15,
+          prevClose: 4.02,
           high: 4.21,
           low: 3.98,
+          sma50: 4.05,
+          sma200: 3.88,
+          rsi14: 55.6,
+          prevRsi14: 49.1,
+          macdHist: 0.04,
+          prevMacdHist: -0.01,
           changePct: 3.2,
           rvol: 1.9,
           volumeM: 14.8,
@@ -986,8 +1183,15 @@
           symbol: "1120",
           name: "مصرف الراجحي",
           price: 96.40,
+          prevClose: 95.00,
           high: 97.10,
           low: 95.00,
+          sma50: 95.20,
+          sma200: 91.80,
+          rsi14: 57.4,
+          prevRsi14: 49.0,
+          macdHist: 0.35,
+          prevMacdHist: -0.08,
           changePct: 1.4,
           rvol: 1.8,
           volumeM: 6.4,
@@ -1010,8 +1214,15 @@
           symbol: "2222",
           name: "أرامكو السعودية",
           price: 28.65,
+          prevClose: 28.40,
           high: 28.80,
           low: 28.35,
+          sma50: 28.50,
+          sma200: 28.10,
+          rsi14: 52.1,
+          prevRsi14: 48.7,
+          macdHist: 0.04,
+          prevMacdHist: 0.01,
           changePct: 0.9,
           rvol: 1.5,
           volumeM: 18.2,
@@ -1033,8 +1244,15 @@
           symbol: "2381",
           name: "الحفر العربية",
           price: 142.60,
+          prevClose: 139.20,
           high: 144.20,
           low: 139.10,
+          sma50: 140.00,
+          sma200: 134.50,
+          rsi14: 60.2,
+          prevRsi14: 49.4,
+          macdHist: 0.62,
+          prevMacdHist: -0.10,
           changePct: 2.4,
           rvol: 2.2,
           volumeM: 2.9,
@@ -1119,7 +1337,7 @@
       ]
     };
 
-    const STORAGE_KEY = "turki_radar_state_v7";
+    const STORAGE_KEY = "turki_radar_state_v8";
 
     function loadSavedState() {
       try {
@@ -1151,6 +1369,13 @@
       riskPct: Number(saved.riskPct) || TURKI_CONFIG.defaults.riskPct,
       uiScale: Number(saved.uiScale) || TURKI_CONFIG.defaults.uiScale,
       matchedOnly: Boolean(saved.matchedOnly),
+      techFilters: saved.techFilters || {
+        sma50Cross: false,
+        goldenCross: false,
+        rsiAbove50: false,
+        macdBuy: false
+      },
+      techLogic: saved.techLogic || "ALL",
       finnhubKey: saved.finnhubKey || TURKI_CONFIG.liveQuote.finnhubApiKey || "",
       sortKey: "quantScore",
       sortDir: "desc",
@@ -1175,6 +1400,8 @@
           riskPct: state.riskPct,
           uiScale: state.uiScale,
           matchedOnly: state.matchedOnly,
+          techFilters: state.techFilters,
+          techLogic: state.techLogic,
           finnhubKey: state.finnhubKey,
           customStocks
         }));
@@ -1193,12 +1420,38 @@
     const chartModal = document.getElementById("chart-modal");
     const modalChartArea = document.getElementById("modal-chart-area");
 
+    function evaluateTechnicalSignals(s) {
+      const prevClose = typeof s.prevClose === "number" ? s.prevClose : s.price / (1 + s.changePct / 100);
+      const sma50 = typeof s.sma50 === "number" ? s.sma50 : s.price * 0.98;
+      const sma200 = typeof s.sma200 === "number" ? s.sma200 : s.price * 0.94;
+      const rsi14 = typeof s.rsi14 === "number" ? s.rsi14 : 52;
+      const prevRsi14 = typeof s.prevRsi14 === "number" ? s.prevRsi14 : 48;
+      const macdHist = typeof s.macdHist === "number" ? s.macdHist : 0.02;
+      const prevMacdHist = typeof s.prevMacdHist === "number" ? s.prevMacdHist : -0.01;
+
+      const sma50Cross = s.price > sma50 && prevClose <= sma50 * 1.01;
+      const goldenCross = sma50 > sma200;
+      const rsiAbove50 = rsi14 > 50 && prevRsi14 <= 50.5;
+      const macdBuy = macdHist > 0 && macdHist > prevMacdHist;
+
+      return {
+        sma50,
+        sma200,
+        rsi14,
+        macdHist,
+        sma50Cross,
+        goldenCross,
+        rsiAbove50,
+        macdBuy
+      };
+    }
+
     function computeQuantBreakdown(s) {
       const r = TURKI_CONFIG.rules;
       const rvolPts = Math.min(r.rvolWeight, (Math.max(0, s.rvol) / r.rvolCap) * r.rvolWeight);
 
       const atrPct = s.price > 0 ? Math.max(0.5, (s.atr / s.price) * 100) : 2.0;
-      const dollarVolM = (s.price * s.volumeM);
+      const dollarVolM = s.price * s.volumeM;
       const liqPts = Math.min(r.dollarVolWeight, (dollarVolM / r.dollarVolCapM) * r.dollarVolWeight);
 
       const high = typeof s.high === "number" ? s.high : Math.max(s.price, s.price * 1.03);
@@ -1207,7 +1460,6 @@
       const closePos = Math.min(1, Math.max(0, (s.price - low) / range));
 
       if (state.quantMode === "rebound") {
-        // وضع الارتداد الكمّي: يفضل الهبوط الحاد مع ارتفاع RVOL والسيولة والإغلاق القريب من قاع الارتداد
         const dropPct = Math.max(0, -s.changePct);
         const dropAtrRatio = dropPct / atrPct;
         const reboundMovePts = Math.min(35, (dropAtrRatio / r.atrMultipleCap) * 35);
@@ -1220,7 +1472,6 @@
         };
       }
 
-      // وضع اختراق الزخم: المعادلة الرباعية الكاملة (100 نقطة)
       const posChange = Math.max(0, s.changePct);
       const atrRatio = posChange / atrPct;
       let momPts = Math.min(r.atrMomentumWeight, (atrRatio / r.atrMultipleCap) * r.atrMomentumWeight);
@@ -1238,18 +1489,30 @@
 
     function evaluateStock(s) {
       const q = computeQuantBreakdown(s);
+      const tech = evaluateTechnicalSignals(s);
       const quantScore = q.total;
+
       const priceOk = s.price >= state.minPrice && s.price <= TURKI_CONFIG.rules.maxPrice;
       const rvolOk = s.rvol >= TURKI_CONFIG.rules.minRvol;
       const volOk = s.volumeM >= TURKI_CONFIG.rules.minVolumeM;
       const changeOk = s.changePct >= state.minChange;
       const scoreOk = quantScore >= state.minScore;
-      const matched = priceOk && rvolOk && volOk && changeOk && scoreOk;
+
+      const activeTechKeys = Object.keys(state.techFilters).filter((k) => state.techFilters[k]);
+      let techOk = true;
+      if (activeTechKeys.length > 0) {
+        techOk = state.techLogic === "ANY"
+          ? activeTechKeys.some((k) => tech[k])
+          : activeTechKeys.every((k) => tech[k]);
+      }
+
+      const baseMatched = priceOk && rvolOk && volOk && changeOk && scoreOk;
+      const matched = baseMatched && techOk;
 
       let dynamicSignal = s.signal;
       let dynamicState = s.signalState;
       if (!matched) {
-        dynamicSignal = "خارج الشروط";
+        dynamicSignal = activeTechKeys.length > 0 && !techOk ? "لم يحقق المؤشر" : "خارج الشروط";
         dynamicState = "gray";
       } else if (state.quantMode === "rebound") {
         if (quantScore >= 60 && s.changePct <= -5 && s.rvol >= 2.0) {
@@ -1268,7 +1531,7 @@
           dynamicState = "amber";
         }
       }
-      return { matched, quantScore, quantDetail: q.detail, dynamicSignal, dynamicState };
+      return { matched, techOk, activeTechCount: activeTechKeys.length, quantScore, quantDetail: q.detail, tech, dynamicSignal, dynamicState };
     }
 
     function getFilteredStocks() {
@@ -1278,7 +1541,11 @@
           const ev = evaluateStock(s);
           return { ...s, quantScore: ev.quantScore, eval: ev };
         })
-        .filter((s) => !state.matchedOnly || s.eval.matched)
+        .filter((s) => {
+          if (s.eval.activeTechCount > 0 && !s.eval.techOk) return false;
+          if (state.matchedOnly && !s.eval.matched) return false;
+          return true;
+        })
         .sort((a, b) => {
           const av = state.sortKey === "signal" ? a.eval.dynamicSignal : a[state.sortKey];
           const bv = state.sortKey === "signal" ? b.eval.dynamicSignal : b[state.sortKey];
@@ -1299,11 +1566,18 @@
       document.getElementById("risk-input").value = state.riskPct;
       document.getElementById("matched-only-chk").checked = state.matchedOnly;
       document.getElementById("finnhub-key-input").value = state.finnhubKey;
+      document.getElementById("tech-logic-mode").value = state.techLogic;
+
       document.querySelectorAll(".seg-btn[data-market]").forEach((b) => {
         b.classList.toggle("active", b.dataset.market === state.market);
       });
       document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => {
         b.classList.toggle("active", b.dataset.mode === state.quantMode);
+      });
+      document.querySelectorAll(".tech-chip input[data-tech]").forEach((chk) => {
+        const key = chk.dataset.tech;
+        chk.checked = Boolean(state.techFilters[key]);
+        chk.closest(".tech-chip")?.classList.toggle("active", chk.checked);
       });
     }
 
@@ -1327,14 +1601,14 @@
       const summaryEl = document.getElementById("scan-summary");
       summaryEl.classList.toggle("live", state.isLiveActive);
       const sourceText = state.isLiveActive ? "أسعار مباشرة" : "بيانات مرجعية";
-      summaryEl.textContent = `مطابق ${matchedCount} من ${totalMarket} • ${sourceText} • آخر فحص ${state.lastScanTime}`;
+      summaryEl.textContent = `ظاهر ${list.length} من ${totalMarket} (مطابق ${matchedCount}) • ${sourceText} • آخر فحص ${state.lastScanTime}`;
 
       if (!list.some((s) => s.id === state.selectedId) && list.length > 0) {
         state.selectedId = list[0].id;
       }
 
       if (list.length === 0) {
-        radarTbody.innerHTML = `<tr><td colspan="7" class="empty-state">لا توجد أسهم مطابقة للشروط الحالية في ${marketLabel}.</td></tr>`;
+        radarTbody.innerHTML = `<tr><td colspan="8" class="empty-state">لا توجد أسهم مطابقة للشروط والمؤشرات المحددة في ${marketLabel}.</td></tr>`;
       } else {
         radarTbody.innerHTML = list.map((s) => {
           const chgClass = s.changePct >= 0 ? "up" : "down";
@@ -1347,23 +1621,44 @@
               : s.eval.dynamicState === "gray"
               ? "badge gray"
               : "badge";
+
+          const t = s.eval.tech;
+          const tags = [
+            t.sma50Cross ? `<span class="mini-tag ok">اخترق 50</span>` : "",
+            t.goldenCross ? `<span class="mini-tag ok">50>200</span>` : "",
+            t.rsiAbove50 ? `<span class="mini-tag ok">RSI>50</span>` : "",
+            t.macdBuy ? `<span class="mini-tag ok">MACD+</span>` : ""
+          ].filter(Boolean).join("") || `<span class="mini-tag">—</span>`;
+
           return `
             <tr data-id="${s.id}" class="${s.id === state.selectedId ? "selected" : ""}">
               <td class="sym-cell"><strong>${s.symbol}</strong><span>${s.name}</span></td>
-              <td><strong>${s.price.toFixed(2)}</strong></td>
+              <td><button type="button" class="price-trigger" data-chart-id="${s.id}" title="اضغط لفتح الشارت">${s.price.toFixed(2)}</button></td>
               <td class="${chgClass}">${chgText}</td>
               <td class="${rvolClass}">${s.rvol.toFixed(1)}×</td>
               <td>${s.volumeM.toFixed(1)}M</td>
               <td><span class="score-pill ${scoreClass}" title="${s.eval.quantDetail}">${s.quantScore}</span></td>
+              <td><div class="mini-tags">${tags}</div></td>
               <td><span class="${badgeClass}">${s.eval.dynamicSignal}</span></td>
             </tr>
           `;
         }).join("");
       }
 
+      // الضغط على صف السهم يحدّث خطة الصفقة ومعلومات السهم فقط دون فتح الشارت
       radarTbody.querySelectorAll("tr[data-id]").forEach((tr) => {
         tr.addEventListener("click", () => {
           state.selectedId = tr.dataset.id;
+          renderRadar();
+          renderTradePlan();
+        });
+      });
+
+      // الضغط على خلية السعر يفتح الشارت مباشرة
+      radarTbody.querySelectorAll(".price-trigger[data-chart-id]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.selectedId = btn.dataset.chartId;
           renderRadar();
           renderTradePlan();
           openStockModal(state.selectedId);
@@ -1378,8 +1673,22 @@
       if (!stock) return;
 
       const q = computeQuantBreakdown(stock);
-      document.getElementById("plan-title").textContent = `خطة الصفقة ${stock.symbol} (${q.total} نقطة)`;
+      const t = evaluateTechnicalSignals(stock);
+      document.getElementById("plan-title").textContent = `معلومات وخطة ${stock.symbol} (${q.total} نقطة)`;
       document.getElementById("plan-company").textContent = stock.name;
+
+      document.getElementById("plan-tech-snapshot").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <strong style="font-size:12px;">القراءة الفنية والكمّية</strong>
+          <span class="panel-sub">${q.detail}</span>
+        </div>
+        <div class="mini-tags">
+          <span class="mini-tag ${t.sma50Cross ? "ok" : ""}">SMA50: ${t.sma50.toFixed(2)} ${t.sma50Cross ? "✓" : ""}</span>
+          <span class="mini-tag ${t.goldenCross ? "ok" : ""}">SMA200: ${t.sma200.toFixed(2)} ${t.goldenCross ? "✓" : ""}</span>
+          <span class="mini-tag ${t.rsiAbove50 ? "ok" : ""}">RSI(14): ${t.rsi14.toFixed(1)} ${t.rsiAbove50 ? "✓" : ""}</span>
+          <span class="mini-tag ${t.macdBuy ? "ok" : ""}">MACD: ${t.macdHist >= 0 ? "+" : ""}${t.macdHist.toFixed(2)} ${t.macdBuy ? "✓" : ""}</span>
+        </div>
+      `;
 
       const entry = stock.price;
       const stop = Math.max(0.01, +(entry - stock.atr * 1.5).toFixed(2));
@@ -1464,6 +1773,7 @@
               const data = await res.json();
               if (typeof data.c === "number" && data.c > 0) {
                 stock.price = +data.c.toFixed(2);
+                if (typeof data.pc === "number" && data.pc > 0) stock.prevClose = +data.pc.toFixed(2);
                 if (typeof data.h === "number" && data.h > 0) stock.high = +data.h.toFixed(2);
                 if (typeof data.l === "number" && data.l > 0) stock.low = +data.l.toFixed(2);
                 if (typeof data.dp === "number") {
@@ -1729,6 +2039,28 @@
       });
     });
 
+    document.querySelectorAll(".tech-chip input[data-tech]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        state.techFilters[chk.dataset.tech] = chk.checked;
+        chk.closest(".tech-chip")?.classList.toggle("active", chk.checked);
+        persistState();
+        renderRadar();
+      });
+    });
+
+    document.getElementById("tech-logic-mode").addEventListener("change", (e) => {
+      state.techLogic = e.target.value;
+      persistState();
+      renderRadar();
+    });
+
+    document.getElementById("reset-tech-btn").addEventListener("click", () => {
+      state.techFilters = { sma50Cross: false, goldenCross: false, rsiAbove50: false, macdBuy: false };
+      persistState();
+      syncInputsFromState();
+      renderRadar();
+    });
+
     document.querySelectorAll("th[data-sort]").forEach((th) => {
       th.addEventListener("click", () => {
         const key = th.dataset.sort;
@@ -1796,6 +2128,10 @@
       renderTradePlan();
     });
 
+    document.getElementById("open-selected-chart-btn").addEventListener("click", () => {
+      if (state.selectedId) openStockModal(state.selectedId);
+    });
+
     document.getElementById("add-symbol-btn").addEventListener("click", () => {
       const raw = document.getElementById("new-symbol-input").value.trim().toUpperCase();
       if (!raw) return;
@@ -1816,8 +2152,15 @@
           symbol: raw,
           name: isKsa ? `سهم تاسي ${raw}` : `${raw} Equity`,
           price: initialPrice,
+          prevClose: +(initialPrice * 0.96).toFixed(2),
           high: +(initialPrice * 1.04).toFixed(2),
           low: +(initialPrice * 0.96).toFixed(2),
+          sma50: +(initialPrice * 0.97).toFixed(2),
+          sma200: +(initialPrice * 0.91).toFixed(2),
+          rsi14: 56.0,
+          prevRsi14: 48.5,
+          macdHist: 0.06,
+          prevMacdHist: -0.02,
           changePct: 3.4,
           rvol: 2.5,
           volumeM: 11.2,
