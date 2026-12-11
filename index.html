@@ -125,6 +125,34 @@
       color: var(--orange);
     }
 
+    /* Inline API Box */
+    .api-drawer {
+      background: var(--panel);
+      border: 1px solid var(--orange);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: none;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .api-drawer.open { display: flex; }
+
+    .api-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .api-controls .input {
+      max-width: 340px;
+    }
+
     /* Filter Bar */
     .filter-bar {
       background: var(--panel);
@@ -184,6 +212,10 @@
     .add-row {
       display: flex;
       gap: 6px;
+    }
+
+    .add-price-input {
+      max-width: 88px;
     }
 
     /* Main Split Grid */
@@ -464,11 +496,21 @@
       </div>
       <div class="header-actions">
         <span class="status-pill" id="scan-summary">جاري تحميل الرادار...</span>
-        <button class="btn" id="api-key-btn" title="إدخال أو تعديل مفتاح Finnhub">مفتاح الأسعار</button>
+        <button class="btn" id="api-key-btn">مفتاح الأسعار</button>
         <button class="btn orange" id="rescan-btn">فحص جديد</button>
         <button class="btn" id="snap-page-btn">الرادار القماشي</button>
       </div>
     </header>
+
+    <!-- Inline API Key Bar -->
+    <section class="api-drawer" id="api-drawer">
+      <div class="api-controls">
+        <input class="input" type="text" id="finnhub-key-input" placeholder="الصق مفتاح Finnhub API هنا..." />
+        <button class="btn orange" id="save-api-key-btn">حفظ المفتاح</button>
+        <button class="btn" id="clear-api-key-btn">مسح</button>
+      </div>
+      <span class="panel-sub">يُحفظ المفتاح محلياً في متصفحك لتحديث أسعار السوق الأمريكي عند الفحص.</span>
+    </section>
 
     <!-- Filter Controls -->
     <section class="filter-bar">
@@ -496,9 +538,10 @@
       </div>
 
       <div class="field">
-        <label>أضف رمزاً</label>
+        <label>أضف رمزاً وسعراً (اختياري)</label>
         <div class="add-row">
-          <input class="input" type="text" id="new-symbol-input" placeholder="مثال: SOUN أو 1120" />
+          <input class="input" type="text" id="new-symbol-input" placeholder="الرمز: WFF أو 1120" />
+          <input class="input add-price-input" type="number" id="new-price-input" step="0.01" min="0.01" placeholder="السعر" />
           <button class="btn" id="add-symbol-btn">إضافة</button>
         </div>
       </div>
@@ -631,12 +674,12 @@
        ===================================================================== */
     const TURKI_CONFIG = {
       liveQuote: {
-        finnhubApiKey: "", // ضع مفتاح Finnhub المجاني هنا أو عبر زر "مفتاح الأسعار" في الصفحة
-        proxyUrl: "" // اختياري: رابط وسيط JSON يعيد { "1120": { price, changePct }, ... }
+        finnhubApiKey: "",
+        proxyUrl: ""
       },
       rules: {
-        minRvol: 1.5, // الحد الأدنى للحجم النسبي للمطابقة
-        minVolumeM: 1.0 // الحد الأدنى لحجم التداول بالمليون
+        minRvol: 1.5,
+        minVolumeM: 1.0
       },
       defaults: {
         market: "US",
@@ -986,7 +1029,7 @@
       ]
     };
 
-    const STORAGE_KEY = "turki_radar_state_v4";
+    const STORAGE_KEY = "turki_radar_state_v5";
 
     function loadSavedState() {
       try {
@@ -1088,6 +1131,7 @@
       document.getElementById("capital-input").value = state.capital;
       document.getElementById("risk-input").value = state.riskPct;
       document.getElementById("matched-only-chk").checked = state.matchedOnly;
+      document.getElementById("finnhub-key-input").value = state.finnhubKey;
       document.querySelectorAll(".seg-btn[data-market]").forEach((b) => {
         b.classList.toggle("active", b.dataset.market === state.market);
       });
@@ -1543,8 +1587,14 @@
     document.getElementById("add-symbol-btn").addEventListener("click", () => {
       const raw = document.getElementById("new-symbol-input").value.trim().toUpperCase();
       if (!raw) return;
+      const customPriceRaw = parseFloat(document.getElementById("new-price-input").value);
       const isKsa = /^\d{4}$/.test(raw);
-      if (!TURKI_CONFIG.stocks.some((s) => s.symbol === raw)) {
+      const initialPrice = !Number.isNaN(customPriceRaw) && customPriceRaw > 0
+        ? +customPriceRaw.toFixed(2)
+        : (isKsa ? 35.0 : 5.40);
+
+      const existing = TURKI_CONFIG.stocks.find((s) => s.symbol === raw);
+      if (!existing) {
         TURKI_CONFIG.stocks.unshift({
           id: raw,
           isCustom: true,
@@ -1553,34 +1603,55 @@
           tickerCode: raw,
           symbol: raw,
           name: isKsa ? `سهم تاسي ${raw}` : `${raw} Equity`,
-          price: isKsa ? 35.0 : 5.40,
+          price: initialPrice,
           changePct: 3.4,
           rvol: 2.5,
           volumeM: 11.2,
-          atr: isKsa ? 0.85 : 0.42,
-          target: isKsa ? 38.5 : 6.90,
+          atr: +(initialPrice * 0.08).toFixed(2),
+          target: +(initialPrice * 1.25).toFixed(2),
           signal: "صعود",
           signalState: "green",
           strategyName: "اختراق صحيح +3",
           history: [{ date: "2026-12-11", type: "صعود", ret: 4.5 }],
-          candles: isKsa ? [32.5, 33.1, 33.8, 34.2, 35.0] : [4.6, 4.8, 4.95, 5.1, 5.4]
+          candles: [
+            +(initialPrice * 0.88).toFixed(2),
+            +(initialPrice * 0.92).toFixed(2),
+            +(initialPrice * 0.96).toFixed(2),
+            initialPrice
+          ]
         });
+      } else if (!Number.isNaN(customPriceRaw) && customPriceRaw > 0) {
+        existing.price = initialPrice;
+        if (Array.isArray(existing.candles) && existing.candles.length > 0) {
+          existing.candles[existing.candles.length - 1] = initialPrice;
+        }
       }
+
       state.market = isKsa ? "KSA" : "US";
       state.selectedId = raw;
       document.getElementById("new-symbol-input").value = "";
+      document.getElementById("new-price-input").value = "";
       persistState();
       syncInputsFromState();
       runFullScan();
     });
 
     document.getElementById("api-key-btn").addEventListener("click", () => {
-      const entered = window.prompt("أدخل مفتاح Finnhub API لتفعيل الأسعار الحية للسوق الأمريكي (اتركه فارغاً للإلغاء):", state.finnhubKey);
-      if (entered !== null) {
-        state.finnhubKey = entered.trim();
-        persistState();
-        runFullScan();
-      }
+      document.getElementById("api-drawer").classList.toggle("open");
+    });
+
+    document.getElementById("save-api-key-btn").addEventListener("click", () => {
+      state.finnhubKey = document.getElementById("finnhub-key-input").value.trim();
+      persistState();
+      document.getElementById("api-drawer").classList.remove("open");
+      runFullScan();
+    });
+
+    document.getElementById("clear-api-key-btn").addEventListener("click", () => {
+      state.finnhubKey = "";
+      document.getElementById("finnhub-key-input").value = "";
+      persistState();
+      runFullScan();
     });
 
     document.getElementById("close-modal-btn").addEventListener("click", () => {
