@@ -30,7 +30,7 @@
     }
 
     .app {
-      max-width: 1380px;
+      max-width: 1420px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -128,12 +128,12 @@
 
     .radars-split {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(540px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
       gap: 18px;
       align-items: start;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 620px) {
       .radars-split {
         grid-template-columns: 1fr;
       }
@@ -179,7 +179,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 14px;
     }
 
@@ -479,6 +479,7 @@
         mtfMinBullish: 4
       },
       items: [
+        // --- السوق الأمريكي (US) ---
         {
           id: "nvda",
           marketCode: "US",
@@ -510,6 +511,51 @@
           mtf: ["صاعد", "صاعد", "صاعد", "صاعد", "مراقبة", "صاعد"]
         },
         {
+          id: "aapl",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:AAPL",
+          tickerCode: "AAPL",
+          symbol: "AAPL",
+          market: "NASDAQ • US",
+          price: 238.40,
+          changePct: 1.15,
+          rsi: 58.6,
+          aboveMa: true,
+          maLabel: "فوق EMA 20 / 50",
+          rvol: 1.6,
+          mtf: ["صاعد", "صاعد", "مراقبة", "صاعد", "صاعد", "صاعد"]
+        },
+        {
+          id: "googl",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:GOOGL",
+          tickerCode: "GOOGL",
+          symbol: "GOOGL",
+          market: "NASDAQ • US",
+          price: 196.80,
+          changePct: 1.74,
+          rsi: 62.9,
+          aboveMa: true,
+          maLabel: "فوق EMA 20 / 50 / 200",
+          rvol: 1.9,
+          mtf: ["صاعد", "صاعد", "صاعد", "صاعد", "صاعد", "مراقبة"]
+        },
+        {
+          id: "lly",
+          marketCode: "US",
+          tvSymbol: "NYSE:LLY",
+          tickerCode: "LLY",
+          symbol: "LLY",
+          market: "NYSE • US",
+          price: 892.30,
+          changePct: 0.92,
+          rsi: 56.7,
+          aboveMa: true,
+          maLabel: "فوق EMA 50 / 200",
+          rvol: 1.5,
+          mtf: ["صاعد", "مراقبة", "صاعد", "صاعد", "صاعد", "صاعد"]
+        },
+        {
           id: "tsla",
           marketCode: "US",
           tvSymbol: "NASDAQ:TSLA",
@@ -524,6 +570,98 @@
           rvol: 1.1,
           mtf: ["هابط", "هابط", "صاعد", "صاعد", "صاعد", "صاعد"]
         },
+        {
+          id: "wff",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:WFF",
+          tickerCode: "WFF",
+          symbol: "WFF",
+          market: "NASDAQ • US",
+          price: 4.85,
+          changePct: 4.20,
+          rsi: 60.4,
+          aboveMa: true,
+          maLabel: "فوق VWAP و EMA 20",
+          rvol: 2.4,
+          mtf: ["صاعد", "صاعد", "صاعد", "مراقبة", "صاعد", "مراقبة"]
+        },
+        {
+          id: "dcoy",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:DCOY",
+          tickerCode: "DCOY",
+          symbol: "DCOY",
+          market: "NASDAQ • US",
+          price: 6.15,
+          changePct: 2.10,
+          rsi: 57.1,
+          aboveMa: true,
+          maLabel: "فوق EMA 20 / 50",
+          rvol: 1.7,
+          mtf: ["صاعد", "صاعد", "مراقبة", "صاعد", "مراقبة", "صاعد"]
+        },
+        {
+          id: "inuv",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:INUV",
+          tickerCode: "INUV",
+          symbol: "INUV",
+          market: "NASDAQ • US",
+          price: 3.42,
+          changePct: -1.45,
+          rsi: 44.8,
+          aboveMa: false,
+          maLabel: "تحت EMA 50",
+          rvol: 1.2,
+          mtf: ["هابط", "هابط", "مراقبة", "صاعد", "مراقبة", "هابط"]
+        },
+        {
+          id: "verb",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:VERB",
+          tickerCode: "VERB",
+          symbol: "VERB",
+          market: "NASDAQ • US",
+          price: 5.20,
+          changePct: 1.95,
+          rsi: 58.3,
+          aboveMa: true,
+          maLabel: "فوق EMA 20",
+          rvol: 1.6,
+          mtf: ["صاعد", "صاعد", "صاعد", "مراقبة", "صاعد", "مراقبة"]
+        },
+        {
+          id: "auvi",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:AUVI",
+          tickerCode: "AUVI",
+          symbol: "AUVI",
+          market: "NASDAQ • US",
+          price: 4.10,
+          changePct: -0.75,
+          rsi: 49.0,
+          aboveMa: false,
+          maLabel: "تحت EMA 20",
+          rvol: 1.0,
+          mtf: ["هابط", "مراقبة", "هابط", "صاعد", "مراقبة", "مراقبة"]
+        },
+        {
+          id: "wksp",
+          marketCode: "US",
+          tvSymbol: "NASDAQ:WKSP",
+          tickerCode: "WKSP",
+          symbol: "WKSP",
+          market: "NASDAQ • US",
+          price: 7.65,
+          changePct: 3.15,
+          rsi: 63.0,
+          aboveMa: true,
+          maLabel: "فوق EMA 20 / 50",
+          rvol: 2.0,
+          mtf: ["صاعد", "صاعد", "صاعد", "صاعد", "مراقبة", "مراقبة"]
+        },
+
+        // --- السوق السعودي (تاسي) ---
         {
           id: "1120",
           marketCode: "KSA",
@@ -568,6 +706,51 @@
           maLabel: "تحت SMA 50",
           rvol: 0.9,
           mtf: ["هابط", "مراقبة", "صاعد", "هابط", "صاعد", "مراقبة"]
+        },
+        {
+          id: "1180",
+          marketCode: "KSA",
+          tvSymbol: "TADAWUL:1180",
+          tickerCode: "1180",
+          symbol: "1180 — الأهلي",
+          market: "تاسي • KSA",
+          price: 38.90,
+          changePct: 1.56,
+          rsi: 61.2,
+          aboveMa: true,
+          maLabel: "فوق SMA 50 / 200",
+          rvol: 1.8,
+          mtf: ["صاعد", "صاعد", "صاعد", "مراقبة", "صاعد", "صاعد"]
+        },
+        {
+          id: "2381",
+          marketCode: "KSA",
+          tvSymbol: "TADAWUL:2381",
+          tickerCode: "2381",
+          symbol: "2381 — الحفر العربية",
+          market: "تاسي • KSA",
+          price: 142.60,
+          changePct: 2.08,
+          rsi: 62.7,
+          aboveMa: true,
+          maLabel: "فوق VWAP و SMA 50",
+          rvol: 1.9,
+          mtf: ["صاعد", "صاعد", "مراقبة", "صاعد", "صاعد", "مراقبة"]
+        },
+        {
+          id: "3008",
+          marketCode: "KSA",
+          tvSymbol: "TADAWUL:3008",
+          tickerCode: "3008",
+          symbol: "3008 — أسمنت الشمالية",
+          market: "تاسي • KSA",
+          price: 10.44,
+          changePct: -0.38,
+          rsi: 47.6,
+          aboveMa: false,
+          maLabel: "تحت SMA 50",
+          rvol: 1.0,
+          mtf: ["هابط", "مراقبة", "مراقبة", "صاعد", "مراقبة", "هابط"]
         }
       ]
     };
@@ -578,7 +761,7 @@
        window.snapdom = snapdom;
        ===================================================================== */
 
-    const VIEW_STATE_KEY = "snapdom_full_radar_state_v2";
+    const VIEW_STATE_KEY = "snapdom_full_radar_state_v3";
 
     const state = {
       marketFilter: "ALL",
@@ -722,20 +905,12 @@
       state.selectedItem = item;
       chartDrawer.classList.add("open");
 
-      if (item.marketCode === "US") {
-        chartTitle.textContent = `شارت ${item.symbol} (${item.tvSymbol})`;
-        chartSubtitle.textContent = `إطار ${state.selectedTf} • TradingView`;
-        externalChartLink.href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(item.tvSymbol)}`;
-        externalChartLink.textContent = "فتح في TradingView";
-        chartFrameWrap.innerHTML = `<iframe src="${buildTvEmbedUrl(item.tvSymbol, state.selectedTf)}" loading="lazy" allowfullscreen></iframe>`;
-      } else {
-        const ticker = item.tickerCode || item.id;
-        chartTitle.textContent = `شارت ${item.symbol}`;
-        chartSubtitle.textContent = `السوق السعودي (تاسي) • رمز ${ticker} • إطار ${state.selectedTf}`;
-        externalChartLink.href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(item.tvSymbol || "TADAWUL:" + ticker)}`;
-        externalChartLink.textContent = "فتح في TradingView";
-        chartFrameWrap.innerHTML = `<iframe src="${buildTvEmbedUrl(item.tvSymbol || "TADAWUL:" + ticker, state.selectedTf)}" loading="lazy" allowfullscreen></iframe>`;
-      }
+      const tvSym = item.tvSymbol || (item.marketCode === "KSA" ? `TADAWUL:${item.tickerCode || item.id}` : `NASDAQ:${item.tickerCode || item.symbol}`);
+      chartTitle.textContent = `شارت ${item.symbol} (${tvSym})`;
+      chartSubtitle.textContent = `${item.market} • إطار ${state.selectedTf}`;
+      externalChartLink.href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}`;
+      externalChartLink.textContent = "فتح في TradingView";
+      chartFrameWrap.innerHTML = `<iframe src="${buildTvEmbedUrl(tvSym, state.selectedTf)}" loading="lazy" allowfullscreen></iframe>`;
 
       chartDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
