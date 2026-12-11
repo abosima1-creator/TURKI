@@ -37,7 +37,7 @@
     }
 
     .container {
-      max-width: 1520px;
+      max-width: 1540px;
       margin: 0 auto;
       display: grid;
       gap: calc(12px * var(--ui-scale));
@@ -128,8 +128,8 @@
       color: var(--orange);
     }
 
-    /* Inline API Box */
-    .api-drawer {
+    /* Inline Drawers */
+    .drawer-box {
       background: var(--panel);
       border: 1px solid var(--orange);
       border-radius: 12px;
@@ -141,9 +141,9 @@
       justify-content: space-between;
     }
 
-    .api-drawer.open { display: flex; }
+    .drawer-box.open { display: flex; }
 
-    .api-controls {
+    .drawer-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -152,7 +152,84 @@
       min-width: 260px;
     }
 
-    .api-controls .input { max-width: 340px; }
+    /* Market Pulse Strip (Index + Liquidity) */
+    .market-pulse {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: calc(11px * var(--ui-scale)) calc(16px * var(--ui-scale));
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pulse-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .pulse-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      min-width: 145px;
+      display: grid;
+      gap: 2px;
+    }
+
+    .pulse-item .p-label {
+      color: var(--muted);
+      font-size: calc(11px * var(--ui-scale));
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pulse-item .p-val {
+      font-size: calc(14px * var(--ui-scale));
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-item .p-sub {
+      font-size: calc(11px * var(--ui-scale));
+      color: var(--muted);
+    }
+
+    .regime-pill {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: calc(12px * var(--ui-scale));
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .regime-pill.bull {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .regime-pill.bear {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .regime-pill.neutral {
+      background: var(--orange-soft);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
 
     /* Filter Bar */
     .filter-bar {
@@ -161,7 +238,7 @@
       border-radius: 12px;
       padding: calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 10px;
       align-items: end;
     }
@@ -270,7 +347,7 @@
     /* Main Split Grid */
     .main-grid {
       display: grid;
-      grid-template-columns: 1.95fr 1fr;
+      grid-template-columns: 2fr 1fr;
       gap: calc(12px * var(--ui-scale));
       align-items: start;
     }
@@ -316,7 +393,7 @@
     }
 
     th, td {
-      padding: calc(10px * var(--ui-scale)) calc(8px * var(--ui-scale));
+      padding: calc(9px * var(--ui-scale)) calc(7px * var(--ui-scale));
       border-bottom: 1px solid var(--border);
       text-align: right;
       white-space: nowrap;
@@ -343,6 +420,18 @@
       background: rgba(249, 115, 22, 0.10);
       outline: 1px solid rgba(249, 115, 22, 0.45);
     }
+
+    .star-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: calc(15px * var(--ui-scale));
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .star-btn.pinned { color: var(--amber); }
 
     .sym-cell strong {
       display: block;
@@ -384,7 +473,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 46px;
+      min-width: 44px;
       padding: 3px 8px;
       border-radius: 6px;
       font-weight: 800;
@@ -427,6 +516,12 @@
       border-color: rgba(34, 197, 94, 0.35);
     }
 
+    .badge.red {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
     .badge.gray {
       background: rgba(139, 155, 180, 0.14);
       color: var(--muted);
@@ -452,6 +547,16 @@
       background: var(--green-soft);
       border-color: rgba(34, 197, 94, 0.35);
       color: var(--green);
+      font-weight: 700;
+    }
+
+    .div-alert {
+      background: var(--red-soft);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: calc(11px * var(--ui-scale));
       font-weight: 700;
     }
 
@@ -626,6 +731,7 @@
         <span class="status-pill" id="scan-summary">جاري تحميل الرادار...</span>
         <button class="btn" id="font-dec-btn" title="تصغير الخط والشكل">A-</button>
         <button class="btn" id="font-inc-btn" title="تكبير الخط والشكل">A+</button>
+        <button class="btn" id="edit-market-btn">تحديث المؤشر والسيولة</button>
         <button class="btn" id="api-key-btn">مفتاح الأسعار</button>
         <button class="btn orange" id="rescan-btn">فحص جديد</button>
         <button class="btn" id="snap-page-btn">الرادار القماشي</button>
@@ -633,13 +739,25 @@
     </header>
 
     <!-- Inline API Key Bar -->
-    <section class="api-drawer" id="api-drawer">
-      <div class="api-controls">
-        <input class="input" type="text" id="finnhub-key-input" placeholder="الصق مفتاح Finnhub API هنا..." />
+    <section class="drawer-box" id="api-drawer">
+      <div class="drawer-controls">
+        <input class="input" style="max-width:340px;" type="text" id="finnhub-key-input" placeholder="الصق مفتاح Finnhub API هنا..." />
         <button class="btn orange" id="save-api-key-btn">حفظ المفتاح</button>
         <button class="btn" id="clear-api-key-btn">مسح</button>
       </div>
-      <span class="panel-sub">يُحفظ المفتاح محلياً في متصفحك لتحديث أسعار السوق الأمريكي عند الفحص.</span>
+      <span class="panel-sub">يُحفظ المفتاح محلياً في متصفحك لتحديث أسعار الأسهم الأمريكية ومؤشرات السوق عند الفحص.</span>
+    </section>
+
+    <!-- Inline Manual Market Index & Liquidity Editor -->
+    <section class="drawer-box" id="market-drawer">
+      <div class="drawer-controls" id="market-edit-fields"></div>
+      <button class="btn orange" id="save-market-pulse-btn">تطبيق القيم</button>
+    </section>
+
+    <!-- Market General Index & Liquidity Pulse Bar -->
+    <section class="market-pulse" id="market-pulse-bar">
+      <div class="pulse-cards" id="pulse-cards"></div>
+      <div id="market-regime-badge" class="regime-pill neutral">حالة السوق: متوازن</div>
     </section>
 
     <!-- Filter Controls -->
@@ -666,13 +784,18 @@
       </div>
 
       <div class="field">
-        <label>أقل سعر ($)</label>
+        <label>أقل سعر ($ / ر.س)</label>
         <input class="input" type="number" id="min-price" step="0.1" min="0" value="1" />
       </div>
 
       <div class="field">
         <label>أقل تغير %</label>
         <input class="input" type="number" id="min-change" step="0.5" value="-50" />
+      </div>
+
+      <div class="field">
+        <label>أقل سيولة نقدية (مليون)</label>
+        <input class="input" type="number" id="min-dollar-vol" step="1" min="0" value="0" />
       </div>
 
       <div class="field">
@@ -716,7 +839,7 @@
           <span>إشارة دخول MACD</span>
         </label>
       </div>
-      <div style="display:flex; gap:8px; align-items:center;">
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <select class="input" id="tech-logic-mode" style="height:32px; width:auto; font-size:12px;">
           <option value="ALL">تحقق كل الشروط المحددة (AND)</option>
           <option value="ANY">تحقق أي شرط محدد (OR)</option>
@@ -731,11 +854,14 @@
       <section class="panel" id="radar-panel">
         <div class="panel-title">
           <h2 id="radar-heading">مرشحو اليوم — السوق الأمريكي</h2>
-          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:11px; color:var(--amber); font-weight:700; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="watchlist-only-chk" /> المفضلة فقط ★
+            </label>
             <label style="font-size:11px; color:var(--muted); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
               <input type="checkbox" id="matched-only-chk" /> المطابقة للشروط فقط
             </label>
-            <span class="panel-sub">اضغط السهم لعرض معلوماته • اضغط <strong>السعر</strong> لفتح الشارت.</span>
+            <span class="panel-sub">اضغط السهم لمعلوماته • اضغط <strong>السعر</strong> للشارت.</span>
           </div>
         </div>
 
@@ -743,11 +869,12 @@
           <table>
             <thead>
               <tr>
+                <th style="width:28px;">★</th>
                 <th data-sort="symbol">السهم <span class="sort-ind"></span></th>
                 <th data-sort="price">السعر (شارت) <span class="sort-ind"></span></th>
                 <th data-sort="changePct">التغير % <span class="sort-ind"></span></th>
                 <th data-sort="rvol">الحجم النسبي <span class="sort-ind"></span></th>
-                <th data-sort="volumeM">التداول <span class="sort-ind"></span></th>
+                <th data-sort="dollarVolM">السيولة النقدية <span class="sort-ind"></span></th>
                 <th data-sort="quantScore">نقاط الزخم <span class="sort-ind">▼</span></th>
                 <th>المؤشرات المتحققة</th>
                 <th data-sort="signal">الإشارات <span class="sort-ind"></span></th>
@@ -757,7 +884,7 @@
           </table>
         </div>
         <div class="panel-sub" id="quant-formula-note">
-          المعادلة الرباعية (100): RVOL (35) + الزخم المعياري Change÷ATR% (30) + جودة الإغلاق (20) + السيولة الدولارية (15).
+          المعادلة الرباعية (100): RVOL (35) + الزخم المعياري Change÷ATR% (30) + جودة الإغلاق (20) + السيولة النقدية (15).
         </div>
       </section>
 
@@ -771,12 +898,14 @@
           <button class="btn orange" id="open-selected-chart-btn" style="padding:5px 10px;">فتح الشارت</button>
         </div>
 
+        <div id="plan-divergence-box"></div>
+
         <!-- Technical Snapshot for Selected Stock -->
         <div class="tech-info-box" id="plan-tech-snapshot"></div>
 
         <div class="plan-inputs">
           <div class="field">
-            <label>رأس المال ($)</label>
+            <label>رأس المال ($ / ر.س)</label>
             <input class="input" type="number" id="capital-input" value="10000" min="100" step="100" />
           </div>
           <div class="field">
@@ -865,6 +994,25 @@
         finnhubApiKey: "",
         proxyUrl: ""
       },
+      marketPulse: {
+        US: {
+          spyPrice: 598.40,
+          spyChg: 0.45,
+          qqqPrice: 514.20,
+          qqqChg: 0.72,
+          iwmPrice: 236.80,
+          iwmChg: 0.95,
+          vix: 14.8,
+          liquidityText: "$184.5B سيولة السوق"
+        },
+        KSA: {
+          tasiLevel: 12145.60,
+          tasiChg: 0.62,
+          liquiditySarB: 6.85,
+          advancingCount: 148,
+          decliningCount: 74
+        }
+      },
       rules: {
         minRvol: 1.5,
         minVolumeM: 1.0,
@@ -883,6 +1031,7 @@
         holdBars: 3,
         minPrice: 1.0,
         minChange: -50,
+        minDollarVol: 0,
         minScore: 0,
         feePct: 0.2,
         capital: 10000,
@@ -1337,7 +1486,7 @@
       ]
     };
 
-    const STORAGE_KEY = "turki_radar_state_v8";
+    const STORAGE_KEY = "turki_radar_state_v9";
 
     function loadSavedState() {
       try {
@@ -1357,18 +1506,26 @@
       });
     }
 
+    const pulseData = {
+      US: { ...TURKI_CONFIG.marketPulse.US, ...(saved.pulseUS || {}) },
+      KSA: { ...TURKI_CONFIG.marketPulse.KSA, ...(saved.pulseKSA || {}) }
+    };
+
     const state = {
       market: saved.market || TURKI_CONFIG.defaults.market,
       quantMode: saved.quantMode || TURKI_CONFIG.defaults.quantMode,
       holdBars: Number(saved.holdBars) || TURKI_CONFIG.defaults.holdBars,
       minPrice: saved.minPrice !== undefined ? Number(saved.minPrice) : TURKI_CONFIG.defaults.minPrice,
       minChange: saved.minChange !== undefined ? Number(saved.minChange) : TURKI_CONFIG.defaults.minChange,
+      minDollarVol: saved.minDollarVol !== undefined ? Number(saved.minDollarVol) : TURKI_CONFIG.defaults.minDollarVol,
       minScore: saved.minScore !== undefined ? Number(saved.minScore) : TURKI_CONFIG.defaults.minScore,
       feePct: saved.feePct !== undefined ? Number(saved.feePct) : TURKI_CONFIG.defaults.feePct,
       capital: Number(saved.capital) || TURKI_CONFIG.defaults.capital,
       riskPct: Number(saved.riskPct) || TURKI_CONFIG.defaults.riskPct,
       uiScale: Number(saved.uiScale) || TURKI_CONFIG.defaults.uiScale,
       matchedOnly: Boolean(saved.matchedOnly),
+      watchlistOnly: Boolean(saved.watchlistOnly),
+      watchlist: Array.isArray(saved.watchlist) ? saved.watchlist : ["PL", "LCID", "1120"],
       techFilters: saved.techFilters || {
         sma50Cross: false,
         goldenCross: false,
@@ -1394,15 +1551,20 @@
           holdBars: state.holdBars,
           minPrice: state.minPrice,
           minChange: state.minChange,
+          minDollarVol: state.minDollarVol,
           minScore: state.minScore,
           feePct: state.feePct,
           capital: state.capital,
           riskPct: state.riskPct,
           uiScale: state.uiScale,
           matchedOnly: state.matchedOnly,
+          watchlistOnly: state.watchlistOnly,
+          watchlist: state.watchlist,
           techFilters: state.techFilters,
           techLogic: state.techLogic,
           finnhubKey: state.finnhubKey,
+          pulseUS: pulseData.US,
+          pulseKSA: pulseData.KSA,
           customStocks
         }));
       } catch (_) {}
@@ -1420,6 +1582,110 @@
     const chartModal = document.getElementById("chart-modal");
     const modalChartArea = document.getElementById("modal-chart-area");
 
+    function renderMarketPulse() {
+      const cardsEl = document.getElementById("pulse-cards");
+      const badgeEl = document.getElementById("market-regime-badge");
+
+      if (state.market === "US") {
+        const u = pulseData.US;
+        const fmt = (v) => `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
+        const cls = (v) => (v >= 0 ? "up" : "down");
+        cardsEl.innerHTML = `
+          <div class="pulse-item">
+            <div class="p-label"><span>S&P 500 (SPY)</span><span class="${cls(u.spyChg)}">${fmt(u.spyChg)}</span></div>
+            <div class="p-val">${Number(u.spyPrice).toFixed(2)}</div>
+            <div class="p-sub">المؤشر العام الأمريكي</div>
+          </div>
+          <div class="pulse-item">
+            <div class="p-label"><span>NASDAQ (QQQ)</span><span class="${cls(u.qqqChg)}">${fmt(u.qqqChg)}</span></div>
+            <div class="p-val">${Number(u.qqqPrice).toFixed(2)}</div>
+            <div class="p-sub">مؤشر التكنولوجيا والنمو</div>
+          </div>
+          <div class="pulse-item">
+            <div class="p-label"><span>RUSSELL 2000 (IWM)</span><span class="${cls(u.iwmChg)}">${fmt(u.iwmChg)}</span></div>
+            <div class="p-val">${Number(u.iwmPrice).toFixed(2)}</div>
+            <div class="p-sub">مقياس الأسهم الصغيرة</div>
+          </div>
+          <div class="pulse-item">
+            <div class="p-label"><span>VIX & السيولة</span><span class="${u.vix <= 18 ? "up" : "amber"}">VIX ${Number(u.vix).toFixed(1)}</span></div>
+            <div class="p-val" style="color:var(--blue);">${u.liquidityText}</div>
+            <div class="p-sub">${u.vix <= 18 ? "تذبذب مستقر داعم للاختراق" : "تذبذب مرتفع — خفف المخاطرة"}</div>
+          </div>
+        `;
+
+        if (u.iwmChg >= 0.4 && u.spyChg >= 0) {
+          badgeEl.className = "regime-pill bull";
+          badgeEl.textContent = "حالة السوق الأمريكي: إيجابي داعم للزخم";
+        } else if (u.iwmChg <= -0.8 || u.spyChg <= -0.8) {
+          badgeEl.className = "regime-pill bear";
+          badgeEl.textContent = "حالة السوق الأمريكي: ضغط بيعي (احذر الاختراقات)";
+        } else {
+          badgeEl.className = "regime-pill neutral";
+          badgeEl.textContent = "حالة السوق الأمريكي: عرضي / انتقائي";
+        }
+      } else {
+        const k = pulseData.KSA;
+        const fmt = (v) => `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
+        const cls = (v) => (v >= 0 ? "up" : "down");
+        const liqStatus = k.liquiditySarB >= 6.5 ? "سيولة قوية" : k.liquiditySarB >= 4.5 ? "سيولة متوسطة" : "سيولة ضعيفة";
+        cardsEl.innerHTML = `
+          <div class="pulse-item">
+            <div class="p-label"><span>المؤشر العام (TASI)</span><span class="${cls(k.tasiChg)}">${fmt(k.tasiChg)}</span></div>
+            <div class="p-val">${Number(k.tasiLevel).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+            <div class="p-sub">تداول السعودية</div>
+          </div>
+          <div class="pulse-item">
+            <div class="p-label"><span>سيولة السوق (تاسي)</span><span class="${k.liquiditySarB >= 6.0 ? "up" : "amber"}">${liqStatus}</span></div>
+            <div class="p-val" style="color:var(--blue);">${Number(k.liquiditySarB).toFixed(2)} مليار ر.س</div>
+            <div class="p-sub">إجمالي قيمة التداول اليومية</div>
+          </div>
+          <div class="pulse-item">
+            <div class="p-label"><span>اتساع السوق</span><span class="up">صاعد ${k.advancingCount}</span></div>
+            <div class="p-val"><span class="up">${k.advancingCount}</span> <span class="panel-sub">/</span> <span class="down">${k.decliningCount}</span></div>
+            <div class="p-sub">الشركات الصاعدة مقابل الهابطة</div>
+          </div>
+        `;
+
+        if (k.tasiChg >= 0.3 && k.liquiditySarB >= 6.0) {
+          badgeEl.className = "regime-pill bull";
+          badgeEl.textContent = "حالة تاسي: سيولة نشطة واتجاه صاعد";
+        } else if (k.tasiChg <= -0.7 || k.liquiditySarB < 4.5) {
+          badgeEl.className = "regime-pill bear";
+          badgeEl.textContent = "حالة تاسي: حذر (ضعف سيولة أو هبوط)";
+        } else {
+          badgeEl.className = "regime-pill neutral";
+          badgeEl.textContent = "حالة تاسي: مسار عرضي مضاربي";
+        }
+      }
+    }
+
+    function openMarketEditor() {
+      const box = document.getElementById("market-drawer");
+      const fields = document.getElementById("market-edit-fields");
+      box.classList.toggle("open");
+      if (!box.classList.contains("open")) return;
+
+      if (state.market === "US") {
+        const u = pulseData.US;
+        fields.innerHTML = `
+          <div class="field" style="width:120px;"><label>SPY تغير %</label><input class="input" type="number" step="0.05" id="ed-spy-chg" value="${u.spyChg}" /></div>
+          <div class="field" style="width:120px;"><label>QQQ تغير %</label><input class="input" type="number" step="0.05" id="ed-qqq-chg" value="${u.qqqChg}" /></div>
+          <div class="field" style="width:120px;"><label>IWM تغير %</label><input class="input" type="number" step="0.05" id="ed-iwm-chg" value="${u.iwmChg}" /></div>
+          <div class="field" style="width:110px;"><label>مؤشر VIX</label><input class="input" type="number" step="0.1" id="ed-vix" value="${u.vix}" /></div>
+          <div class="field" style="width:170px;"><label>نص السيولة</label><input class="input" type="text" id="ed-us-liq" value="${u.liquidityText}" /></div>
+        `;
+      } else {
+        const k = pulseData.KSA;
+        fields.innerHTML = `
+          <div class="field" style="width:130px;"><label>نقاط تاسي</label><input class="input" type="number" step="1" id="ed-tasi-lvl" value="${k.tasiLevel}" /></div>
+          <div class="field" style="width:120px;"><label>تاسي تغير %</label><input class="input" type="number" step="0.05" id="ed-tasi-chg" value="${k.tasiChg}" /></div>
+          <div class="field" style="width:140px;"><label>السيولة (مليار ر.س)</label><input class="input" type="number" step="0.1" id="ed-ksa-liq" value="${k.liquiditySarB}" /></div>
+          <div class="field" style="width:110px;"><label>شركات صاعدة</label><input class="input" type="number" id="ed-ksa-adv" value="${k.advancingCount}" /></div>
+          <div class="field" style="width:110px;"><label>شركات هابطة</label><input class="input" type="number" id="ed-ksa-dec" value="${k.decliningCount}" /></div>
+        `;
+      }
+    }
+
     function evaluateTechnicalSignals(s) {
       const prevClose = typeof s.prevClose === "number" ? s.prevClose : s.price / (1 + s.changePct / 100);
       const sma50 = typeof s.sma50 === "number" ? s.sma50 : s.price * 0.98;
@@ -1434,16 +1700,7 @@
       const rsiAbove50 = rsi14 > 50 && prevRsi14 <= 50.5;
       const macdBuy = macdHist > 0 && macdHist > prevMacdHist;
 
-      return {
-        sma50,
-        sma200,
-        rsi14,
-        macdHist,
-        sma50Cross,
-        goldenCross,
-        rsiAbove50,
-        macdBuy
-      };
+      return { sma50, sma200, rsi14, macdHist, sma50Cross, goldenCross, rsiAbove50, macdBuy };
     }
 
     function computeQuantBreakdown(s) {
@@ -1451,7 +1708,7 @@
       const rvolPts = Math.min(r.rvolWeight, (Math.max(0, s.rvol) / r.rvolCap) * r.rvolWeight);
 
       const atrPct = s.price > 0 ? Math.max(0.5, (s.atr / s.price) * 100) : 2.0;
-      const dollarVolM = s.price * s.volumeM;
+      const dollarVolM = +(s.price * s.volumeM).toFixed(1);
       const liqPts = Math.min(r.dollarVolWeight, (dollarVolM / r.dollarVolCapM) * r.dollarVolWeight);
 
       const high = typeof s.high === "number" ? s.high : Math.max(s.price, s.price * 1.03);
@@ -1468,6 +1725,7 @@
         const total = Math.round(reboundMovePts + rvolReboundPts + bottomQualPts + liqPts);
         return {
           total,
+          dollarVolM,
           detail: `ارتداد:${Math.round(reboundMovePts)} | RVOL:${Math.round(rvolReboundPts)} | سيولة:${Math.round(liqPts)} | نطاق:${Math.round(bottomQualPts)}`
         };
       }
@@ -1483,18 +1741,32 @@
       const total = Math.max(0, Math.min(100, Math.round(rvolPts + momPts + closePts + liqPts)));
       return {
         total,
+        dollarVolM,
         detail: `RVOL:${Math.round(rvolPts)} | ATRزخم:${Math.round(momPts)} | إغلاق:${Math.round(closePts)} | سيولة:${Math.round(liqPts)}`
+      };
+    }
+
+    function checkMarketDivergence(s) {
+      const benchmarkChg = s.market === "US" ? pulseData.US.iwmChg : pulseData.KSA.tasiChg;
+      const isDivergent = s.changePct > 2.0 && s.rvol >= 2.2 && benchmarkChg <= -0.8;
+      return {
+        isDivergent,
+        text: isDivergent
+          ? `تنبيه تضارب سيولة: السهم صاعد بحجم مرتفع بينما المؤشر العام هابط (${benchmarkChg.toFixed(2)}%) — حركة فردية عالية المخاطرة.`
+          : ""
       };
     }
 
     function evaluateStock(s) {
       const q = computeQuantBreakdown(s);
       const tech = evaluateTechnicalSignals(s);
+      const div = checkMarketDivergence(s);
       const quantScore = q.total;
 
       const priceOk = s.price >= state.minPrice && s.price <= TURKI_CONFIG.rules.maxPrice;
       const rvolOk = s.rvol >= TURKI_CONFIG.rules.minRvol;
       const volOk = s.volumeM >= TURKI_CONFIG.rules.minVolumeM;
+      const dollarVolOk = q.dollarVolM >= state.minDollarVol;
       const changeOk = s.changePct >= state.minChange;
       const scoreOk = quantScore >= state.minScore;
 
@@ -1506,7 +1778,7 @@
           : activeTechKeys.every((k) => tech[k]);
       }
 
-      const baseMatched = priceOk && rvolOk && volOk && changeOk && scoreOk;
+      const baseMatched = priceOk && rvolOk && volOk && dollarVolOk && changeOk && scoreOk;
       const matched = baseMatched && techOk;
 
       let dynamicSignal = s.signal;
@@ -1524,14 +1796,25 @@
         }
       } else {
         if (quantScore >= 65 && s.changePct > 0) {
-          dynamicSignal = "صعود";
-          dynamicState = "green";
+          dynamicSignal = div.isDivergent ? "صعود (مخاطرة سوق)" : "صعود";
+          dynamicState = div.isDivergent ? "red" : "green";
         } else {
           dynamicSignal = "ترقب اليوم التالي";
           dynamicState = "amber";
         }
       }
-      return { matched, techOk, activeTechCount: activeTechKeys.length, quantScore, quantDetail: q.detail, tech, dynamicSignal, dynamicState };
+      return {
+        matched,
+        techOk,
+        activeTechCount: activeTechKeys.length,
+        quantScore,
+        dollarVolM: q.dollarVolM,
+        quantDetail: q.detail,
+        tech,
+        divergence: div,
+        dynamicSignal,
+        dynamicState
+      };
     }
 
     function getFilteredStocks() {
@@ -1539,9 +1822,10 @@
         .filter((s) => s.market === state.market)
         .map((s) => {
           const ev = evaluateStock(s);
-          return { ...s, quantScore: ev.quantScore, eval: ev };
+          return { ...s, quantScore: ev.quantScore, dollarVolM: ev.dollarVolM, eval: ev };
         })
         .filter((s) => {
+          if (state.watchlistOnly && !state.watchlist.includes(s.id)) return false;
           if (s.eval.activeTechCount > 0 && !s.eval.techOk) return false;
           if (state.matchedOnly && !s.eval.matched) return false;
           return true;
@@ -1560,11 +1844,13 @@
       document.getElementById("hold-bars").value = state.holdBars;
       document.getElementById("min-price").value = state.minPrice;
       document.getElementById("min-change").value = state.minChange;
+      document.getElementById("min-dollar-vol").value = state.minDollarVol;
       document.getElementById("min-score").value = state.minScore;
       document.getElementById("fee-pct").value = state.feePct;
       document.getElementById("capital-input").value = state.capital;
       document.getElementById("risk-input").value = state.riskPct;
       document.getElementById("matched-only-chk").checked = state.matchedOnly;
+      document.getElementById("watchlist-only-chk").checked = state.watchlistOnly;
       document.getElementById("finnhub-key-input").value = state.finnhubKey;
       document.getElementById("tech-logic-mode").value = state.techLogic;
 
@@ -1582,6 +1868,7 @@
     }
 
     function renderRadar() {
+      renderMarketPulse();
       const list = getFilteredStocks();
       const totalMarket = TURKI_CONFIG.stocks.filter((s) => s.market === state.market).length;
       const matchedCount = TURKI_CONFIG.stocks
@@ -1589,14 +1876,11 @@
         .filter((s) => evaluateStock(s).matched).length;
 
       const marketLabel = state.market === "US" ? "السوق الأمريكي" : "السوق السعودي";
+      const currencyUnit = state.market === "US" ? "$M" : "M ر.س";
       const modeLabel = state.quantMode === "rebound" ? "ارتداد كمّي" : "اختراق زخم";
       document.getElementById("radar-heading").textContent = `مرشحو اليوم — ${marketLabel} (${modeLabel})`;
       document.getElementById("lab-heading").textContent = `المختبر — ${marketLabel} بعد ${state.holdBars} شموع`;
       document.getElementById("hist-heading").textContent = `أداء رادارنا وتاريخياً بعد ${state.holdBars} شموع`;
-      document.getElementById("quant-formula-note").textContent =
-        state.quantMode === "rebound"
-          ? "وضع الارتداد الكمّي (100): هبوط معياري مقابل ATR (35) + حجم نسبي RVOL (35) + سيولة دولارية (15) + موقع النطاق (15)."
-          : "المعادلة الرباعية (100): RVOL (35) + الزخم المعياري Change÷ATR% (30) + جودة الإغلاق (20) + السيولة الدولارية (15).";
 
       const summaryEl = document.getElementById("scan-summary");
       summaryEl.classList.toggle("live", state.isLiveActive);
@@ -1608,9 +1892,10 @@
       }
 
       if (list.length === 0) {
-        radarTbody.innerHTML = `<tr><td colspan="8" class="empty-state">لا توجد أسهم مطابقة للشروط والمؤشرات المحددة في ${marketLabel}.</td></tr>`;
+        radarTbody.innerHTML = `<tr><td colspan="9" class="empty-state">لا توجد أسهم مطابقة للشروط والمؤشرات المحددة في ${marketLabel}.</td></tr>`;
       } else {
         radarTbody.innerHTML = list.map((s) => {
+          const isStarred = state.watchlist.includes(s.id);
           const chgClass = s.changePct >= 0 ? "up" : "down";
           const chgText = `${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(1)}%`;
           const rvolClass = s.rvol >= 4 ? "amber" : "";
@@ -1618,6 +1903,8 @@
           const badgeClass =
             s.eval.dynamicState === "green"
               ? "badge green"
+              : s.eval.dynamicState === "red"
+              ? "badge red"
               : s.eval.dynamicState === "gray"
               ? "badge gray"
               : "badge";
@@ -1632,11 +1919,12 @@
 
           return `
             <tr data-id="${s.id}" class="${s.id === state.selectedId ? "selected" : ""}">
+              <td><button type="button" class="star-btn ${isStarred ? "pinned" : ""}" data-star-id="${s.id}" title="تثبيت في المفضلة">${isStarred ? "★" : "☆"}</button></td>
               <td class="sym-cell"><strong>${s.symbol}</strong><span>${s.name}</span></td>
               <td><button type="button" class="price-trigger" data-chart-id="${s.id}" title="اضغط لفتح الشارت">${s.price.toFixed(2)}</button></td>
               <td class="${chgClass}">${chgText}</td>
               <td class="${rvolClass}">${s.rvol.toFixed(1)}×</td>
-              <td>${s.volumeM.toFixed(1)}M</td>
+              <td>${s.dollarVolM.toFixed(1)} ${currencyUnit}</td>
               <td><span class="score-pill ${scoreClass}" title="${s.eval.quantDetail}">${s.quantScore}</span></td>
               <td><div class="mini-tags">${tags}</div></td>
               <td><span class="${badgeClass}">${s.eval.dynamicSignal}</span></td>
@@ -1645,7 +1933,20 @@
         }).join("");
       }
 
-      // الضغط على صف السهم يحدّث خطة الصفقة ومعلومات السهم فقط دون فتح الشارت
+      radarTbody.querySelectorAll(".star-btn[data-star-id]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.starId;
+          if (state.watchlist.includes(id)) {
+            state.watchlist = state.watchlist.filter((x) => x !== id);
+          } else {
+            state.watchlist.push(id);
+          }
+          persistState();
+          renderRadar();
+        });
+      });
+
       radarTbody.querySelectorAll("tr[data-id]").forEach((tr) => {
         tr.addEventListener("click", () => {
           state.selectedId = tr.dataset.id;
@@ -1654,7 +1955,6 @@
         });
       });
 
-      // الضغط على خلية السعر يفتح الشارت مباشرة
       radarTbody.querySelectorAll(".price-trigger[data-chart-id]").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1674,8 +1974,15 @@
 
       const q = computeQuantBreakdown(stock);
       const t = evaluateTechnicalSignals(stock);
+      const div = checkMarketDivergence(stock);
+      const currencyUnit = stock.market === "US" ? "$M" : "M ر.س";
+
       document.getElementById("plan-title").textContent = `معلومات وخطة ${stock.symbol} (${q.total} نقطة)`;
-      document.getElementById("plan-company").textContent = stock.name;
+      document.getElementById("plan-company").textContent = `${stock.name} • السيولة: ${q.dollarVolM.toFixed(1)} ${currencyUnit}`;
+
+      document.getElementById("plan-divergence-box").innerHTML = div.isDivergent
+        ? `<div class="div-alert">${div.text}</div>`
+        : "";
 
       document.getElementById("plan-tech-snapshot").innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -1776,9 +2083,7 @@
                 if (typeof data.pc === "number" && data.pc > 0) stock.prevClose = +data.pc.toFixed(2);
                 if (typeof data.h === "number" && data.h > 0) stock.high = +data.h.toFixed(2);
                 if (typeof data.l === "number" && data.l > 0) stock.low = +data.l.toFixed(2);
-                if (typeof data.dp === "number") {
-                  stock.changePct = +data.dp.toFixed(2);
-                }
+                if (typeof data.dp === "number") stock.changePct = +data.dp.toFixed(2);
                 if (Array.isArray(stock.candles) && stock.candles.length > 0) {
                   stock.candles[stock.candles.length - 1] = stock.price;
                 }
@@ -1786,6 +2091,27 @@
               }
             })
           );
+
+          // تحديث مؤشرات SPY و QQQ و IWM تلقائياً إن توفر المفتاح
+          const idxSymbols = [
+            { sym: "SPY", priceKey: "spyPrice", chgKey: "spyChg" },
+            { sym: "QQQ", priceKey: "qqqPrice", chgKey: "qqqChg" },
+            { sym: "IWM", priceKey: "iwmPrice", chgKey: "iwmChg" }
+          ];
+          await Promise.all(
+            idxSymbols.map(async (idx) => {
+              const res = await fetch(
+                `https://finnhub.io/api/v1/quote?symbol=${idx.sym}&token=${encodeURIComponent(apiKey)}`
+              );
+              if (!res.ok) return;
+              const data = await res.json();
+              if (typeof data.c === "number" && data.c > 0) {
+                pulseData.US[idx.priceKey] = +data.c.toFixed(2);
+                if (typeof data.dp === "number") pulseData.US[idx.chgKey] = +data.dp.toFixed(2);
+              }
+            })
+          );
+          persistState();
         }
 
         if (proxyUrl) {
@@ -1798,9 +2124,7 @@
                 stock.price = +q.price.toFixed(2);
                 if (typeof q.high === "number" && q.high > 0) stock.high = +q.high.toFixed(2);
                 if (typeof q.low === "number" && q.low > 0) stock.low = +q.low.toFixed(2);
-                if (typeof q.changePct === "number") {
-                  stock.changePct = +q.changePct.toFixed(2);
-                }
+                if (typeof q.changePct === "number") stock.changePct = +q.changePct.toFixed(2);
                 if (Array.isArray(stock.candles) && stock.candles.length > 0) {
                   stock.candles[stock.candles.length - 1] = stock.price;
                 }
@@ -2012,17 +2336,33 @@
     }
 
     // Events
-    document.getElementById("font-dec-btn").addEventListener("click", () => {
-      applyUiScale(state.uiScale - 0.08);
-    });
+    document.getElementById("font-dec-btn").addEventListener("click", () => applyUiScale(state.uiScale - 0.08));
+    document.getElementById("font-inc-btn").addEventListener("click", () => applyUiScale(state.uiScale + 0.08));
 
-    document.getElementById("font-inc-btn").addEventListener("click", () => {
-      applyUiScale(state.uiScale + 0.08);
+    document.getElementById("edit-market-btn").addEventListener("click", openMarketEditor);
+    document.getElementById("save-market-pulse-btn").addEventListener("click", () => {
+      if (state.market === "US") {
+        pulseData.US.spyChg = Number(document.getElementById("ed-spy-chg").value) || 0;
+        pulseData.US.qqqChg = Number(document.getElementById("ed-qqq-chg").value) || 0;
+        pulseData.US.iwmChg = Number(document.getElementById("ed-iwm-chg").value) || 0;
+        pulseData.US.vix = Number(document.getElementById("ed-vix").value) || 15;
+        pulseData.US.liquidityText = document.getElementById("ed-us-liq").value.trim() || "$180B سيولة";
+      } else {
+        pulseData.KSA.tasiLevel = Number(document.getElementById("ed-tasi-lvl").value) || 12000;
+        pulseData.KSA.tasiChg = Number(document.getElementById("ed-tasi-chg").value) || 0;
+        pulseData.KSA.liquiditySarB = Number(document.getElementById("ed-ksa-liq").value) || 6.0;
+        pulseData.KSA.advancingCount = Number(document.getElementById("ed-ksa-adv").value) || 100;
+        pulseData.KSA.decliningCount = Number(document.getElementById("ed-ksa-dec").value) || 100;
+      }
+      persistState();
+      document.getElementById("market-drawer").classList.remove("open");
+      renderRadar();
     });
 
     document.querySelectorAll(".seg-btn[data-market]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.market = btn.dataset.market;
+        document.getElementById("market-drawer").classList.remove("open");
         persistState();
         syncInputsFromState();
         renderRadar();
@@ -2077,6 +2417,12 @@
       });
     });
 
+    document.getElementById("watchlist-only-chk").addEventListener("change", (e) => {
+      state.watchlistOnly = e.target.checked;
+      persistState();
+      renderRadar();
+    });
+
     document.getElementById("matched-only-chk").addEventListener("change", (e) => {
       state.matchedOnly = e.target.checked;
       persistState();
@@ -2099,6 +2445,12 @@
     document.getElementById("min-change").addEventListener("input", (e) => {
       const v = Number(e.target.value);
       state.minChange = Number.isNaN(v) ? -50 : v;
+      persistState();
+      renderRadar();
+    });
+
+    document.getElementById("min-dollar-vol").addEventListener("input", (e) => {
+      state.minDollarVol = Math.max(0, Number(e.target.value) || 0);
       persistState();
       renderRadar();
     });
@@ -2233,13 +2585,8 @@
       if (stock) renderModalChartContent(stock);
     });
 
-    document.getElementById("rescan-btn").addEventListener("click", () => {
-      runFullScan();
-    });
-
-    document.getElementById("snap-page-btn").addEventListener("click", () => {
-      downloadRadarSummaryImage();
-    });
+    document.getElementById("rescan-btn").addEventListener("click", runFullScan);
+    document.getElementById("snap-page-btn").addEventListener("click", downloadRadarSummaryImage);
 
     document.getElementById("modal-snap-btn").addEventListener("click", () => {
       const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId);
