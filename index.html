@@ -20,6 +20,7 @@
       --red: #ef4444;
       --red-soft: rgba(239, 68, 68, 0.15);
       --amber: #f59e0b;
+      --ui-scale: 1;
     }
 
     * { box-sizing: border-box; }
@@ -29,15 +30,15 @@
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-      padding: 14px;
-      font-size: 13px;
+      padding: calc(14px * var(--ui-scale));
+      font-size: calc(13px * var(--ui-scale));
     }
 
     .container {
-      max-width: 1460px;
+      max-width: 1480px;
       margin: 0 auto;
       display: grid;
-      gap: 12px;
+      gap: calc(12px * var(--ui-scale));
     }
 
     /* Header */
@@ -45,7 +46,7 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px 18px;
+      padding: calc(14px * var(--ui-scale)) calc(18px * var(--ui-scale));
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -55,21 +56,21 @@
 
     .brand-tag {
       color: var(--orange);
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
       font-weight: 800;
       letter-spacing: 0.6px;
     }
 
     .header h1 {
       margin: 2px 0;
-      font-size: 20px;
+      font-size: calc(20px * var(--ui-scale));
       font-weight: 800;
     }
 
     .header p {
       margin: 0;
       color: var(--muted);
-      font-size: 12px;
+      font-size: calc(12px * var(--ui-scale));
     }
 
     .header-actions {
@@ -81,7 +82,7 @@
 
     .status-pill {
       color: var(--muted);
-      font-size: 12px;
+      font-size: calc(12px * var(--ui-scale));
       background: var(--panel-2);
       border: 1px solid var(--border);
       padding: 6px 10px;
@@ -99,8 +100,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 12px;
+      padding: calc(7px * var(--ui-scale)) calc(12px * var(--ui-scale));
+      font-size: calc(12px * var(--ui-scale));
       font-weight: 700;
       cursor: pointer;
       transition: 0.15s ease;
@@ -158,10 +159,10 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 16px;
+      padding: calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
       align-items: end;
     }
 
@@ -172,7 +173,7 @@
 
     .field label {
       color: var(--muted);
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
       font-weight: 600;
     }
 
@@ -181,9 +182,9 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       color: var(--text);
-      height: 36px;
+      height: calc(36px * var(--ui-scale));
       padding: 0 10px;
-      font-size: 13px;
+      font-size: calc(13px * var(--ui-scale));
       width: 100%;
     }
 
@@ -200,7 +201,7 @@
       color: var(--muted);
       border-radius: 6px;
       font-weight: 700;
-      font-size: 12px;
+      font-size: calc(12px * var(--ui-scale));
       cursor: pointer;
     }
 
@@ -215,14 +216,14 @@
     }
 
     .add-price-input {
-      max-width: 88px;
+      max-width: 82px;
     }
 
     /* Main Split Grid */
     .main-grid {
       display: grid;
-      grid-template-columns: 1.85fr 1fr;
-      gap: 12px;
+      grid-template-columns: 1.9fr 1fr;
+      gap: calc(12px * var(--ui-scale));
       align-items: start;
     }
 
@@ -234,7 +235,7 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: calc(14px * var(--ui-scale));
       display: grid;
       gap: 10px;
     }
@@ -249,13 +250,13 @@
 
     .panel-title h2 {
       margin: 0;
-      font-size: 15px;
+      font-size: calc(15px * var(--ui-scale));
       font-weight: 800;
     }
 
     .panel-sub {
       color: var(--muted);
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
     }
 
     /* Radar Table */
@@ -269,7 +270,7 @@
     }
 
     th, td {
-      padding: 10px 8px;
+      padding: calc(10px * var(--ui-scale)) calc(8px * var(--ui-scale));
       border-bottom: 1px solid var(--border);
       text-align: right;
       white-space: nowrap;
@@ -277,7 +278,7 @@
 
     th {
       color: var(--muted);
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
       font-weight: 700;
       cursor: pointer;
       user-select: none;
@@ -299,13 +300,13 @@
 
     .sym-cell strong {
       display: block;
-      font-size: 13px;
+      font-size: calc(13px * var(--ui-scale));
       color: var(--text);
     }
 
     .sym-cell span {
       display: block;
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
       color: var(--muted);
     }
 
@@ -313,11 +314,41 @@
     .down { color: var(--red); font-weight: 700; }
     .amber { color: var(--amber); font-weight: 700; }
 
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: calc(12px * var(--ui-scale));
+      border: 1px solid transparent;
+    }
+
+    .score-pill.high {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .score-pill.mid {
+      background: var(--orange-soft);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .score-pill.low {
+      background: rgba(139, 155, 180, 0.14);
+      color: var(--muted);
+      border-color: rgba(139, 155, 180, 0.3);
+    }
+
     .badge {
       display: inline-block;
       padding: 3px 8px;
       border-radius: 6px;
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
       font-weight: 700;
       background: var(--orange-soft);
       color: var(--orange);
@@ -356,11 +387,11 @@
     .metric-item span {
       display: block;
       color: var(--muted);
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
     }
 
     .metric-item strong {
-      font-size: 14px;
+      font-size: calc(14px * var(--ui-scale));
       font-weight: 800;
     }
 
@@ -377,14 +408,14 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 7px 10px;
-      font-size: 12px;
+      font-size: calc(12px * var(--ui-scale));
     }
 
     /* Lab Table */
     .lab-badge {
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
       font-weight: 700;
     }
 
@@ -406,7 +437,7 @@
       border-radius: 8px;
       padding: 9px 12px;
       color: var(--muted);
-      font-size: 11px;
+      font-size: calc(11px * var(--ui-scale));
       line-height: 1.6;
     }
 
@@ -466,7 +497,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 14px;
-      font-size: 12px;
+      font-size: calc(12px * var(--ui-scale));
       color: var(--muted);
     }
 
@@ -496,6 +527,8 @@
       </div>
       <div class="header-actions">
         <span class="status-pill" id="scan-summary">جاري تحميل الرادار...</span>
+        <button class="btn" id="font-dec-btn" title="تصغير الخط والشكل">A-</button>
+        <button class="btn" id="font-inc-btn" title="تكبير الخط والشكل">A+</button>
         <button class="btn" id="api-key-btn">مفتاح الأسعار</button>
         <button class="btn orange" id="rescan-btn">فحص جديد</button>
         <button class="btn" id="snap-page-btn">الرادار القماشي</button>
@@ -523,7 +556,7 @@
       </div>
 
       <div class="field">
-        <label>مدة الصفقة (شموع يومية)</label>
+        <label>مدة الصفقة (شموع)</label>
         <input class="input" type="number" id="hold-bars" min="1" max="30" value="3" />
       </div>
 
@@ -533,11 +566,21 @@
       </div>
 
       <div class="field">
-        <label>تكلفة الصفقة دخلاً وخروجاً %</label>
-        <input class="input" type="number" id="fee-pct" step="0.05" min="0" value="0.2" />
+        <label>أقل تغير %</label>
+        <input class="input" type="number" id="min-change" step="0.5" value="-50" />
       </div>
 
       <div class="field">
+        <label>أقل نقاط زخم (0-100)</label>
+        <input class="input" type="number" id="min-score" min="0" max="100" step="5" value="0" />
+      </div>
+
+      <div class="field">
+        <label>تكلفة الصفقة %</label>
+        <input class="input" type="number" id="fee-pct" step="0.05" min="0" value="0.2" />
+      </div>
+
+      <div class="field" style="grid-column: span 2;">
         <label>أضف رمزاً وسعراً (اختياري)</label>
         <div class="add-row">
           <input class="input" type="text" id="new-symbol-input" placeholder="الرمز: WFF أو 1120" />
@@ -553,7 +596,7 @@
       <section class="panel" id="radar-panel">
         <div class="panel-title">
           <h2 id="radar-heading">مرشحو اليوم — السوق الأمريكي</h2>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <label style="font-size:11px; color:var(--muted); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
               <input type="checkbox" id="matched-only-chk" /> المطابقة للشروط فقط
             </label>
@@ -568,15 +611,16 @@
                 <th data-sort="symbol">السهم <span class="sort-ind"></span></th>
                 <th data-sort="price">السعر <span class="sort-ind"></span></th>
                 <th data-sort="changePct">التغير % <span class="sort-ind"></span></th>
-                <th data-sort="rvol">الحجم النسبي <span class="sort-ind">▼</span></th>
+                <th data-sort="rvol">الحجم النسبي <span class="sort-ind"></span></th>
                 <th data-sort="volumeM">التداول <span class="sort-ind"></span></th>
+                <th data-sort="quantScore">نقاط الزخم <span class="sort-ind">▼</span></th>
                 <th data-sort="signal">الإشارات <span class="sort-ind"></span></th>
               </tr>
             </thead>
             <tbody id="radar-tbody"></tbody>
           </table>
         </div>
-        <div class="panel-sub">لون الإشارة يتبع حكم المختبر: أخضر مثبت، أصفر محتمل، رمادي خارج الشروط.</div>
+        <div class="panel-sub">معادلة نقاط الزخم (100): 60 نقطة للحجم النسبي (سقف 5×) + 40 نقطة لنسبة التغير الصاعد (سقف +15%).</div>
       </section>
 
       <!-- Left Column: Trade Plan -->
@@ -679,15 +723,23 @@
       },
       rules: {
         minRvol: 1.5,
-        minVolumeM: 1.0
+        minVolumeM: 1.0,
+        maxPrice: 500.0,
+        rvolCap: 5.0,
+        rvolWeight: 60,
+        changeCap: 15.0,
+        changeWeight: 40
       },
       defaults: {
         market: "US",
         holdBars: 3,
         minPrice: 1.0,
+        minChange: -50,
+        minScore: 0,
         feePct: 0.2,
         capital: 10000,
-        riskPct: 1.0
+        riskPct: 1.0,
+        uiScale: 1.0
       },
       stocks: [
         // --- السوق الأمريكي (US) ---
@@ -1029,7 +1081,7 @@
       ]
     };
 
-    const STORAGE_KEY = "turki_radar_state_v5";
+    const STORAGE_KEY = "turki_radar_state_v6";
 
     function loadSavedState() {
       try {
@@ -1053,12 +1105,15 @@
       market: saved.market || TURKI_CONFIG.defaults.market,
       holdBars: Number(saved.holdBars) || TURKI_CONFIG.defaults.holdBars,
       minPrice: saved.minPrice !== undefined ? Number(saved.minPrice) : TURKI_CONFIG.defaults.minPrice,
+      minChange: saved.minChange !== undefined ? Number(saved.minChange) : TURKI_CONFIG.defaults.minChange,
+      minScore: saved.minScore !== undefined ? Number(saved.minScore) : TURKI_CONFIG.defaults.minScore,
       feePct: saved.feePct !== undefined ? Number(saved.feePct) : TURKI_CONFIG.defaults.feePct,
       capital: Number(saved.capital) || TURKI_CONFIG.defaults.capital,
       riskPct: Number(saved.riskPct) || TURKI_CONFIG.defaults.riskPct,
+      uiScale: Number(saved.uiScale) || TURKI_CONFIG.defaults.uiScale,
       matchedOnly: Boolean(saved.matchedOnly),
       finnhubKey: saved.finnhubKey || TURKI_CONFIG.liveQuote.finnhubApiKey || "",
-      sortKey: "rvol",
+      sortKey: "quantScore",
       sortDir: "desc",
       selectedId: TURKI_CONFIG.stocks[0].id,
       modalMode: "live",
@@ -1073,9 +1128,12 @@
           market: state.market,
           holdBars: state.holdBars,
           minPrice: state.minPrice,
+          minChange: state.minChange,
+          minScore: state.minScore,
           feePct: state.feePct,
           capital: state.capital,
           riskPct: state.riskPct,
+          uiScale: state.uiScale,
           matchedOnly: state.matchedOnly,
           finnhubKey: state.finnhubKey,
           customStocks
@@ -1083,36 +1141,57 @@
       } catch (_) {}
     }
 
+    function applyUiScale(scale) {
+      const clamped = Math.min(1.35, Math.max(0.85, +scale.toFixed(2)));
+      state.uiScale = clamped;
+      document.documentElement.style.setProperty("--ui-scale", clamped);
+      persistState();
+    }
+
     const radarTbody = document.getElementById("radar-tbody");
     const labTbody = document.getElementById("lab-tbody");
     const chartModal = document.getElementById("chart-modal");
     const modalChartArea = document.getElementById("modal-chart-area");
 
+    function computeQuantScore(s) {
+      const { rvolCap, rvolWeight, changeCap, changeWeight } = TURKI_CONFIG.rules;
+      const rvolPts = Math.min(rvolWeight, (Math.max(0, s.rvol) / rvolCap) * rvolWeight);
+      const posChange = Math.max(0, s.changePct);
+      const changePts = Math.min(changeWeight, (posChange / changeCap) * changeWeight);
+      return Math.round(rvolPts + changePts);
+    }
+
     function evaluateStock(s) {
-      const priceOk = s.price >= state.minPrice;
+      const quantScore = computeQuantScore(s);
+      const priceOk = s.price >= state.minPrice && s.price <= TURKI_CONFIG.rules.maxPrice;
       const rvolOk = s.rvol >= TURKI_CONFIG.rules.minRvol;
       const volOk = s.volumeM >= TURKI_CONFIG.rules.minVolumeM;
-      const matched = priceOk && rvolOk && volOk;
+      const changeOk = s.changePct >= state.minChange;
+      const scoreOk = quantScore >= state.minScore;
+      const matched = priceOk && rvolOk && volOk && changeOk && scoreOk;
 
       let dynamicSignal = s.signal;
       let dynamicState = s.signalState;
       if (!matched) {
         dynamicSignal = "خارج الشروط";
         dynamicState = "gray";
-      } else if (s.changePct >= 3 && s.rvol >= 1.8) {
+      } else if (quantScore >= 65 && s.changePct > 0) {
         dynamicSignal = "صعود";
         dynamicState = "green";
       } else {
         dynamicSignal = "ترقب اليوم التالي";
         dynamicState = "amber";
       }
-      return { matched, dynamicSignal, dynamicState };
+      return { matched, quantScore, dynamicSignal, dynamicState };
     }
 
     function getFilteredStocks() {
       return TURKI_CONFIG.stocks
         .filter((s) => s.market === state.market)
-        .map((s) => ({ ...s, eval: evaluateStock(s) }))
+        .map((s) => {
+          const ev = evaluateStock(s);
+          return { ...s, quantScore: ev.quantScore, eval: ev };
+        })
         .filter((s) => !state.matchedOnly || s.eval.matched)
         .sort((a, b) => {
           const av = state.sortKey === "signal" ? a.eval.dynamicSignal : a[state.sortKey];
@@ -1127,6 +1206,8 @@
     function syncInputsFromState() {
       document.getElementById("hold-bars").value = state.holdBars;
       document.getElementById("min-price").value = state.minPrice;
+      document.getElementById("min-change").value = state.minChange;
+      document.getElementById("min-score").value = state.minScore;
       document.getElementById("fee-pct").value = state.feePct;
       document.getElementById("capital-input").value = state.capital;
       document.getElementById("risk-input").value = state.riskPct;
@@ -1159,12 +1240,13 @@
       }
 
       if (list.length === 0) {
-        radarTbody.innerHTML = `<tr><td colspan="6" class="empty-state">لا توجد أسهم مطابقة للشروط الحالية في ${marketLabel}.</td></tr>`;
+        radarTbody.innerHTML = `<tr><td colspan="7" class="empty-state">لا توجد أسهم مطابقة للشروط الحالية في ${marketLabel}.</td></tr>`;
       } else {
         radarTbody.innerHTML = list.map((s) => {
           const chgClass = s.changePct >= 0 ? "up" : "down";
           const chgText = `${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(1)}%`;
           const rvolClass = s.rvol >= 4 ? "amber" : "";
+          const scoreClass = s.quantScore >= 65 ? "high" : s.quantScore >= 40 ? "mid" : "low";
           const badgeClass =
             s.eval.dynamicState === "green"
               ? "badge green"
@@ -1178,6 +1260,7 @@
               <td class="${chgClass}">${chgText}</td>
               <td class="${rvolClass}">${s.rvol.toFixed(1)}×</td>
               <td>${s.volumeM.toFixed(1)}M</td>
+              <td><span class="score-pill ${scoreClass}">${s.quantScore}</span></td>
               <td><span class="${badgeClass}">${s.eval.dynamicSignal}</span></td>
             </tr>
           `;
@@ -1200,7 +1283,8 @@
       const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId) || TURKI_CONFIG.stocks[0];
       if (!stock) return;
 
-      document.getElementById("plan-title").textContent = `خطة الصفقة ${stock.symbol}`;
+      const score = computeQuantScore(stock);
+      document.getElementById("plan-title").textContent = `خطة الصفقة ${stock.symbol} (${score} نقطة)`;
       document.getElementById("plan-company").textContent = stock.name;
 
       const entry = stock.price;
@@ -1441,11 +1525,11 @@
         <span><i class="dot" style="background:#38bdf8;"></i>المرجع ${stock.price.toFixed(2)}</span>
         <span><i class="dot" style="background:#ef4444;"></i>الوقف ${stop.toFixed(2)}</span>
         <span><i class="dot" style="background:#f59e0b;"></i>هدف محتمل استراتيجي ${stock.target.toFixed(2)}</span>
-        <span><i class="dot" style="background:#22c55e;"></i>إشارة إيجابية</span>
+        <span><i class="dot" style="background:#22c55e;"></i>نقاط الزخم: ${stock.eval.quantScore}/100</span>
       `;
 
       document.getElementById("modal-signal-note").innerHTML = `
-        <strong>${stock.eval.dynamicSignal} — ${stock.strategyName}:</strong> السهم بحجم نسبي ${stock.rvol.toFixed(1)}× وتغير ${stock.changePct >= 0 ? "+" : ""}${stock.changePct.toFixed(1)}%. يعرض «الشارت اللحظي» حركة السعر المباشرة من TradingView.
+        <strong>${stock.eval.dynamicSignal} (${stock.eval.quantScore}/100) — ${stock.strategyName}:</strong> الحجم النسبي ${stock.rvol.toFixed(1)}× والتغير ${stock.changePct >= 0 ? "+" : ""}${stock.changePct.toFixed(1)}%. يعرض «الشارت اللحظي» حركة السعر المباشرة من TradingView.
       `;
 
       renderModalChartContent(stock);
@@ -1473,7 +1557,7 @@
     function downloadRadarSummaryImage() {
       const list = getFilteredStocks();
       const canvas = document.createElement("canvas");
-      const width = 920;
+      const width = 980;
       const height = 110 + Math.max(1, list.length) * 44;
       canvas.width = width;
       canvas.height = height;
@@ -1484,11 +1568,11 @@
 
       ctx.fillStyle = "#f97316";
       ctx.font = "bold 18px sans-serif";
-      ctx.fillText(`TURKI RADAR (${state.market}) — ${state.lastScanTime}`, 24, 38);
+      ctx.fillText(`TURKI QUANT RADAR (${state.market}) — ${state.lastScanTime}`, 24, 38);
 
       ctx.fillStyle = "#8b9bb4";
       ctx.font = "13px sans-serif";
-      ctx.fillText("Symbol | Price | Change % | RVOL | Volume | Signal", 24, 66);
+      ctx.fillText("Symbol | Price | Change % | RVOL | Score | Signal", 24, 66);
 
       list.forEach((s, i) => {
         const y = 102 + i * 44;
@@ -1506,11 +1590,11 @@
         ctx.fillStyle = "#f59e0b";
         ctx.fillText(`${s.rvol.toFixed(1)}x`, 430, y - 2);
 
-        ctx.fillStyle = "#8b9bb4";
-        ctx.fillText(`${s.volumeM.toFixed(1)}M`, 540, y - 2);
+        ctx.fillStyle = s.quantScore >= 65 ? "#22c55e" : "#f59e0b";
+        ctx.fillText(`${s.quantScore}/100`, 540, y - 2);
 
         ctx.fillStyle = s.eval.dynamicState === "green" ? "#22c55e" : "#f97316";
-        ctx.fillText(s.eval.dynamicSignal, 670, y - 2);
+        ctx.fillText(s.eval.dynamicSignal, 680, y - 2);
       });
 
       const a = document.createElement("a");
@@ -1520,6 +1604,14 @@
     }
 
     // Events
+    document.getElementById("font-dec-btn").addEventListener("click", () => {
+      applyUiScale(state.uiScale - 0.08);
+    });
+
+    document.getElementById("font-inc-btn").addEventListener("click", () => {
+      applyUiScale(state.uiScale + 0.08);
+    });
+
     document.querySelectorAll(".seg-btn[data-market]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.market = btn.dataset.market;
@@ -1561,6 +1653,19 @@
 
     document.getElementById("min-price").addEventListener("input", (e) => {
       state.minPrice = Math.max(0, Number(e.target.value) || 0);
+      persistState();
+      renderRadar();
+    });
+
+    document.getElementById("min-change").addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      state.minChange = Number.isNaN(v) ? -50 : v;
+      persistState();
+      renderRadar();
+    });
+
+    document.getElementById("min-score").addEventListener("input", (e) => {
+      state.minScore = Math.min(100, Math.max(0, Number(e.target.value) || 0));
       persistState();
       renderRadar();
     });
@@ -1699,6 +1804,7 @@
       }
     });
 
+    applyUiScale(state.uiScale);
     syncInputsFromState();
     runFullScan();
   </script>
