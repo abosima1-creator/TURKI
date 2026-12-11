@@ -35,7 +35,7 @@
     }
 
     .container {
-      max-width: 1480px;
+      max-width: 1520px;
       margin: 0 auto;
       display: grid;
       gap: calc(12px * var(--ui-scale));
@@ -161,7 +161,7 @@
       border-radius: 12px;
       padding: calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 10px;
       align-items: end;
     }
@@ -222,7 +222,7 @@
     /* Main Split Grid */
     .main-grid {
       display: grid;
-      grid-template-columns: 1.9fr 1fr;
+      grid-template-columns: 1.95fr 1fr;
       gap: calc(12px * var(--ui-scale));
       align-items: start;
     }
@@ -318,7 +318,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 44px;
+      min-width: 46px;
       padding: 3px 8px;
       border-radius: 6px;
       font-weight: 800;
@@ -556,6 +556,14 @@
       </div>
 
       <div class="field">
+        <label>الوضع الكمّي</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-mode="momentum">اختراق زخم</button>
+          <button class="seg-btn" data-mode="rebound">ارتداد كمّي</button>
+        </div>
+      </div>
+
+      <div class="field">
         <label>مدة الصفقة (شموع)</label>
         <input class="input" type="number" id="hold-bars" min="1" max="30" value="3" />
       </div>
@@ -620,7 +628,9 @@
             <tbody id="radar-tbody"></tbody>
           </table>
         </div>
-        <div class="panel-sub">معادلة نقاط الزخم (100): 60 نقطة للحجم النسبي (سقف 5×) + 40 نقطة لنسبة التغير الصاعد (سقف +15%).</div>
+        <div class="panel-sub" id="quant-formula-note">
+          المعادلة الرباعية (100): RVOL (35) + الزخم المعياري Change÷ATR% (30) + جودة الإغلاق (20) + السيولة الدولارية (15).
+        </div>
       </section>
 
       <!-- Left Column: Trade Plan -->
@@ -726,12 +736,16 @@
         minVolumeM: 1.0,
         maxPrice: 500.0,
         rvolCap: 5.0,
-        rvolWeight: 60,
-        changeCap: 15.0,
-        changeWeight: 40
+        rvolWeight: 35,
+        atrMultipleCap: 2.5,
+        atrMomentumWeight: 30,
+        closeQualityWeight: 20,
+        dollarVolCapM: 50.0,
+        dollarVolWeight: 15
       },
       defaults: {
         market: "US",
+        quantMode: "momentum",
         holdBars: 3,
         minPrice: 1.0,
         minChange: -50,
@@ -751,6 +765,8 @@
           symbol: "YMAT",
           name: "J-Star Holding Co., Ltd.",
           price: 2.09,
+          high: 2.48,
+          low: 1.98,
           changePct: -14.0,
           rvol: 4.7,
           volumeM: 3.7,
@@ -776,6 +792,8 @@
           symbol: "LCID",
           name: "Lucid Group, Inc.",
           price: 2.97,
+          high: 3.05,
+          low: 2.61,
           changePct: 15.6,
           rvol: 2.8,
           volumeM: 34.2,
@@ -799,6 +817,8 @@
           symbol: "CHPT",
           name: "ChargePoint Holdings, Inc.",
           price: 0.82,
+          high: 0.85,
+          low: 0.79,
           changePct: 1.1,
           rvol: 0.9,
           volumeM: 12.6,
@@ -821,6 +841,8 @@
           symbol: "NVAX",
           name: "Novavax, Inc.",
           price: 7.61,
+          high: 7.92,
+          low: 7.52,
           changePct: -3.0,
           rvol: 0.8,
           volumeM: 33.0,
@@ -843,6 +865,8 @@
           symbol: "PL",
           name: "Planet Labs PBC",
           price: 12.36,
+          high: 12.54,
+          low: 11.75,
           changePct: 4.6,
           rvol: 5.1,
           volumeM: 82.0,
@@ -865,6 +889,8 @@
           symbol: "UEC",
           name: "Uranium Energy Corp.",
           price: 5.85,
+          high: 6.98,
+          low: 5.68,
           changePct: -15.8,
           rvol: 2.6,
           volumeM: 63.9,
@@ -887,6 +913,8 @@
           symbol: "SERV",
           name: "Serve Robotics Inc.",
           price: 1.97,
+          high: 2.22,
+          low: 1.91,
           changePct: -9.8,
           rvol: 2.3,
           volumeM: 9.5,
@@ -909,6 +937,8 @@
           symbol: "AMC",
           name: "AMC Entertainment",
           price: 3.78,
+          high: 3.84,
+          low: 3.55,
           changePct: 5.9,
           rvol: 1.7,
           volumeM: 64.3,
@@ -931,6 +961,8 @@
           symbol: "EVGO",
           name: "EVgo Inc.",
           price: 4.15,
+          high: 4.21,
+          low: 3.98,
           changePct: 3.2,
           rvol: 1.9,
           volumeM: 14.8,
@@ -954,6 +986,8 @@
           symbol: "1120",
           name: "مصرف الراجحي",
           price: 96.40,
+          high: 97.10,
+          low: 95.00,
           changePct: 1.4,
           rvol: 1.8,
           volumeM: 6.4,
@@ -976,6 +1010,8 @@
           symbol: "2222",
           name: "أرامكو السعودية",
           price: 28.65,
+          high: 28.80,
+          low: 28.35,
           changePct: 0.9,
           rvol: 1.5,
           volumeM: 18.2,
@@ -997,6 +1033,8 @@
           symbol: "2381",
           name: "الحفر العربية",
           price: 142.60,
+          high: 144.20,
+          low: 139.10,
           changePct: 2.4,
           rvol: 2.2,
           volumeM: 2.9,
@@ -1081,7 +1119,7 @@
       ]
     };
 
-    const STORAGE_KEY = "turki_radar_state_v6";
+    const STORAGE_KEY = "turki_radar_state_v7";
 
     function loadSavedState() {
       try {
@@ -1103,6 +1141,7 @@
 
     const state = {
       market: saved.market || TURKI_CONFIG.defaults.market,
+      quantMode: saved.quantMode || TURKI_CONFIG.defaults.quantMode,
       holdBars: Number(saved.holdBars) || TURKI_CONFIG.defaults.holdBars,
       minPrice: saved.minPrice !== undefined ? Number(saved.minPrice) : TURKI_CONFIG.defaults.minPrice,
       minChange: saved.minChange !== undefined ? Number(saved.minChange) : TURKI_CONFIG.defaults.minChange,
@@ -1126,6 +1165,7 @@
         const customStocks = TURKI_CONFIG.stocks.filter((s) => s.isCustom);
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           market: state.market,
+          quantMode: state.quantMode,
           holdBars: state.holdBars,
           minPrice: state.minPrice,
           minChange: state.minChange,
@@ -1153,16 +1193,52 @@
     const chartModal = document.getElementById("chart-modal");
     const modalChartArea = document.getElementById("modal-chart-area");
 
-    function computeQuantScore(s) {
-      const { rvolCap, rvolWeight, changeCap, changeWeight } = TURKI_CONFIG.rules;
-      const rvolPts = Math.min(rvolWeight, (Math.max(0, s.rvol) / rvolCap) * rvolWeight);
+    function computeQuantBreakdown(s) {
+      const r = TURKI_CONFIG.rules;
+      const rvolPts = Math.min(r.rvolWeight, (Math.max(0, s.rvol) / r.rvolCap) * r.rvolWeight);
+
+      const atrPct = s.price > 0 ? Math.max(0.5, (s.atr / s.price) * 100) : 2.0;
+      const dollarVolM = (s.price * s.volumeM);
+      const liqPts = Math.min(r.dollarVolWeight, (dollarVolM / r.dollarVolCapM) * r.dollarVolWeight);
+
+      const high = typeof s.high === "number" ? s.high : Math.max(s.price, s.price * 1.03);
+      const low = typeof s.low === "number" ? s.low : Math.min(s.price, s.price * 0.97);
+      const range = Math.max(0.0001, high - low);
+      const closePos = Math.min(1, Math.max(0, (s.price - low) / range));
+
+      if (state.quantMode === "rebound") {
+        // وضع الارتداد الكمّي: يفضل الهبوط الحاد مع ارتفاع RVOL والسيولة والإغلاق القريب من قاع الارتداد
+        const dropPct = Math.max(0, -s.changePct);
+        const dropAtrRatio = dropPct / atrPct;
+        const reboundMovePts = Math.min(35, (dropAtrRatio / r.atrMultipleCap) * 35);
+        const rvolReboundPts = Math.min(35, (Math.max(0, s.rvol) / r.rvolCap) * 35);
+        const bottomQualPts = (1 - closePos * 0.5) * 15;
+        const total = Math.round(reboundMovePts + rvolReboundPts + bottomQualPts + liqPts);
+        return {
+          total,
+          detail: `ارتداد:${Math.round(reboundMovePts)} | RVOL:${Math.round(rvolReboundPts)} | سيولة:${Math.round(liqPts)} | نطاق:${Math.round(bottomQualPts)}`
+        };
+      }
+
+      // وضع اختراق الزخم: المعادلة الرباعية الكاملة (100 نقطة)
       const posChange = Math.max(0, s.changePct);
-      const changePts = Math.min(changeWeight, (posChange / changeCap) * changeWeight);
-      return Math.round(rvolPts + changePts);
+      const atrRatio = posChange / atrPct;
+      let momPts = Math.min(r.atrMomentumWeight, (atrRatio / r.atrMultipleCap) * r.atrMomentumWeight);
+      if (s.changePct < 0) {
+        momPts = Math.max(0, momPts - Math.min(15, Math.abs(s.changePct) * 0.6));
+      }
+
+      const closePts = closePos * r.closeQualityWeight;
+      const total = Math.max(0, Math.min(100, Math.round(rvolPts + momPts + closePts + liqPts)));
+      return {
+        total,
+        detail: `RVOL:${Math.round(rvolPts)} | ATRزخم:${Math.round(momPts)} | إغلاق:${Math.round(closePts)} | سيولة:${Math.round(liqPts)}`
+      };
     }
 
     function evaluateStock(s) {
-      const quantScore = computeQuantScore(s);
+      const q = computeQuantBreakdown(s);
+      const quantScore = q.total;
       const priceOk = s.price >= state.minPrice && s.price <= TURKI_CONFIG.rules.maxPrice;
       const rvolOk = s.rvol >= TURKI_CONFIG.rules.minRvol;
       const volOk = s.volumeM >= TURKI_CONFIG.rules.minVolumeM;
@@ -1175,14 +1251,24 @@
       if (!matched) {
         dynamicSignal = "خارج الشروط";
         dynamicState = "gray";
-      } else if (quantScore >= 65 && s.changePct > 0) {
-        dynamicSignal = "صعود";
-        dynamicState = "green";
+      } else if (state.quantMode === "rebound") {
+        if (quantScore >= 60 && s.changePct <= -5 && s.rvol >= 2.0) {
+          dynamicSignal = "ارتداد محتمل";
+          dynamicState = "green";
+        } else {
+          dynamicSignal = "مراقبة ارتداد";
+          dynamicState = "amber";
+        }
       } else {
-        dynamicSignal = "ترقب اليوم التالي";
-        dynamicState = "amber";
+        if (quantScore >= 65 && s.changePct > 0) {
+          dynamicSignal = "صعود";
+          dynamicState = "green";
+        } else {
+          dynamicSignal = "ترقب اليوم التالي";
+          dynamicState = "amber";
+        }
       }
-      return { matched, quantScore, dynamicSignal, dynamicState };
+      return { matched, quantScore, quantDetail: q.detail, dynamicSignal, dynamicState };
     }
 
     function getFilteredStocks() {
@@ -1216,6 +1302,9 @@
       document.querySelectorAll(".seg-btn[data-market]").forEach((b) => {
         b.classList.toggle("active", b.dataset.market === state.market);
       });
+      document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mode === state.quantMode);
+      });
     }
 
     function renderRadar() {
@@ -1226,9 +1315,14 @@
         .filter((s) => evaluateStock(s).matched).length;
 
       const marketLabel = state.market === "US" ? "السوق الأمريكي" : "السوق السعودي";
-      document.getElementById("radar-heading").textContent = `مرشحو اليوم — ${marketLabel}`;
+      const modeLabel = state.quantMode === "rebound" ? "ارتداد كمّي" : "اختراق زخم";
+      document.getElementById("radar-heading").textContent = `مرشحو اليوم — ${marketLabel} (${modeLabel})`;
       document.getElementById("lab-heading").textContent = `المختبر — ${marketLabel} بعد ${state.holdBars} شموع`;
       document.getElementById("hist-heading").textContent = `أداء رادارنا وتاريخياً بعد ${state.holdBars} شموع`;
+      document.getElementById("quant-formula-note").textContent =
+        state.quantMode === "rebound"
+          ? "وضع الارتداد الكمّي (100): هبوط معياري مقابل ATR (35) + حجم نسبي RVOL (35) + سيولة دولارية (15) + موقع النطاق (15)."
+          : "المعادلة الرباعية (100): RVOL (35) + الزخم المعياري Change÷ATR% (30) + جودة الإغلاق (20) + السيولة الدولارية (15).";
 
       const summaryEl = document.getElementById("scan-summary");
       summaryEl.classList.toggle("live", state.isLiveActive);
@@ -1260,7 +1354,7 @@
               <td class="${chgClass}">${chgText}</td>
               <td class="${rvolClass}">${s.rvol.toFixed(1)}×</td>
               <td>${s.volumeM.toFixed(1)}M</td>
-              <td><span class="score-pill ${scoreClass}">${s.quantScore}</span></td>
+              <td><span class="score-pill ${scoreClass}" title="${s.eval.quantDetail}">${s.quantScore}</span></td>
               <td><span class="${badgeClass}">${s.eval.dynamicSignal}</span></td>
             </tr>
           `;
@@ -1283,8 +1377,8 @@
       const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId) || TURKI_CONFIG.stocks[0];
       if (!stock) return;
 
-      const score = computeQuantScore(stock);
-      document.getElementById("plan-title").textContent = `خطة الصفقة ${stock.symbol} (${score} نقطة)`;
+      const q = computeQuantBreakdown(stock);
+      document.getElementById("plan-title").textContent = `خطة الصفقة ${stock.symbol} (${q.total} نقطة)`;
       document.getElementById("plan-company").textContent = stock.name;
 
       const entry = stock.price;
@@ -1370,6 +1464,8 @@
               const data = await res.json();
               if (typeof data.c === "number" && data.c > 0) {
                 stock.price = +data.c.toFixed(2);
+                if (typeof data.h === "number" && data.h > 0) stock.high = +data.h.toFixed(2);
+                if (typeof data.l === "number" && data.l > 0) stock.low = +data.l.toFixed(2);
                 if (typeof data.dp === "number") {
                   stock.changePct = +data.dp.toFixed(2);
                 }
@@ -1390,6 +1486,8 @@
               const q = map?.[stock.symbol] || map?.[stock.id];
               if (q && typeof q.price === "number" && q.price > 0) {
                 stock.price = +q.price.toFixed(2);
+                if (typeof q.high === "number" && q.high > 0) stock.high = +q.high.toFixed(2);
+                if (typeof q.low === "number" && q.low > 0) stock.low = +q.low.toFixed(2);
                 if (typeof q.changePct === "number") {
                   stock.changePct = +q.changePct.toFixed(2);
                 }
@@ -1529,7 +1627,7 @@
       `;
 
       document.getElementById("modal-signal-note").innerHTML = `
-        <strong>${stock.eval.dynamicSignal} (${stock.eval.quantScore}/100) — ${stock.strategyName}:</strong> الحجم النسبي ${stock.rvol.toFixed(1)}× والتغير ${stock.changePct >= 0 ? "+" : ""}${stock.changePct.toFixed(1)}%. يعرض «الشارت اللحظي» حركة السعر المباشرة من TradingView.
+        <strong>${stock.eval.dynamicSignal} (${stock.eval.quantScore}/100) — ${stock.strategyName}:</strong> ${stock.eval.quantDetail}. يعرض «الشارت اللحظي» حركة السعر المباشرة من TradingView.
       `;
 
       renderModalChartContent(stock);
@@ -1568,7 +1666,7 @@
 
       ctx.fillStyle = "#f97316";
       ctx.font = "bold 18px sans-serif";
-      ctx.fillText(`TURKI QUANT RADAR (${state.market}) — ${state.lastScanTime}`, 24, 38);
+      ctx.fillText(`TURKI QUANT RADAR (${state.market} | ${state.quantMode}) — ${state.lastScanTime}`, 24, 38);
 
       ctx.fillStyle = "#8b9bb4";
       ctx.font = "13px sans-serif";
@@ -1619,6 +1717,15 @@
         syncInputsFromState();
         renderRadar();
         renderLab();
+      });
+    });
+
+    document.querySelectorAll(".seg-btn[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.quantMode = btn.dataset.mode;
+        persistState();
+        syncInputsFromState();
+        renderRadar();
       });
     });
 
@@ -1709,6 +1816,8 @@
           symbol: raw,
           name: isKsa ? `سهم تاسي ${raw}` : `${raw} Equity`,
           price: initialPrice,
+          high: +(initialPrice * 1.04).toFixed(2),
+          low: +(initialPrice * 0.96).toFixed(2),
           changePct: 3.4,
           rvol: 2.5,
           volumeM: 11.2,
@@ -1727,6 +1836,8 @@
         });
       } else if (!Number.isNaN(customPriceRaw) && customPriceRaw > 0) {
         existing.price = initialPrice;
+        existing.high = +(initialPrice * 1.04).toFixed(2);
+        existing.low = +(initialPrice * 0.96).toFixed(2);
         if (Array.isArray(existing.candles) && existing.candles.length > 0) {
           existing.candles[existing.candles.length - 1] = initialPrice;
         }
