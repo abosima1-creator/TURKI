@@ -43,7 +43,6 @@
       gap: calc(12px * var(--ui-scale));
     }
 
-    /* Header */
     .header {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -122,13 +121,6 @@
       color: #0b0f17;
     }
 
-    .btn.active {
-      background: var(--orange-soft);
-      border-color: var(--orange);
-      color: var(--orange);
-    }
-
-    /* Inline Drawers */
     .drawer-box {
       background: var(--panel);
       border: 1px solid var(--orange);
@@ -152,7 +144,6 @@
       min-width: 260px;
     }
 
-    /* Market Pulse Strip (Index + Liquidity) */
     .market-pulse {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -231,7 +222,6 @@
       border-color: rgba(245, 158, 11, 0.35);
     }
 
-    /* Filter Bar */
     .filter-bar {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -294,7 +284,6 @@
 
     .add-price-input { max-width: 82px; }
 
-    /* Technical Conditions Bar */
     .tech-bar {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -344,7 +333,6 @@
       margin: 0;
     }
 
-    /* Main Split Grid */
     .main-grid {
       display: grid;
       grid-template-columns: 2fr 1fr;
@@ -384,7 +372,6 @@
       font-size: calc(11px * var(--ui-scale));
     }
 
-    /* Radar Table */
     .table-wrap { overflow-x: auto; }
 
     table {
@@ -560,7 +547,6 @@
       font-weight: 700;
     }
 
-    /* Trade Plan Card */
     .plan-inputs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -613,7 +599,6 @@
       font-size: calc(12px * var(--ui-scale));
     }
 
-    /* Lab Table */
     .lab-badge {
       padding: 3px 9px;
       border-radius: 999px;
@@ -643,7 +628,6 @@
       line-height: 1.6;
     }
 
-    /* Chart Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -720,7 +704,6 @@
 </head>
 <body>
   <div class="container">
-    <!-- Top Header -->
     <header class="header">
       <div>
         <div class="brand-tag">TURKI</div>
@@ -728,7 +711,7 @@
         <p>مرشحو اليوم المختبرون بأثر رجعي وتاريخ الإشارة على خمس سنوات بعد خصم التكاليف.</p>
       </div>
       <div class="header-actions">
-        <span class="status-pill" id="scan-summary">جاري تحميل الرادار...</span>
+        <span class="status-pill" id="scan-summary">جاري تحميل بيانات السوق...</span>
         <button class="btn" id="font-dec-btn" title="تصغير الخط والشكل">A-</button>
         <button class="btn" id="font-inc-btn" title="تكبير الخط والشكل">A+</button>
         <button class="btn" id="edit-market-btn">تحديث المؤشر والسيولة</button>
@@ -738,29 +721,25 @@
       </div>
     </header>
 
-    <!-- Inline API Key Bar -->
     <section class="drawer-box" id="api-drawer">
       <div class="drawer-controls">
-        <input class="input" style="max-width:340px;" type="text" id="finnhub-key-input" placeholder="الصق مفتاح Finnhub API هنا..." />
+        <input class="input" style="max-width:340px;" type="text" id="finnhub-key-input" placeholder="الصق مفتاح Finnhub API هنا (اختياري)..." />
         <button class="btn orange" id="save-api-key-btn">حفظ المفتاح</button>
         <button class="btn" id="clear-api-key-btn">مسح</button>
       </div>
-      <span class="panel-sub">يُحفظ المفتاح محلياً في متصفحك لتحديث أسعار الأسهم الأمريكية ومؤشرات السوق عند الفحص.</span>
+      <span class="panel-sub">المصدر الأساسي هو <code>signals.json</code> المحدّث تلقائياً من سكريبت البايثون؛ والمفتاح هنا لتحديث السعر اللحظي الإضافي.</span>
     </section>
 
-    <!-- Inline Manual Market Index & Liquidity Editor -->
     <section class="drawer-box" id="market-drawer">
       <div class="drawer-controls" id="market-edit-fields"></div>
       <button class="btn orange" id="save-market-pulse-btn">تطبيق القيم</button>
     </section>
 
-    <!-- Market General Index & Liquidity Pulse Bar -->
     <section class="market-pulse" id="market-pulse-bar">
       <div class="pulse-cards" id="pulse-cards"></div>
       <div id="market-regime-badge" class="regime-pill neutral">حالة السوق: متوازن</div>
     </section>
 
-    <!-- Filter Controls -->
     <section class="filter-bar">
       <div class="field">
         <label>السوق</label>
@@ -818,7 +797,6 @@
       </div>
     </section>
 
-    <!-- Technical Indicator Conditions Bar -->
     <section class="tech-bar">
       <div class="tech-chips">
         <span class="panel-sub" style="font-weight:700; color:var(--orange);">شروط المؤشرات الفنية:</span>
@@ -848,9 +826,7 @@
       </div>
     </section>
 
-    <!-- Main Split: Candidates Table + Trade Plan & Stock Info -->
     <div class="main-grid">
-      <!-- Right Column: Candidates -->
       <section class="panel" id="radar-panel">
         <div class="panel-title">
           <h2 id="radar-heading">مرشحو اليوم — السوق الأمريكي</h2>
@@ -888,7 +864,6 @@
         </div>
       </section>
 
-      <!-- Left Column: Trade Plan & Stock Details -->
       <aside class="panel" id="plan-panel">
         <div class="panel-title">
           <div>
@@ -899,8 +874,6 @@
         </div>
 
         <div id="plan-divergence-box"></div>
-
-        <!-- Technical Snapshot for Selected Stock -->
         <div class="tech-info-box" id="plan-tech-snapshot"></div>
 
         <div class="plan-inputs">
@@ -923,7 +896,6 @@
       </aside>
     </div>
 
-    <!-- Bottom Lab Backtest Table -->
     <section class="panel" id="lab-panel">
       <div class="panel-title">
         <div>
@@ -957,7 +929,6 @@
     </section>
   </div>
 
-  <!-- Stock Chart Popup Modal -->
   <div class="modal-backdrop" id="chart-modal">
     <div class="modal" id="chart-modal-box">
       <div class="modal-top">
@@ -986,13 +957,10 @@
   </div>
 
   <script type="module">
-    /* =====================================================================
-       منطقة تعديل الشروط والأسهم عبر AI (انسخ هذا الجزء فقط للذكاء الاصطناعي)
-       ===================================================================== */
     const TURKI_CONFIG = {
       liveQuote: {
         finnhubApiKey: "",
-        proxyUrl: ""
+        signalsJsonUrl: "./signals.json"
       },
       marketPulse: {
         US: {
@@ -1039,41 +1007,6 @@
         uiScale: 1.0
       },
       stocks: [
-        // --- السوق الأمريكي (US) ---
-        {
-          id: "YMAT",
-          market: "US",
-          tvSymbol: "YMAT",
-          tickerCode: "YMAT",
-          symbol: "YMAT",
-          name: "J-Star Holding Co., Ltd.",
-          price: 2.09,
-          prevClose: 2.43,
-          high: 2.48,
-          low: 1.98,
-          sma50: 3.15,
-          sma200: 5.40,
-          rsi14: 34.2,
-          prevRsi14: 39.0,
-          macdHist: -0.18,
-          prevMacdHist: -0.12,
-          changePct: -14.0,
-          rvol: 4.7,
-          volumeM: 3.7,
-          atr: 0.57,
-          target: 15.70,
-          signal: "ترقب اليوم التالي",
-          signalState: "amber",
-          strategyName: "اختراق بعد انخفاض",
-          history: [
-            { date: "2026-12-04", type: "انفجار", ret: -20.6 },
-            { date: "2026-11-11", type: "انفجار", ret: -23.6 },
-            { date: "2026-10-26", type: "ضغط", ret: -3.2 },
-            { date: "2026-10-19", type: "انفجار", ret: 5.7 },
-            { date: "2026-10-12", type: "اختراق +3", ret: -42.0 }
-          ],
-          candles: [22.4, 18.2, 16.5, 19.1, 14.8, 12.6, 15.9, 13.4, 11.2, 14.0, 12.1, 10.5, 11.8, 9.4, 8.2, 9.7, 7.6, 6.4, 5.1, 4.3, 3.6, 2.9, 2.43, 2.09]
-        },
         {
           id: "LCID",
           market: "US",
@@ -1099,231 +1032,9 @@
           signal: "صعود",
           signalState: "green",
           strategyName: "اختراق صحيح +3",
-          history: [
-            { date: "2026-11-28", type: "صعود", ret: 11.4 },
-            { date: "2026-11-05", type: "اختراق +3", ret: 8.2 },
-            { date: "2026-10-14", type: "ضغط", ret: -4.1 }
-          ],
+          history: [{ date: "2026-11-28", type: "صعود", ret: 11.4 }],
           candles: [2.1, 2.2, 2.15, 2.3, 2.25, 2.4, 2.35, 2.5, 2.45, 2.6, 2.55, 2.57, 2.97]
         },
-        {
-          id: "CHPT",
-          market: "US",
-          tvSymbol: "CHPT",
-          tickerCode: "CHPT",
-          symbol: "CHPT",
-          name: "ChargePoint Holdings, Inc.",
-          price: 0.82,
-          prevClose: 0.81,
-          high: 0.85,
-          low: 0.79,
-          sma50: 0.94,
-          sma200: 1.18,
-          rsi14: 44.0,
-          prevRsi14: 42.5,
-          macdHist: -0.01,
-          prevMacdHist: -0.03,
-          changePct: 1.1,
-          rvol: 0.9,
-          volumeM: 12.6,
-          atr: 0.12,
-          target: 1.25,
-          signal: "ترقب اليوم التالي",
-          signalState: "amber",
-          strategyName: "قممية صعود +6%",
-          history: [
-            { date: "2026-12-01", type: "صعود", ret: 6.4 },
-            { date: "2026-11-14", type: "انفجار", ret: -9.8 }
-          ],
-          candles: [1.3, 1.22, 1.15, 1.08, 0.95, 0.9, 0.88, 0.84, 0.81, 0.82]
-        },
-        {
-          id: "NVAX",
-          market: "US",
-          tvSymbol: "NVAX",
-          tickerCode: "NVAX",
-          symbol: "NVAX",
-          name: "Novavax, Inc.",
-          price: 7.61,
-          prevClose: 7.85,
-          high: 7.92,
-          low: 7.52,
-          sma50: 8.10,
-          sma200: 7.40,
-          rsi14: 47.0,
-          prevRsi14: 51.4,
-          macdHist: -0.06,
-          prevMacdHist: 0.01,
-          changePct: -3.0,
-          rvol: 0.8,
-          volumeM: 33.0,
-          atr: 0.65,
-          target: 9.40,
-          signal: "ترقب اليوم التالي",
-          signalState: "amber",
-          strategyName: "الارتداد",
-          history: [
-            { date: "2026-11-22", type: "ارتداد", ret: 9.1 },
-            { date: "2026-10-30", type: "ضغط", ret: -5.4 }
-          ],
-          candles: [9.8, 9.2, 8.9, 8.5, 8.7, 8.1, 7.9, 7.85, 7.61]
-        },
-        {
-          id: "PL",
-          market: "US",
-          tvSymbol: "PL",
-          tickerCode: "PL",
-          symbol: "PL",
-          name: "Planet Labs PBC",
-          price: 12.36,
-          prevClose: 11.82,
-          high: 12.54,
-          low: 11.75,
-          sma50: 11.95,
-          sma200: 10.40,
-          rsi14: 64.8,
-          prevRsi14: 49.5,
-          macdHist: 0.24,
-          prevMacdHist: -0.04,
-          changePct: 4.6,
-          rvol: 5.1,
-          volumeM: 82.0,
-          atr: 0.94,
-          target: 15.20,
-          signal: "صعود",
-          signalState: "green",
-          strategyName: "اختراق صحيح +3",
-          history: [
-            { date: "2026-12-02", type: "اختراق +3", ret: 14.2 },
-            { date: "2026-11-18", type: "صعود", ret: 7.9 }
-          ],
-          candles: [8.4, 8.9, 9.3, 9.8, 10.2, 10.9, 11.4, 11.8, 12.36]
-        },
-        {
-          id: "UEC",
-          market: "US",
-          tvSymbol: "UEC",
-          tickerCode: "UEC",
-          symbol: "UEC",
-          name: "Uranium Energy Corp.",
-          price: 5.85,
-          prevClose: 6.95,
-          high: 6.98,
-          low: 5.68,
-          sma50: 6.70,
-          sma200: 6.45,
-          rsi14: 38.0,
-          prevRsi14: 49.0,
-          macdHist: -0.14,
-          prevMacdHist: -0.05,
-          changePct: -15.8,
-          rvol: 2.6,
-          volumeM: 63.9,
-          atr: 0.48,
-          target: 7.30,
-          signal: "ترقب اليوم التالي",
-          signalState: "amber",
-          strategyName: "الارتداد",
-          history: [
-            { date: "2026-11-19", type: "ارتداد", ret: 8.5 },
-            { date: "2026-10-28", type: "انفجار", ret: -11.2 }
-          ],
-          candles: [8.2, 7.9, 7.6, 7.3, 7.1, 6.95, 5.85]
-        },
-        {
-          id: "SERV",
-          market: "US",
-          tvSymbol: "SERV",
-          tickerCode: "SERV",
-          symbol: "SERV",
-          name: "Serve Robotics Inc.",
-          price: 1.97,
-          prevClose: 2.18,
-          high: 2.22,
-          low: 1.91,
-          sma50: 2.40,
-          sma200: 2.85,
-          rsi14: 36.4,
-          prevRsi14: 44.0,
-          macdHist: -0.08,
-          prevMacdHist: -0.04,
-          changePct: -9.8,
-          rvol: 2.3,
-          volumeM: 9.5,
-          atr: 0.31,
-          target: 2.95,
-          signal: "ترقب اليوم التالي",
-          signalState: "amber",
-          strategyName: "اختراق بعد انخفاض",
-          history: [
-            { date: "2026-11-25", type: "انفجار", ret: 12.6 },
-            { date: "2026-11-02", type: "ضغط", ret: -7.4 }
-          ],
-          candles: [3.4, 3.1, 2.9, 2.7, 2.5, 2.3, 2.18, 1.97]
-        },
-        {
-          id: "AMC",
-          market: "US",
-          tvSymbol: "AMC",
-          tickerCode: "AMC",
-          symbol: "AMC",
-          name: "AMC Entertainment",
-          price: 3.78,
-          prevClose: 3.57,
-          high: 3.84,
-          low: 3.55,
-          sma50: 3.62,
-          sma200: 3.50,
-          rsi14: 58.2,
-          prevRsi14: 48.9,
-          macdHist: 0.05,
-          prevMacdHist: -0.01,
-          changePct: 5.9,
-          rvol: 1.7,
-          volumeM: 64.3,
-          atr: 0.28,
-          target: 4.65,
-          signal: "صعود",
-          signalState: "green",
-          strategyName: "قممية صعود +6%",
-          history: [
-            { date: "2026-11-29", type: "صعود", ret: 9.4 },
-            { date: "2026-11-09", type: "اختراق +3", ret: 6.1 }
-          ],
-          candles: [3.1, 3.2, 3.18, 3.35, 3.42, 3.5, 3.57, 3.78]
-        },
-        {
-          id: "EVGO",
-          market: "US",
-          tvSymbol: "EVGO",
-          tickerCode: "EVGO",
-          symbol: "EVGO",
-          name: "EVgo Inc.",
-          price: 4.15,
-          prevClose: 4.02,
-          high: 4.21,
-          low: 3.98,
-          sma50: 4.05,
-          sma200: 3.88,
-          rsi14: 55.6,
-          prevRsi14: 49.1,
-          macdHist: 0.04,
-          prevMacdHist: -0.01,
-          changePct: 3.2,
-          rvol: 1.9,
-          volumeM: 14.8,
-          atr: 0.34,
-          target: 5.20,
-          signal: "صعود",
-          signalState: "green",
-          strategyName: "استمرار الزخم الأولي",
-          history: [
-            { date: "2026-11-21", type: "صعود", ret: 10.3 }
-          ],
-          candles: [3.4, 3.55, 3.7, 3.82, 3.9, 4.02, 4.15]
-        },
-
-        // --- السوق السعودي (تاسي KSA) ---
         {
           id: "1120",
           market: "KSA",
@@ -1349,72 +1060,8 @@
           signal: "صعود",
           signalState: "green",
           strategyName: "اختراق صحيح +3",
-          history: [
-            { date: "2026-12-03", type: "اختراق +3", ret: 3.8 },
-            { date: "2026-11-17", type: "صعود", ret: 2.9 }
-          ],
+          history: [{ date: "2026-12-03", type: "اختراق +3", ret: 3.8 }],
           candles: [91.2, 92.0, 92.8, 93.5, 94.1, 95.0, 96.4]
-        },
-        {
-          id: "2222",
-          market: "KSA",
-          tvSymbol: "TADAWUL:2222",
-          tickerCode: "2222",
-          symbol: "2222",
-          name: "أرامكو السعودية",
-          price: 28.65,
-          prevClose: 28.40,
-          high: 28.80,
-          low: 28.35,
-          sma50: 28.50,
-          sma200: 28.10,
-          rsi14: 52.1,
-          prevRsi14: 48.7,
-          macdHist: 0.04,
-          prevMacdHist: 0.01,
-          changePct: 0.9,
-          rvol: 1.5,
-          volumeM: 18.2,
-          atr: 0.35,
-          target: 29.80,
-          signal: "ترقب اليوم التالي",
-          signalState: "amber",
-          strategyName: "الارتداد",
-          history: [
-            { date: "2026-11-24", type: "ارتداد", ret: 2.1 }
-          ],
-          candles: [27.9, 28.0, 28.15, 28.3, 28.4, 28.65]
-        },
-        {
-          id: "2381",
-          market: "KSA",
-          tvSymbol: "TADAWUL:2381",
-          tickerCode: "2381",
-          symbol: "2381",
-          name: "الحفر العربية",
-          price: 142.60,
-          prevClose: 139.20,
-          high: 144.20,
-          low: 139.10,
-          sma50: 140.00,
-          sma200: 134.50,
-          rsi14: 60.2,
-          prevRsi14: 49.4,
-          macdHist: 0.62,
-          prevMacdHist: -0.10,
-          changePct: 2.4,
-          rvol: 2.2,
-          volumeM: 2.9,
-          atr: 2.60,
-          target: 151.00,
-          signal: "صعود",
-          signalState: "green",
-          strategyName: "استمرار الزخم الأولي",
-          history: [
-            { date: "2026-12-01", type: "صعود", ret: 5.4 },
-            { date: "2026-11-10", type: "اختراق +3", ret: 4.2 }
-          ],
-          candles: [133.0, 135.2, 136.8, 138.5, 139.2, 142.6]
         }
       ],
       labStrategies: [
@@ -1486,7 +1133,7 @@
       ]
     };
 
-    const STORAGE_KEY = "turki_radar_state_v9";
+    const STORAGE_KEY = "turki_radar_state_v10";
 
     function loadSavedState() {
       try {
@@ -1498,13 +1145,6 @@
     }
 
     const saved = loadSavedState();
-    if (Array.isArray(saved.customStocks)) {
-      saved.customStocks.forEach((cs) => {
-        if (!TURKI_CONFIG.stocks.some((s) => s.id === cs.id)) {
-          TURKI_CONFIG.stocks.unshift(cs);
-        }
-      });
-    }
 
     const pulseData = {
       US: { ...TURKI_CONFIG.marketPulse.US, ...(saved.pulseUS || {}) },
@@ -1538,6 +1178,7 @@
       sortDir: "desc",
       selectedId: TURKI_CONFIG.stocks[0].id,
       modalMode: "live",
+      dataSourceLabel: "بيانات احتياطية",
       isLiveActive: false,
       lastScanTime: new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     };
@@ -1884,8 +1525,7 @@
 
       const summaryEl = document.getElementById("scan-summary");
       summaryEl.classList.toggle("live", state.isLiveActive);
-      const sourceText = state.isLiveActive ? "أسعار مباشرة" : "بيانات مرجعية";
-      summaryEl.textContent = `ظاهر ${list.length} من ${totalMarket} (مطابق ${matchedCount}) • ${sourceText} • آخر فحص ${state.lastScanTime}`;
+      summaryEl.textContent = `ظاهر ${list.length} من ${totalMarket} (مطابق ${matchedCount}) • ${state.dataSourceLabel} • ${state.lastScanTime}`;
 
       if (!list.some((s) => s.id === state.selectedId) && list.length > 0) {
         state.selectedId = list[0].id;
@@ -2061,16 +1701,34 @@
     async function runFullScan() {
       const btn = document.getElementById("rescan-btn");
       const apiKey = (state.finnhubKey || TURKI_CONFIG.liveQuote?.finnhubApiKey || "").trim();
-      const proxyUrl = (TURKI_CONFIG.liveQuote?.proxyUrl || "").trim();
 
       btn.disabled = true;
       btn.textContent = "جاري الفحص...";
 
       try {
-        let updatedCount = 0;
+        let loadedFromSignals = false;
+        const customStocks = TURKI_CONFIG.stocks.filter((s) => s.isCustom);
 
+        // 1. جلب البيانات الحقيقية المولّدة بواسطة scanner.py (signals.json)
+        try {
+          const sigRes = await fetch(`${TURKI_CONFIG.liveQuote.signalsJsonUrl}?t=${Date.now()}`);
+          if (sigRes.ok) {
+            const payload = await sigRes.json();
+            if (Array.isArray(payload.stocks) && payload.stocks.length > 0) {
+              TURKI_CONFIG.stocks = [...customStocks, ...payload.stocks];
+              if (payload.marketPulse?.US) Object.assign(pulseData.US, payload.marketPulse.US);
+              if (payload.marketPulse?.KSA) Object.assign(pulseData.KSA, payload.marketPulse.KSA);
+              state.dataSourceLabel = `مسح السوق الفعلي (${payload.updatedAt || "محدث"})`;
+              state.isLiveActive = true;
+              loadedFromSignals = true;
+            }
+          }
+        } catch (_) {}
+
+        // 2. تحديث إضافي لحظي عبر Finnhub إن أضاف المستخدم مفتاحاً
         if (apiKey) {
           const usStocks = TURKI_CONFIG.stocks.filter((s) => s.market === "US");
+          let finnhubHits = 0;
           await Promise.all(
             usStocks.map(async (stock) => {
               const res = await fetch(
@@ -2087,61 +1745,20 @@
                 if (Array.isArray(stock.candles) && stock.candles.length > 0) {
                   stock.candles[stock.candles.length - 1] = stock.price;
                 }
-                updatedCount++;
+                finnhubHits++;
               }
             })
           );
-
-          // تحديث مؤشرات SPY و QQQ و IWM تلقائياً إن توفر المفتاح
-          const idxSymbols = [
-            { sym: "SPY", priceKey: "spyPrice", chgKey: "spyChg" },
-            { sym: "QQQ", priceKey: "qqqPrice", chgKey: "qqqChg" },
-            { sym: "IWM", priceKey: "iwmPrice", chgKey: "iwmChg" }
-          ];
-          await Promise.all(
-            idxSymbols.map(async (idx) => {
-              const res = await fetch(
-                `https://finnhub.io/api/v1/quote?symbol=${idx.sym}&token=${encodeURIComponent(apiKey)}`
-              );
-              if (!res.ok) return;
-              const data = await res.json();
-              if (typeof data.c === "number" && data.c > 0) {
-                pulseData.US[idx.priceKey] = +data.c.toFixed(2);
-                if (typeof data.dp === "number") pulseData.US[idx.chgKey] = +data.dp.toFixed(2);
-              }
-            })
-          );
-          persistState();
-        }
-
-        if (proxyUrl) {
-          const res = await fetch(proxyUrl);
-          if (res.ok) {
-            const map = await res.json();
-            TURKI_CONFIG.stocks.forEach((stock) => {
-              const q = map?.[stock.symbol] || map?.[stock.id];
-              if (q && typeof q.price === "number" && q.price > 0) {
-                stock.price = +q.price.toFixed(2);
-                if (typeof q.high === "number" && q.high > 0) stock.high = +q.high.toFixed(2);
-                if (typeof q.low === "number" && q.low > 0) stock.low = +q.low.toFixed(2);
-                if (typeof q.changePct === "number") stock.changePct = +q.changePct.toFixed(2);
-                if (Array.isArray(stock.candles) && stock.candles.length > 0) {
-                  stock.candles[stock.candles.length - 1] = stock.price;
-                }
-                updatedCount++;
-              }
-            });
+          if (finnhubHits > 0) {
+            state.isLiveActive = true;
+            state.dataSourceLabel = loadedFromSignals ? "مسح فعلي + أسعار لحظية" : "أسعار Finnhub اللحظية";
           }
         }
 
-        state.isLiveActive = updatedCount > 0;
-        state.lastScanTime = new Date().toLocaleTimeString("ar-SA", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit"
-        });
-      } catch (_) {
-        state.isLiveActive = false;
+        if (!loadedFromSignals && !state.isLiveActive) {
+          state.dataSourceLabel = "بانتظار تشغيل scanner.py";
+        }
+
         state.lastScanTime = new Date().toLocaleTimeString("ar-SA", {
           hour: "2-digit",
           minute: "2-digit",
@@ -2335,7 +1952,6 @@
       a.click();
     }
 
-    // Events
     document.getElementById("font-dec-btn").addEventListener("click", () => applyUiScale(state.uiScale - 0.08));
     document.getElementById("font-inc-btn").addEventListener("click", () => applyUiScale(state.uiScale + 0.08));
 
@@ -2544,7 +2160,7 @@
       document.getElementById("new-price-input").value = "";
       persistState();
       syncInputsFromState();
-      runFullScan();
+      renderRadar();
     });
 
     document.getElementById("api-key-btn").addEventListener("click", () => {
