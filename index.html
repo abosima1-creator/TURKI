@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة المتابعة الخاصة — SnapDOM</title>
+  <title>رادار الأسهم المطابقة — الأمريكي والسعودي</title>
   <style>
     :root {
       --bg: #070b14;
@@ -30,7 +30,7 @@
     }
 
     .app {
-      max-width: 1320px;
+      max-width: 1360px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -126,23 +126,75 @@
       font-size: 12px;
     }
 
-    .grid {
+    .radars-split {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(540px, 1fr));
+      gap: 18px;
+      align-items: start;
     }
 
-    .card {
+    @media (max-width: 600px) {
+      .radars-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .radar-section {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
       display: grid;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .card.match-all {
-      border-color: rgba(34, 197, 94, 0.55);
+    .radar-section.hidden-market {
+      display: none;
+    }
+
+    .radar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .radar-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .radar-count {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 11px;
+    }
+
+    .card.non-match {
+      border-color: var(--border);
+      opacity: 0.92;
     }
 
     .card-top {
@@ -153,7 +205,7 @@
     }
 
     .sym {
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 800;
     }
 
@@ -168,7 +220,7 @@
     }
 
     .price {
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 800;
     }
 
@@ -182,7 +234,7 @@
     }
 
     .metric {
-      background: var(--card);
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 4px 10px;
@@ -207,14 +259,14 @@
     table.mtf {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
-      background: var(--card);
-      border-radius: 10px;
+      font-size: 12px;
+      background: var(--panel);
+      border-radius: 9px;
       overflow: hidden;
     }
 
     table.mtf th, table.mtf td {
-      padding: 8px 6px;
+      padding: 7px 4px;
       text-align: center;
       border-bottom: 1px solid var(--border);
     }
@@ -239,6 +291,16 @@
     .verdict {
       font-size: 12px;
       font-weight: 700;
+    }
+
+    .empty-box {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
     }
 
     .preview-box {
@@ -276,19 +338,22 @@
   <div class="app">
     <div class="top-bar">
       <div class="title">
-        <h1>صفحة المتابعة والالتقاط السريع</h1>
-        <p>شروط مرنة قابلة للتعديل عبر الذكاء الاصطناعي + حفظ تلقائي + التقاط SnapDOM</p>
+        <h1>رادار الأسهم المطابقة للشروط</h1>
+        <p>فصل السوق الأمريكي والسعودي مع عرض الأسهم المطابقة فقط + تعديل سريع عبر AI + التقاط SnapDOM</p>
       </div>
 
       <div class="controls">
+        <button class="btn active" id="market-all">الكل</button>
+        <button class="btn" id="market-us">الأمريكي</button>
+        <button class="btn" id="market-ksa">السعودي</button>
         <button class="btn active" id="toggle-rsi">RSI</button>
         <button class="btn active" id="toggle-ma">المتوسطات MA</button>
         <button class="btn active" id="toggle-rvol">السيولة RVOL</button>
-        <button class="btn" id="toggle-matched-only">المطابقة الكاملة فقط</button>
+        <button class="btn active" id="toggle-matched-only">المطابقة الكاملة فقط</button>
         <button class="btn" id="reset-view">إعادة ضبط</button>
         <button class="btn" id="zoom-in">تكبير +</button>
         <button class="btn" id="zoom-out">تصغير -</button>
-        <button class="btn primary" id="snap-all">التقاط اللوحة</button>
+        <button class="btn primary" id="snap-all">التقاط الرادار</button>
       </div>
     </div>
 
@@ -297,17 +362,33 @@
       <span id="match-counter"></span>
     </div>
 
-    <div class="grid" id="cards-container"></div>
+    <div class="radars-split" id="radars-container">
+      <section class="radar-section" id="section-us">
+        <div class="radar-head">
+          <h2>رادار السوق الأمريكي (US)</h2>
+          <span class="radar-count" id="count-us">0 مطابق</span>
+        </div>
+        <div class="grid" id="grid-us"></div>
+      </section>
+
+      <section class="radar-section" id="section-ksa">
+        <div class="radar-head">
+          <h2>رادار السوق السعودي (تاسي)</h2>
+          <span class="radar-count" id="count-ksa">0 مطابق</span>
+        </div>
+        <div class="grid" id="grid-ksa"></div>
+      </section>
+    </div>
 
     <div class="preview-box">
       <div class="preview-head">
         <div>
           <strong>معاينة اللقطة ورابط الصورة</strong>
-          <div id="snap-status" class="status">جاهز — أرفق دالة window.snapdom في وسم السكربت لتفعيل الالتقاط.</div>
+          <div id="snap-status" class="status">جاهز — أرفق دالة window.snapdom في وسم السكربت لتفعيل الالتقاط الفعلي.</div>
         </div>
         <div class="controls">
           <a id="open-blob" class="btn" style="display:none;" target="_blank">فتح رابط الصورة</a>
-          <a id="save-img" class="btn primary" style="display:none;" download="snapdom-view.png">تحميل الصورة</a>
+          <a id="save-img" class="btn primary" style="display:none;" download="radar-snapshot.png">تحميل الصورة</a>
         </div>
       </div>
       <div id="preview-area" class="status">لا توجد لقطة بعد.</div>
@@ -316,7 +397,7 @@
 
   <script type="module">
     /* =====================================================================
-       1) منطقة تعديل الشروط والبيانات عبر AI (انسخ هذا الجزء فقط للذكاء الاصطناعي)
+       1) منطقة تعديل الشروط والأسهم عبر AI (انسخ هذا الجزء فقط للذكاء الاصطناعي)
        ===================================================================== */
     const SCANNER_CONFIG = {
       rules: {
@@ -329,6 +410,7 @@
       items: [
         {
           id: "nvda",
+          marketCode: "US",
           symbol: "NVDA",
           market: "NASDAQ • US",
           price: 184.50,
@@ -340,7 +422,34 @@
           mtf: ["صاعد", "صاعد", "صاعد", "صاعد", "صاعد", "صاعد"]
         },
         {
+          id: "msft",
+          marketCode: "US",
+          symbol: "MSFT",
+          market: "NASDAQ • US",
+          price: 448.10,
+          changePct: 1.42,
+          rsi: 61.5,
+          aboveMa: true,
+          maLabel: "فوق EMA 20 / 50 / 200",
+          rvol: 1.8,
+          mtf: ["صاعد", "صاعد", "صاعد", "صاعد", "مراقبة", "صاعد"]
+        },
+        {
+          id: "tsla",
+          marketCode: "US",
+          symbol: "TSLA",
+          market: "NASDAQ • US",
+          price: 412.20,
+          changePct: -0.94,
+          rsi: 46.5,
+          aboveMa: false,
+          maLabel: "تحت EMA 20",
+          rvol: 1.1,
+          mtf: ["هابط", "هابط", "صاعد", "صاعد", "صاعد", "صاعد"]
+        },
+        {
           id: "1120",
+          marketCode: "KSA",
           symbol: "1120 — الراجحي",
           market: "تاسي • KSA",
           price: 96.40,
@@ -352,16 +461,30 @@
           mtf: ["صاعد", "صاعد", "صاعد", "صاعد", "مراقبة", "صاعد"]
         },
         {
-          id: "tsla",
-          symbol: "TSLA",
-          market: "NASDAQ • US",
-          price: 412.20,
-          changePct: -0.94,
-          rsi: 46.5,
+          id: "2222",
+          marketCode: "KSA",
+          symbol: "2222 — أرامكو",
+          market: "تاسي • KSA",
+          price: 28.65,
+          changePct: 0.88,
+          rsi: 57.4,
+          aboveMa: true,
+          maLabel: "فوق SMA 50 و 200",
+          rvol: 1.6,
+          mtf: ["صاعد", "صاعد", "صاعد", "صاعد", "صاعد", "مراقبة"]
+        },
+        {
+          id: "2010",
+          marketCode: "KSA",
+          symbol: "2010 — سابك",
+          market: "تاسي • KSA",
+          price: 73.20,
+          changePct: -0.54,
+          rsi: 48.2,
           aboveMa: false,
-          maLabel: "تحت EMA 20",
-          rvol: 1.1,
-          mtf: ["هابط", "هابط", "صاعد", "صاعد", "صاعد", "صاعد"]
+          maLabel: "تحت SMA 50",
+          rvol: 0.9,
+          mtf: ["هابط", "مراقبة", "صاعد", "هابط", "صاعد", "مراقبة"]
         }
       ]
     };
@@ -372,18 +495,24 @@
        window.snapdom = snapdom;
        ===================================================================== */
 
-    const VIEW_STATE_KEY = "snapdom_scanner_view_state_v1";
+    const VIEW_STATE_KEY = "snapdom_radar_split_state_v1";
 
     const state = {
+      marketFilter: "ALL", // ALL | US | KSA
       showRsi: true,
       showMa: true,
       showRvol: true,
-      matchedOnly: false,
+      matchedOnly: true,
       zoom: 1,
       blobUrl: null
     };
 
-    const container = document.getElementById("cards-container");
+    const gridUs = document.getElementById("grid-us");
+    const gridKsa = document.getElementById("grid-ksa");
+    const sectionUs = document.getElementById("section-us");
+    const sectionKsa = document.getElementById("section-ksa");
+    const countUs = document.getElementById("count-us");
+    const countKsa = document.getElementById("count-ksa");
     const rulesSummary = document.getElementById("active-rules-summary");
     const matchCounter = document.getElementById("match-counter");
     const statusEl = document.getElementById("snap-status");
@@ -394,6 +523,7 @@
     function saveViewState() {
       try {
         localStorage.setItem(VIEW_STATE_KEY, JSON.stringify({
+          marketFilter: state.marketFilter,
           showRsi: state.showRsi,
           showMa: state.showMa,
           showRvol: state.showRvol,
@@ -410,10 +540,16 @@
     }
 
     function syncControlButtons() {
+      document.getElementById("market-all")?.classList.toggle("active", state.marketFilter === "ALL");
+      document.getElementById("market-us")?.classList.toggle("active", state.marketFilter === "US");
+      document.getElementById("market-ksa")?.classList.toggle("active", state.marketFilter === "KSA");
       document.getElementById("toggle-rsi")?.classList.toggle("active", state.showRsi);
       document.getElementById("toggle-ma")?.classList.toggle("active", state.showMa);
       document.getElementById("toggle-rvol")?.classList.toggle("active", state.showRvol);
       document.getElementById("toggle-matched-only")?.classList.toggle("active", state.matchedOnly);
+
+      sectionUs.classList.toggle("hidden-market", state.marketFilter === "KSA");
+      sectionKsa.classList.toggle("hidden-market", state.marketFilter === "US");
     }
 
     function loadSavedState() {
@@ -421,6 +557,7 @@
         const raw = localStorage.getItem(VIEW_STATE_KEY);
         if (!raw) return;
         const saved = JSON.parse(raw);
+        if (["ALL", "US", "KSA"].includes(saved.marketFilter)) state.marketFilter = saved.marketFilter;
         if (typeof saved.showRsi === "boolean") state.showRsi = saved.showRsi;
         if (typeof saved.showMa === "boolean") state.showMa = saved.showMa;
         if (typeof saved.showRvol === "boolean") state.showRvol = saved.showRvol;
@@ -470,87 +607,102 @@
       `;
     }
 
-    function renderCards() {
-      renderRulesSummary();
+    function buildCardHtml(item, evalRes) {
+      const chgClass = item.changePct >= 0 ? "up" : "down";
+      const chgText = `${item.changePct >= 0 ? "+" : ""}${item.changePct.toFixed(2)}%`;
 
-      const evaluatedItems = SCANNER_CONFIG.items.map((item) => ({
-        item,
-        evalRes: evaluateItem(item)
-      }));
-
-      const matchedTotal = evaluatedItems.filter(({ evalRes }) => evalRes.allPassed).length;
-      const visibleItems = state.matchedOnly
-        ? evaluatedItems.filter(({ evalRes }) => evalRes.allPassed)
-        : evaluatedItems;
-
-      if (visibleItems.length === 0) {
-        container.innerHTML = `
-          <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 28px;">
-            <div class="status">لا توجد بطاقات مطابقة لجميع الشروط حالياً.</div>
-          </div>
-        `;
-      } else {
-        container.innerHTML = visibleItems.map(({ item, evalRes }) => {
-          const chgClass = item.changePct >= 0 ? "up" : "down";
-          const chgText = `${item.changePct >= 0 ? "+" : ""}${item.changePct.toFixed(2)}%`;
-
-          return `
-            <div class="card ${evalRes.allPassed ? "match-all" : ""}" id="card-${item.id}">
-              <div class="card-top">
-                <div>
-                  <div class="sym">${item.symbol}</div>
-                  <div class="mkt">${item.market}</div>
-                </div>
-                <div class="price-col">
-                  <div class="price">${item.price.toFixed(2)}</div>
-                  <div class="chg ${chgClass}">${chgText}</div>
-                </div>
-              </div>
-
-              <div class="metrics">
-                <span class="metric ${evalRes.rsiOk ? "pass" : "fail"} ${state.showRsi ? "" : "hidden-group"}">
-                  RSI: ${item.rsi}
-                </span>
-                <span class="metric ${evalRes.maOk ? "pass" : "fail"} ${state.showMa ? "" : "hidden-group"}">
-                  ${item.maLabel}
-                </span>
-                <span class="metric ${evalRes.rvolOk ? "pass" : "fail"} ${state.showRvol ? "" : "hidden-group"}">
-                  RVOL: ${item.rvol}x
-                </span>
-              </div>
-
-              <table class="mtf">
-                <thead>
-                  <tr><th>1m</th><th>5m</th><th>15m</th><th>1H</th><th>4H</th><th>1D</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    ${item.mtf.map((v) => `<td class="${tfClass(v)}">${v}</td>`).join("")}
-                  </tr>
-                </tbody>
-              </table>
-
-              <div class="card-foot">
-                <span class="verdict" style="color:${evalRes.allPassed ? "var(--up)" : "var(--muted)"}">
-                  ${evalRes.allPassed
-                    ? `مطابق لجميع الشروط (${evalRes.bullishCount}/6 صاعد)`
-                    : `مطابق لـ ${evalRes.passedCount}/${evalRes.totalChecks} شروط • ${evalRes.bullishCount}/6 صاعد`}
-                </span>
-                <button class="btn snap-card-btn" data-card-id="${item.id}">التقاط البطاقة</button>
-              </div>
+      return `
+        <div class="card ${evalRes.allPassed ? "" : "non-match"}" id="card-${item.id}">
+          <div class="card-top">
+            <div>
+              <div class="sym">${item.symbol}</div>
+              <div class="mkt">${item.market}</div>
             </div>
-          `;
-        }).join("");
+            <div class="price-col">
+              <div class="price">${item.price.toFixed(2)}</div>
+              <div class="chg ${chgClass}">${chgText}</div>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <span class="metric ${evalRes.rsiOk ? "pass" : "fail"} ${state.showRsi ? "" : "hidden-group"}">
+              RSI: ${item.rsi}
+            </span>
+            <span class="metric ${evalRes.maOk ? "pass" : "fail"} ${state.showMa ? "" : "hidden-group"}">
+              ${item.maLabel}
+            </span>
+            <span class="metric ${evalRes.rvolOk ? "pass" : "fail"} ${state.showRvol ? "" : "hidden-group"}">
+              RVOL: ${item.rvol}x
+            </span>
+          </div>
+
+          <table class="mtf">
+            <thead>
+              <tr><th>1m</th><th>5m</th><th>15m</th><th>1H</th><th>4H</th><th>1D</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                ${item.mtf.map((v) => `<td class="${tfClass(v)}">${v}</td>`).join("")}
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="card-foot">
+            <span class="verdict" style="color:${evalRes.allPassed ? "var(--up)" : "var(--muted)"}">
+              ${evalRes.allPassed
+                ? `مطابق لجميع الشروط (${evalRes.bullishCount}/6 صاعد)`
+                : `مطابق لـ ${evalRes.passedCount}/${evalRes.totalChecks} شروط • ${evalRes.bullishCount}/6 صاعد`}
+            </span>
+            <button class="btn snap-card-btn" data-card-id="${item.id}">التقاط</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMarketGrid(targetGrid, marketCode, countBadge, emptyLabel) {
+      const marketItems = SCANNER_CONFIG.items
+        .filter((it) => it.marketCode === marketCode)
+        .map((item) => ({ item, evalRes: evaluateItem(item) }));
+
+      const matchedItems = marketItems.filter(({ evalRes }) => evalRes.allPassed);
+      countBadge.textContent = `${matchedItems.length} من ${marketItems.length} مطابق`;
+
+      const shown = state.matchedOnly ? matchedItems : marketItems;
+      if (shown.length === 0) {
+        targetGrid.innerHTML = `<div class="empty-box">${emptyLabel}</div>`;
+      } else {
+        targetGrid.innerHTML = shown.map(({ item, evalRes }) => buildCardHtml(item, evalRes)).join("");
       }
 
-      matchCounter.textContent = state.matchedOnly
-        ? `المعروض: ${visibleItems.length} مطابقة كاملة من أصل ${SCANNER_CONFIG.items.length}`
-        : `المطابقة الكاملة: ${matchedTotal} من ${SCANNER_CONFIG.items.length}`;
+      return { total: marketItems.length, matched: matchedItems.length };
+    }
+
+    function renderRadar() {
+      syncControlButtons();
+      renderRulesSummary();
+
+      const usStats = renderMarketGrid(
+        gridUs,
+        "US",
+        countUs,
+        "لا توجد أسهم أمريكية مطابقة لجميع الشروط حالياً."
+      );
+
+      const ksaStats = renderMarketGrid(
+        gridKsa,
+        "KSA",
+        countKsa,
+        "لا توجد أسهم سعودية مطابقة لجميع الشروط حالياً."
+      );
+
+      const totalMatched = usStats.matched + ksaStats.matched;
+      const totalItems = usStats.total + ksaStats.total;
+      matchCounter.textContent = `إجمالي المطابقة الكاملة: ${totalMatched} من ${totalItems} (الأمريكي: ${usStats.matched} • السعودي: ${ksaStats.matched})`;
 
       document.querySelectorAll(".snap-card-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.cardId;
-          captureTarget(`#card-${id}`, `${id}-snapshot.png`);
+          captureTarget(`#card-${id}`, `${id}-radar.png`);
         });
       });
     }
@@ -605,32 +757,46 @@
       }
     }
 
-    document.getElementById("toggle-rsi").addEventListener("click", (e) => {
+    document.getElementById("market-all").addEventListener("click", () => {
+      state.marketFilter = "ALL";
+      saveViewState();
+      renderRadar();
+    });
+
+    document.getElementById("market-us").addEventListener("click", () => {
+      state.marketFilter = "US";
+      saveViewState();
+      renderRadar();
+    });
+
+    document.getElementById("market-ksa").addEventListener("click", () => {
+      state.marketFilter = "KSA";
+      saveViewState();
+      renderRadar();
+    });
+
+    document.getElementById("toggle-rsi").addEventListener("click", () => {
       state.showRsi = !state.showRsi;
-      e.currentTarget.classList.toggle("active", state.showRsi);
       saveViewState();
-      renderCards();
+      renderRadar();
     });
 
-    document.getElementById("toggle-ma").addEventListener("click", (e) => {
+    document.getElementById("toggle-ma").addEventListener("click", () => {
       state.showMa = !state.showMa;
-      e.currentTarget.classList.toggle("active", state.showMa);
       saveViewState();
-      renderCards();
+      renderRadar();
     });
 
-    document.getElementById("toggle-rvol").addEventListener("click", (e) => {
+    document.getElementById("toggle-rvol").addEventListener("click", () => {
       state.showRvol = !state.showRvol;
-      e.currentTarget.classList.toggle("active", state.showRvol);
       saveViewState();
-      renderCards();
+      renderRadar();
     });
 
-    document.getElementById("toggle-matched-only").addEventListener("click", (e) => {
+    document.getElementById("toggle-matched-only").addEventListener("click", () => {
       state.matchedOnly = !state.matchedOnly;
-      e.currentTarget.classList.toggle("active", state.matchedOnly);
       saveViewState();
-      renderCards();
+      renderRadar();
     });
 
     document.getElementById("zoom-in").addEventListener("click", () => {
@@ -644,24 +810,23 @@
     });
 
     document.getElementById("reset-view").addEventListener("click", () => {
+      state.marketFilter = "ALL";
       state.showRsi = true;
       state.showMa = true;
       state.showRvol = true;
-      state.matchedOnly = false;
+      state.matchedOnly = true;
       applyZoom(1);
-      syncControlButtons();
       saveViewState();
-      renderCards();
-      statusEl.textContent = "تمت إعادة ضبط الفلاتر ومستوى التكبير وحفظ الوضع الافتراضي.";
+      renderRadar();
+      statusEl.textContent = "تمت إعادة ضبط الفلاتر وعرض الأسهم المطابقة فقط.";
     });
 
     document.getElementById("snap-all").addEventListener("click", () => {
-      captureTarget("#cards-container", "full-scanner.png");
+      captureTarget("#radars-container", "split-radar.png");
     });
 
     loadSavedState();
-    syncControlButtons();
-    renderCards();
+    renderRadar();
   </script>
 </body>
 </html>
