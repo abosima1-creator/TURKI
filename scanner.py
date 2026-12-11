@@ -1,10 +1,8 @@
 import json
-import math
 from datetime import datetime, timezone
 import yfinance as yf
 import pandas as pd
 
-# قائمة الأسهم التي يتم فحصها في السوقين (يمكنك توسيعها بأي عدد من الرموز)
 US_UNIVERSE = [
     ("TSLA", "Tesla, Inc."), ("NVDA", "NVIDIA Corp."), ("AAPL", "Apple Inc."),
     ("AMD", "Advanced Micro Devices"), ("PLTR", "Palantir Technologies"),
@@ -18,7 +16,9 @@ US_UNIVERSE = [
     ("CHPT", "ChargePoint Holdings"), ("EVGO", "EVgo Inc."), ("NVAX", "Novavax, Inc."),
     ("AMC", "AMC Entertainment"), ("GME", "GameStop Corp."), ("WFF", "WF Holding Ltd."),
     ("SMCI", "Super Micro Computer"), ("ARM", "Arm Holdings"), ("HOOD", "Robinhood Markets"),
-    ("COIN", "Coinbase Global"), ("DKNG", "DraftKings Inc."), ("F", "Ford Motor Co.")
+    ("COIN", "Coinbase Global"), ("DKNG", "DraftKings Inc."), ("F", "Ford Motor Co."),
+    ("INTC", "Intel Corp."), ("PATH", "UiPath Inc."), ("ROKU", "Roku, Inc."),
+    ("PLUG", "Plug Power Inc."), ("JOBY", "Joby Aviation"), ("ACHR", "Archer Aviation")
 ]
 
 KSA_UNIVERSE = [
@@ -51,7 +51,12 @@ KSA_UNIVERSE = [
     ("1211.SR", "1211", "معادن"),
     ("5110.SR", "5110", "كهرباء السعودية"),
     ("2082.SR", "2082", "أكوا باور"),
-    ("4164.SR", "4164", "النهدي")
+    ("4164.SR", "4164", "النهدي"),
+    ("2370.SR", "2370", "المتقدمة"),
+    ("3010.SR", "3010", "أسمنت العربية"),
+    ("4240.SR", "4240", "الحكير"),
+    ("6010.SR", "6010", "نادك"),
+    ("2140.SR", "2140", "أيان")
 ]
 
 
@@ -107,6 +112,7 @@ def analyze_ticker(yf_symbol: str, market: str, display_symbol: str, tv_symbol: 
         curr_vol = float(vol.iloc[-1])
         rvol = (curr_vol / avg_vol_20) if avg_vol_20 > 0 else 1.0
         volume_m = curr_vol / 1_000_000.0
+        dollar_vol_m = round(price * volume_m, 1)
 
         sma50_series = close.rolling(50).mean()
         sma200_series = close.rolling(200).mean()
@@ -129,18 +135,21 @@ def analyze_ticker(yf_symbol: str, market: str, display_symbol: str, tv_symbol: 
         atr = max(0.01, calc_atr(df, 14))
         target = round(price + atr * 3.0, 2)
 
-        # تحديد نوع الإشارة
-        sma50_cross = price > sma50 and prev_close <= prev_sma50
-        rsi_above_50 = rsi14 > 50 and prev_rsi14 <= 50
-        macd_buy = macd_hist > 0 and macd_hist > prev_macd_hist
+        # شروط محسّنة لتقليل الاختراقات الضعيفة
+        sma50_slope_ok = sma50 >= prev_sma50 * 0.998
+        sma50_cross = (price > sma50) and (prev_close <= prev_sma50 * 1.005) and sma50_slope_ok
+        golden_cross = sma50 > sma200
+        rsi_above_50 = (rsi14 >= 52.0) and (prev_rsi14 <= 51.0)
+        macd_buy = (macd_hist > 0) and (macd_hist > prev_macd_hist)
+        volume_confirmed = rvol >= 1.5
 
-        if sma50_cross and macd_buy:
+        if sma50_cross and macd_buy and volume_confirmed:
             strategy_name = "اختراق صحيح +3"
-            signal = "صعود"
+            signal = "صعود مؤكد"
             signal_state = "green"
         elif change_pct <= -5.0 and rvol >= 1.8:
             strategy_name = "الارتداد"
-            signal = "ترقب اليوم التالي"
+            signal = "ترقب ارتداد"
             signal_state = "amber"
         elif change_pct >= 5.0 and rvol >= 1.5:
             strategy_name = "قممية صعود +6%"
@@ -148,10 +157,13 @@ def analyze_ticker(yf_symbol: str, market: str, display_symbol: str, tv_symbol: 
             signal_state = "green"
         else:
             strategy_name = "استمرار الزخم الأولي"
-            signal = "صعود" if change_pct > 0 and rsi14 > 50 else "ترقب اليوم التالي"
-            signal_state = "green" if change_pct > 0 and rsi14 > 50 else "amber"
+            if change_pct > 0 and rsi14 >= 52.0 and volume_confirmed:
+                signal = "صعود"
+                signal_state = "green"
+            else:
+                signal = "ترقب اليوم التالي"
+                signal_state = "amber"
 
-        # سجل آخر 5 إشارات تاريخية من البيانات الحقيقية
         history = []
         for idx in range(len(df) - 6, max(50, len(df) - 90), -1):
             c_i = float(close.iloc[idx])
@@ -195,6 +207,7 @@ def analyze_ticker(yf_symbol: str, market: str, display_symbol: str, tv_symbol: 
             "changePct": round(change_pct, 2),
             "rvol": round(rvol, 2),
             "volumeM": round(volume_m, 2),
+            "dollarVolM": dollar_vol_m,
             "atr": round(atr, 2),
             "target": target,
             "signal": signal,
