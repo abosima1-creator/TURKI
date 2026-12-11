@@ -169,7 +169,7 @@
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 7px 12px;
-      min-width: 145px;
+      min-width: 150px;
       display: grid;
       gap: 2px;
     }
@@ -282,7 +282,7 @@
       gap: 6px;
     }
 
-    .add-price-input { max-width: 82px; }
+    .add-price-input { max-width: 86px; }
 
     .tech-bar {
       background: var(--panel);
@@ -380,7 +380,7 @@
     }
 
     th, td {
-      padding: calc(9px * var(--ui-scale)) calc(7px * var(--ui-scale));
+      padding: calc(9px * var(--ui-scale)) calc(8px * var(--ui-scale));
       border-bottom: 1px solid var(--border);
       text-align: right;
       white-space: nowrap;
@@ -421,15 +421,20 @@
     .star-btn.pinned { color: var(--amber); }
 
     .sym-cell strong {
-      display: block;
+      display: inline-block;
       font-size: calc(13px * var(--ui-scale));
       color: var(--text);
+      margin-left: 6px;
     }
 
     .sym-cell span {
-      display: block;
+      display: inline-block;
       font-size: calc(11px * var(--ui-scale));
       color: var(--muted);
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: bottom;
     }
 
     .price-trigger {
@@ -445,11 +450,17 @@
       font-size: calc(13px * var(--ui-scale));
       cursor: pointer;
       transition: 0.15s ease;
+      direction: ltr;
     }
 
     .price-trigger:hover {
       background: var(--blue);
       color: #070b12;
+    }
+
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
     }
 
     .up { color: var(--green); font-weight: 700; }
@@ -763,7 +774,7 @@
       </div>
 
       <div class="field">
-        <label>أقل سعر ($ / ر.س)</label>
+        <label id="min-price-label">أقل سعر ($)</label>
         <input class="input" type="number" id="min-price" step="0.1" min="0" value="1" />
       </div>
 
@@ -773,7 +784,7 @@
       </div>
 
       <div class="field">
-        <label>أقل سيولة نقدية (مليون)</label>
+        <label id="min-dvol-label">أقل سيولة ($M)</label>
         <input class="input" type="number" id="min-dollar-vol" step="1" min="0" value="0" />
       </div>
 
@@ -878,7 +889,7 @@
 
         <div class="plan-inputs">
           <div class="field">
-            <label>رأس المال ($ / ر.س)</label>
+            <label id="capital-label">رأس المال ($)</label>
             <input class="input" type="number" id="capital-input" value="10000" min="100" step="100" />
           </div>
           <div class="field">
@@ -984,7 +995,7 @@
       rules: {
         minRvol: 1.5,
         minVolumeM: 1.0,
-        maxPrice: 500.0,
+        maxPrice: 5000.0,
         rvolCap: 5.0,
         rvolWeight: 35,
         atrMultipleCap: 2.5,
@@ -1006,64 +1017,7 @@
         riskPct: 1.0,
         uiScale: 1.0
       },
-      stocks: [
-        {
-          id: "LCID",
-          market: "US",
-          tvSymbol: "LCID",
-          tickerCode: "LCID",
-          symbol: "LCID",
-          name: "Lucid Group, Inc.",
-          price: 2.97,
-          prevClose: 2.57,
-          high: 3.05,
-          low: 2.61,
-          sma50: 2.75,
-          sma200: 2.62,
-          rsi14: 61.5,
-          prevRsi14: 48.2,
-          macdHist: 0.09,
-          prevMacdHist: -0.02,
-          changePct: 15.6,
-          rvol: 2.8,
-          volumeM: 34.2,
-          atr: 0.22,
-          target: 3.85,
-          signal: "صعود",
-          signalState: "green",
-          strategyName: "اختراق صحيح +3",
-          history: [{ date: "2026-11-28", type: "صعود", ret: 11.4 }],
-          candles: [2.1, 2.2, 2.15, 2.3, 2.25, 2.4, 2.35, 2.5, 2.45, 2.6, 2.55, 2.57, 2.97]
-        },
-        {
-          id: "1120",
-          market: "KSA",
-          tvSymbol: "TADAWUL:1120",
-          tickerCode: "1120",
-          symbol: "1120",
-          name: "مصرف الراجحي",
-          price: 96.40,
-          prevClose: 95.00,
-          high: 97.10,
-          low: 95.00,
-          sma50: 95.20,
-          sma200: 91.80,
-          rsi14: 57.4,
-          prevRsi14: 49.0,
-          macdHist: 0.35,
-          prevMacdHist: -0.08,
-          changePct: 1.4,
-          rvol: 1.8,
-          volumeM: 6.4,
-          atr: 1.35,
-          target: 101.50,
-          signal: "صعود",
-          signalState: "green",
-          strategyName: "اختراق صحيح +3",
-          history: [{ date: "2026-12-03", type: "اختراق +3", ret: 3.8 }],
-          candles: [91.2, 92.0, 92.8, 93.5, 94.1, 95.0, 96.4]
-        }
-      ],
+      stocks: [],
       labStrategies: [
         {
           name: "اختراق بعد انخفاض",
@@ -1133,7 +1087,7 @@
       ]
     };
 
-    const STORAGE_KEY = "turki_radar_state_v10";
+    const STORAGE_KEY = "turki_radar_state_v11";
 
     function loadSavedState() {
       try {
@@ -1176,12 +1130,17 @@
       finnhubKey: saved.finnhubKey || TURKI_CONFIG.liveQuote.finnhubApiKey || "",
       sortKey: "quantScore",
       sortDir: "desc",
-      selectedId: TURKI_CONFIG.stocks[0].id,
+      selectedId: null,
       modalMode: "live",
-      dataSourceLabel: "بيانات احتياطية",
+      dataSourceLabel: "جاري التحميل",
       isLiveActive: false,
       lastScanTime: new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     };
+
+    function formatLiquidity(valM, market) {
+      const n = Number(valM || 0).toFixed(1);
+      return market === "US" ? `$${n}M` : `${n} مليون ر.س`;
+    }
 
     function persistState() {
       try {
@@ -1234,17 +1193,17 @@
         cardsEl.innerHTML = `
           <div class="pulse-item">
             <div class="p-label"><span>S&P 500 (SPY)</span><span class="${cls(u.spyChg)}">${fmt(u.spyChg)}</span></div>
-            <div class="p-val">${Number(u.spyPrice).toFixed(2)}</div>
+            <div class="p-val"><span class="ltr-num">${Number(u.spyPrice).toFixed(2)}</span></div>
             <div class="p-sub">المؤشر العام الأمريكي</div>
           </div>
           <div class="pulse-item">
             <div class="p-label"><span>NASDAQ (QQQ)</span><span class="${cls(u.qqqChg)}">${fmt(u.qqqChg)}</span></div>
-            <div class="p-val">${Number(u.qqqPrice).toFixed(2)}</div>
+            <div class="p-val"><span class="ltr-num">${Number(u.qqqPrice).toFixed(2)}</span></div>
             <div class="p-sub">مؤشر التكنولوجيا والنمو</div>
           </div>
           <div class="pulse-item">
             <div class="p-label"><span>RUSSELL 2000 (IWM)</span><span class="${cls(u.iwmChg)}">${fmt(u.iwmChg)}</span></div>
-            <div class="p-val">${Number(u.iwmPrice).toFixed(2)}</div>
+            <div class="p-val"><span class="ltr-num">${Number(u.iwmPrice).toFixed(2)}</span></div>
             <div class="p-sub">مقياس الأسهم الصغيرة</div>
           </div>
           <div class="pulse-item">
@@ -1272,7 +1231,7 @@
         cardsEl.innerHTML = `
           <div class="pulse-item">
             <div class="p-label"><span>المؤشر العام (TASI)</span><span class="${cls(k.tasiChg)}">${fmt(k.tasiChg)}</span></div>
-            <div class="p-val">${Number(k.tasiLevel).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+            <div class="p-val"><span class="ltr-num">${Number(k.tasiLevel).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
             <div class="p-sub">تداول السعودية</div>
           </div>
           <div class="pulse-item">
@@ -1336,9 +1295,9 @@
       const macdHist = typeof s.macdHist === "number" ? s.macdHist : 0.02;
       const prevMacdHist = typeof s.prevMacdHist === "number" ? s.prevMacdHist : -0.01;
 
-      const sma50Cross = s.price > sma50 && prevClose <= sma50 * 1.01;
+      const sma50Cross = s.price > sma50 && prevClose <= sma50 * 1.005;
       const goldenCross = sma50 > sma200;
-      const rsiAbove50 = rsi14 > 50 && prevRsi14 <= 50.5;
+      const rsiAbove50 = rsi14 >= 52 && prevRsi14 <= 51;
       const macdBuy = macdHist > 0 && macdHist > prevMacdHist;
 
       return { sma50, sma200, rsi14, macdHist, sma50Cross, goldenCross, rsiAbove50, macdBuy };
@@ -1349,7 +1308,7 @@
       const rvolPts = Math.min(r.rvolWeight, (Math.max(0, s.rvol) / r.rvolCap) * r.rvolWeight);
 
       const atrPct = s.price > 0 ? Math.max(0.5, (s.atr / s.price) * 100) : 2.0;
-      const dollarVolM = +(s.price * s.volumeM).toFixed(1);
+      const dollarVolM = typeof s.dollarVolM === "number" ? s.dollarVolM : +(s.price * s.volumeM).toFixed(1);
       const liqPts = Math.min(r.dollarVolWeight, (dollarVolM / r.dollarVolCapM) * r.dollarVolWeight);
 
       const high = typeof s.high === "number" ? s.high : Math.max(s.price, s.price * 1.03);
@@ -1495,6 +1454,11 @@
       document.getElementById("finnhub-key-input").value = state.finnhubKey;
       document.getElementById("tech-logic-mode").value = state.techLogic;
 
+      const isUS = state.market === "US";
+      document.getElementById("min-price-label").textContent = isUS ? "أقل سعر ($)" : "أقل سعر (ر.س)";
+      document.getElementById("min-dvol-label").textContent = isUS ? "أقل سيولة ($M)" : "أقل سيولة (مليون ر.س)";
+      document.getElementById("capital-label").textContent = isUS ? "رأس المال ($)" : "رأس المال (ر.س)";
+
       document.querySelectorAll(".seg-btn[data-market]").forEach((b) => {
         b.classList.toggle("active", b.dataset.market === state.market);
       });
@@ -1517,7 +1481,6 @@
         .filter((s) => evaluateStock(s).matched).length;
 
       const marketLabel = state.market === "US" ? "السوق الأمريكي" : "السوق السعودي";
-      const currencyUnit = state.market === "US" ? "$M" : "M ر.س";
       const modeLabel = state.quantMode === "rebound" ? "ارتداد كمّي" : "اختراق زخم";
       document.getElementById("radar-heading").textContent = `مرشحو اليوم — ${marketLabel} (${modeLabel})`;
       document.getElementById("lab-heading").textContent = `المختبر — ${marketLabel} بعد ${state.holdBars} شموع`;
@@ -1560,11 +1523,11 @@
           return `
             <tr data-id="${s.id}" class="${s.id === state.selectedId ? "selected" : ""}">
               <td><button type="button" class="star-btn ${isStarred ? "pinned" : ""}" data-star-id="${s.id}" title="تثبيت في المفضلة">${isStarred ? "★" : "☆"}</button></td>
-              <td class="sym-cell"><strong>${s.symbol}</strong><span>${s.name}</span></td>
+              <td class="sym-cell"><strong>${s.symbol}</strong><span title="${s.name}">${s.name}</span></td>
               <td><button type="button" class="price-trigger" data-chart-id="${s.id}" title="اضغط لفتح الشارت">${s.price.toFixed(2)}</button></td>
-              <td class="${chgClass}">${chgText}</td>
-              <td class="${rvolClass}">${s.rvol.toFixed(1)}×</td>
-              <td>${s.dollarVolM.toFixed(1)} ${currencyUnit}</td>
+              <td class="${chgClass}"><span class="ltr-num">${chgText}</span></td>
+              <td class="${rvolClass}"><span class="ltr-num">${s.rvol.toFixed(1)}×</span></td>
+              <td>${formatLiquidity(s.dollarVolM, s.market)}</td>
               <td><span class="score-pill ${scoreClass}" title="${s.eval.quantDetail}">${s.quantScore}</span></td>
               <td><div class="mini-tags">${tags}</div></td>
               <td><span class="${badgeClass}">${s.eval.dynamicSignal}</span></td>
@@ -1615,10 +1578,9 @@
       const q = computeQuantBreakdown(stock);
       const t = evaluateTechnicalSignals(stock);
       const div = checkMarketDivergence(stock);
-      const currencyUnit = stock.market === "US" ? "$M" : "M ر.س";
 
       document.getElementById("plan-title").textContent = `معلومات وخطة ${stock.symbol} (${q.total} نقطة)`;
-      document.getElementById("plan-company").textContent = `${stock.name} • السيولة: ${q.dollarVolM.toFixed(1)} ${currencyUnit}`;
+      document.getElementById("plan-company").textContent = `${stock.name} • السيولة: ${formatLiquidity(q.dollarVolM, stock.market)}`;
 
       document.getElementById("plan-divergence-box").innerHTML = div.isDivergent
         ? `<div class="div-alert">${div.text}</div>`
@@ -1639,7 +1601,10 @@
 
       const entry = stock.price;
       const stop = Math.max(0.01, +(entry - stock.atr * 1.5).toFixed(2));
+      const target = +(stock.target || entry + stock.atr * 3.0).toFixed(2);
       const riskPerShare = Math.max(0.01, entry - stop);
+      const rewardPerShare = Math.max(0.01, target - entry);
+      const rrRatio = (rewardPerShare / riskPerShare).toFixed(1);
       const feePerShare = entry * (state.feePct / 100);
       const totalRiskPerShare = riskPerShare + feePerShare;
 
@@ -1654,14 +1619,14 @@
       document.getElementById("plan-metrics").innerHTML = `
         <div class="metric-item"><span>الدخول</span><strong>${entry.toFixed(2)}</strong></div>
         <div class="metric-item"><span>الوقف (ATR × 1.5)</span><strong class="down">${stop.toFixed(2)} (-${((riskPerShare / entry) * 100).toFixed(1)}%)</strong></div>
+        <div class="metric-item"><span>الهدف / العائد:مخاطرة</span><strong class="up">${target.toFixed(2)} (1:${rrRatio})</strong></div>
         <div class="metric-item"><span>الكمية</span><strong>${qty}</strong></div>
-        <div class="metric-item"><span>قيمة الصفقة</span><strong>${posValue}</strong></div>
-        <div class="metric-item"><span>ما يحد الكمية</span><strong class="amber">${limitReason}</strong></div>
-        <div class="metric-item"><span>صافي الخسارة عند الوقف</span><strong class="down">${stopLossDollar}</strong></div>
+        <div class="metric-item"><span>قيمة الصفقة</span><strong>${posValue.toLocaleString("en-US")}</strong></div>
+        <div class="metric-item"><span>ما يحد الكمية / الوقف</span><strong class="amber">${limitReason} (${stopLossDollar})</strong></div>
       `;
 
       const feeAdjust = +(state.feePct - 0.2).toFixed(2);
-      document.getElementById("plan-history").innerHTML = stock.history.map((h) => {
+      document.getElementById("plan-history").innerHTML = (stock.history || []).map((h) => {
         const netRet = +(h.ret - feeAdjust).toFixed(1);
         return `
           <div class="hist-row">
@@ -1709,7 +1674,6 @@
         let loadedFromSignals = false;
         const customStocks = TURKI_CONFIG.stocks.filter((s) => s.isCustom);
 
-        // 1. جلب البيانات الحقيقية المولّدة بواسطة scanner.py (signals.json)
         try {
           const sigRes = await fetch(`${TURKI_CONFIG.liveQuote.signalsJsonUrl}?t=${Date.now()}`);
           if (sigRes.ok) {
@@ -1725,7 +1689,6 @@
           }
         } catch (_) {}
 
-        // 2. تحديث إضافي لحظي عبر Finnhub إن أضاف المستخدم مفتاحاً
         if (apiKey) {
           const usStocks = TURKI_CONFIG.stocks.filter((s) => s.market === "US");
           let finnhubHits = 0;
@@ -1742,6 +1705,7 @@
                 if (typeof data.h === "number" && data.h > 0) stock.high = +data.h.toFixed(2);
                 if (typeof data.l === "number" && data.l > 0) stock.low = +data.l.toFixed(2);
                 if (typeof data.dp === "number") stock.changePct = +data.dp.toFixed(2);
+                stock.dollarVolM = +(stock.price * stock.volumeM).toFixed(1);
                 if (Array.isArray(stock.candles) && stock.candles.length > 0) {
                   stock.candles[stock.candles.length - 1] = stock.price;
                 }
@@ -1756,7 +1720,7 @@
         }
 
         if (!loadedFromSignals && !state.isLiveActive) {
-          state.dataSourceLabel = "بانتظار تشغيل scanner.py";
+          state.dataSourceLabel = "بانتظار signals.json";
         }
 
         state.lastScanTime = new Date().toLocaleTimeString("ar-SA", {
@@ -1788,11 +1752,11 @@
       const plotW = w - pad.left - pad.right;
       const plotH = h - pad.top - pad.bottom;
 
-      const prices = stock.candles;
+      const prices = stock.candles || [stock.price];
       const stop = Math.max(0.01, +(stock.price - stock.atr * 1.5).toFixed(2));
       const minV = Math.min(...prices, stop) * 0.92;
-      const maxV = Math.max(...prices, stock.target) * 1.05;
-      const toY = (v) => pad.top + ((maxV - v) / (maxV - minV)) * plotH;
+      const maxV = Math.max(...prices, stock.target || stock.price * 1.1) * 1.05;
+      const toY = (v) => pad.top + ((maxV - v) / Math.max(0.01, maxV - minV)) * plotH;
 
       ctx.strokeStyle = "#1b2538";
       ctx.lineWidth = 1;
@@ -1825,11 +1789,11 @@
         ctx.font = "bold 11px sans-serif";
         ctx.fillText(`${label} ${val.toFixed(2)}`, pad.left + 6, y - 5);
       };
-      drawLevel(stock.target, "#f59e0b", "هدف");
+      drawLevel(stock.target || stock.price * 1.1, "#f59e0b", "هدف");
       drawLevel(stock.price, "#38bdf8", "دخول");
       drawLevel(stop, "#ef4444", "وقف");
 
-      const step = plotW / prices.length;
+      const step = plotW / Math.max(1, prices.length);
       prices.forEach((close, idx) => {
         const prev = idx === 0 ? close * 1.03 : prices[idx - 1];
         const isUp = close >= prev;
@@ -1873,7 +1837,7 @@
       document.getElementById("modal-legend").innerHTML = `
         <span><i class="dot" style="background:#38bdf8;"></i>المرجع ${stock.price.toFixed(2)}</span>
         <span><i class="dot" style="background:#ef4444;"></i>الوقف ${stop.toFixed(2)}</span>
-        <span><i class="dot" style="background:#f59e0b;"></i>هدف محتمل استراتيجي ${stock.target.toFixed(2)}</span>
+        <span><i class="dot" style="background:#f59e0b;"></i>هدف محتمل استراتيجي ${(stock.target || stock.price * 1.1).toFixed(2)}</span>
         <span><i class="dot" style="background:#22c55e;"></i>نقاط الزخم: ${stock.eval.quantScore}/100</span>
       `;
 
@@ -2132,6 +2096,7 @@
           changePct: 3.4,
           rvol: 2.5,
           volumeM: 11.2,
+          dollarVolM: +(initialPrice * 11.2).toFixed(1),
           atr: +(initialPrice * 0.08).toFixed(2),
           target: +(initialPrice * 1.25).toFixed(2),
           signal: "صعود",
@@ -2149,6 +2114,7 @@
         existing.price = initialPrice;
         existing.high = +(initialPrice * 1.04).toFixed(2);
         existing.low = +(initialPrice * 0.96).toFixed(2);
+        existing.dollarVolM = +(initialPrice * (existing.volumeM || 1)).toFixed(1);
         if (Array.isArray(existing.candles) && existing.candles.length > 0) {
           existing.candles[existing.candles.length - 1] = initialPrice;
         }
