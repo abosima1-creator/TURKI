@@ -179,7 +179,7 @@
       gap: 6px;
     }
 
-    /* Main Split Grid: Radar Right (in RTL) + Trade Plan Left */
+    /* Main Split Grid */
     .main-grid {
       display: grid;
       grid-template-columns: 1.85fr 1fr;
@@ -383,7 +383,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       width: 100%;
-      max-width: 1060px;
+      max-width: 1080px;
       padding: 16px;
       display: grid;
       gap: 12px;
@@ -404,7 +404,7 @@
       background: #070b12;
       border: 1px solid var(--border);
       border-radius: 10px;
-      height: 430px;
+      height: 450px;
       position: relative;
       overflow: hidden;
     }
@@ -443,7 +443,8 @@
         <p>مرشحو اليوم المختبرون بأثر رجعي وتاريخ الإشارة على خمس سنوات بعد خصم التكاليف.</p>
       </div>
       <div class="header-actions">
-        <span class="status-pill" id="scan-summary">85 سهماً • آخر 6 أشهر • السوق مغلق</span>
+        <span class="status-pill" id="scan-summary">جاري تحميل الرادار...</span>
+        <button class="btn" id="live-quotes-btn">تحديث مباشر</button>
         <button class="btn orange" id="rescan-btn">فحص جديد</button>
         <button class="btn" id="snap-page-btn">الرادار القماشي</button>
       </div>
@@ -489,7 +490,7 @@
       <section class="panel" id="radar-panel">
         <div class="panel-title">
           <h2 id="radar-heading">مرشحو اليوم — السوق الأمريكي</h2>
-          <span class="panel-sub">اضغط على أي سهم لفتح شارته، واضغط على عنوان العمود لترتيب القائمة حسبه.</span>
+          <span class="panel-sub">اضغط على أي سهم لفتح شارته اللحظي، واضغط على عنوان العمود لترتيب القائمة حسبه.</span>
         </div>
 
         <div class="table-wrap">
@@ -586,8 +587,8 @@
           <a class="btn" id="modal-tv-link" target="_blank" rel="noopener">فتح في TradingView</a>
           <button class="btn" id="modal-snap-btn">نسخ / لقط هذا السهم</button>
           <div class="seg-group" style="width:210px;">
-            <button class="seg-btn active" id="mode-radar-chart">شارت الرادار</button>
-            <button class="seg-btn" id="mode-live-chart">شارت لحظي</button>
+            <button class="seg-btn active" id="mode-live-chart">شارت لحظي</button>
+            <button class="seg-btn" id="mode-radar-chart">شارت الرادار</button>
           </div>
         </div>
       </div>
@@ -604,6 +605,11 @@
        منطقة تعديل الشروط والأسهم عبر AI (انسخ هذا الجزء فقط للذكاء الاصطناعي)
        ===================================================================== */
     const TURKI_CONFIG = {
+      liveQuote: {
+        enabled: true,
+        finnhubApiKey: "", // ضع مفتاح Finnhub المجاني هنا لتحديث أسعار السوق الأمريكي مباشرة
+        proxyUrl: "" // اختياري: رابط وسيط JSON يعيد { "1120": { price, changePct }, ... }
+      },
       defaults: {
         market: "US",
         holdBars: 3,
@@ -618,6 +624,7 @@
           id: "YMAT",
           market: "US",
           tvSymbol: "NASDAQ:YMAT",
+          tickerCode: "YMAT",
           symbol: "YMAT",
           name: "J-Star Holding Co., Ltd.",
           price: 2.09,
@@ -642,6 +649,7 @@
           id: "LCID",
           market: "US",
           tvSymbol: "NASDAQ:LCID",
+          tickerCode: "LCID",
           symbol: "LCID",
           name: "Lucid Group, Inc.",
           price: 2.97,
@@ -664,6 +672,7 @@
           id: "CHPT",
           market: "US",
           tvSymbol: "NYSE:CHPT",
+          tickerCode: "CHPT",
           symbol: "CHPT",
           name: "ChargePoint Holdings, Inc.",
           price: 0.82,
@@ -685,6 +694,7 @@
           id: "NVAX",
           market: "US",
           tvSymbol: "NASDAQ:NVAX",
+          tickerCode: "NVAX",
           symbol: "NVAX",
           name: "Novavax, Inc.",
           price: 7.61,
@@ -706,6 +716,7 @@
           id: "PL",
           market: "US",
           tvSymbol: "NYSE:PL",
+          tickerCode: "PL",
           symbol: "PL",
           name: "Planet Labs PBC",
           price: 12.36,
@@ -727,6 +738,7 @@
           id: "UEC",
           market: "US",
           tvSymbol: "NYSEAMERICAN:UEC",
+          tickerCode: "UEC",
           symbol: "UEC",
           name: "Uranium Energy Corp.",
           price: 5.85,
@@ -748,6 +760,7 @@
           id: "SERV",
           market: "US",
           tvSymbol: "NASDAQ:SERV",
+          tickerCode: "SERV",
           symbol: "SERV",
           name: "Serve Robotics Inc.",
           price: 1.97,
@@ -769,6 +782,7 @@
           id: "AMC",
           market: "US",
           tvSymbol: "NYSE:AMC",
+          tickerCode: "AMC",
           symbol: "AMC",
           name: "AMC Entertainment",
           price: 3.78,
@@ -790,6 +804,7 @@
           id: "EVGO",
           market: "US",
           tvSymbol: "NASDAQ:EVGO",
+          tickerCode: "EVGO",
           symbol: "EVGO",
           name: "EVgo Inc.",
           price: 4.15,
@@ -812,6 +827,7 @@
           id: "1120",
           market: "KSA",
           tvSymbol: "TADAWUL:1120",
+          tickerCode: "1120",
           symbol: "1120",
           name: "مصرف الراجحي",
           price: 96.40,
@@ -833,6 +849,7 @@
           id: "2222",
           market: "KSA",
           tvSymbol: "TADAWUL:2222",
+          tickerCode: "2222",
           symbol: "2222",
           name: "أرامكو السعودية",
           price: 28.65,
@@ -853,6 +870,7 @@
           id: "2381",
           market: "KSA",
           tvSymbol: "TADAWUL:2381",
+          tickerCode: "2381",
           symbol: "2381",
           name: "الحفر العربية",
           price: 142.60,
@@ -883,8 +901,7 @@
           pf: "1.0",
           maxStreak: "12",
           trades: 202,
-          split: "-1.4% / -1.0%",
-          splitPos: [false, false]
+          split: "-1.4% / -1.0%"
         },
         {
           name: "اختراق صحيح +3",
@@ -897,8 +914,7 @@
           pf: "1.0",
           maxStreak: "12",
           trades: 599,
-          split: "-1.3% / -1.0%",
-          splitPos: [false, false]
+          split: "-1.3% / -1.0%"
         },
         {
           name: "قممية صعود +6%",
@@ -911,8 +927,7 @@
           pf: "1.4",
           maxStreak: "14",
           trades: 759,
-          split: "+0.5% / +1.9%",
-          splitPos: [true, true]
+          split: "+0.5% / +1.9%"
         },
         {
           name: "الارتداد",
@@ -925,8 +940,7 @@
           pf: "1.1",
           maxStreak: "17",
           trades: 774,
-          split: "-0.2% / -2.8%",
-          splitPos: [false, false]
+          split: "-0.2% / -2.8%"
         },
         {
           name: "استمرار الزخم الأولي",
@@ -939,8 +953,7 @@
           pf: "1.2",
           maxStreak: "19",
           trades: 221,
-          split: "-1.0% / +2.1%",
-          splitPos: [false, true]
+          split: "-1.0% / +2.1%"
         }
       ]
     };
@@ -955,7 +968,8 @@
       sortKey: "rvol",
       sortDir: "desc",
       selectedId: TURKI_CONFIG.stocks[0].id,
-      modalMode: "radar"
+      modalMode: "live",
+      isLiveActive: false
     };
 
     const radarTbody = document.getElementById("radar-tbody");
@@ -982,7 +996,11 @@
       document.getElementById("radar-heading").textContent = `مرشحو اليوم — ${marketLabel}`;
       document.getElementById("lab-heading").textContent = `المختبر — ${marketLabel} بعد ${state.holdBars} شموع`;
       document.getElementById("hist-heading").textContent = `أداء رادارنا وتاريخياً بعد ${state.holdBars} شموع`;
-      document.getElementById("scan-summary").textContent = `${list.length} سهماً نشطاً • آخر 6 أشهر • تكلفة ${state.feePct}%`;
+
+      if (!state.isLiveActive) {
+        document.getElementById("scan-summary").textContent =
+          `${list.length} سهماً • بيانات مرجعية (أضف مفتاح Finnhub في liveQuote لتفعيل الأسعار الحية)`;
+      }
 
       if (!list.some((s) => s.id === state.selectedId) && list.length > 0) {
         state.selectedId = list[0].id;
@@ -1077,6 +1095,78 @@
       }).join("");
     }
 
+    async function fetchLiveQuotes() {
+      const btn = document.getElementById("live-quotes-btn");
+      const apiKey = TURKI_CONFIG.liveQuote?.finnhubApiKey?.trim();
+      const proxyUrl = TURKI_CONFIG.liveQuote?.proxyUrl?.trim();
+
+      if (!apiKey && !proxyUrl) {
+        state.isLiveActive = false;
+        renderRadar();
+        return;
+      }
+
+      try {
+        if (btn) btn.textContent = "جاري التحديث...";
+        let updatedCount = 0;
+
+        if (apiKey) {
+          const usStocks = TURKI_CONFIG.stocks.filter((s) => s.market === "US");
+          await Promise.all(
+            usStocks.map(async (stock) => {
+              const res = await fetch(
+                `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(stock.tickerCode || stock.symbol)}&token=${encodeURIComponent(apiKey)}`
+              );
+              if (!res.ok) return;
+              const data = await res.json();
+              if (typeof data.c === "number" && data.c > 0) {
+                stock.price = +data.c.toFixed(2);
+                if (typeof data.dp === "number") {
+                  stock.changePct = +data.dp.toFixed(2);
+                }
+                if (Array.isArray(stock.candles) && stock.candles.length > 0) {
+                  stock.candles[stock.candles.length - 1] = stock.price;
+                }
+                updatedCount++;
+              }
+            })
+          );
+        }
+
+        if (proxyUrl) {
+          const res = await fetch(proxyUrl);
+          if (res.ok) {
+            const map = await res.json();
+            TURKI_CONFIG.stocks.forEach((stock) => {
+              const q = map?.[stock.symbol] || map?.[stock.id];
+              if (q && typeof q.price === "number" && q.price > 0) {
+                stock.price = +q.price.toFixed(2);
+                if (typeof q.changePct === "number") {
+                  stock.changePct = +q.changePct.toFixed(2);
+                }
+                if (Array.isArray(stock.candles) && stock.candles.length > 0) {
+                  stock.candles[stock.candles.length - 1] = stock.price;
+                }
+                updatedCount++;
+              }
+            });
+          }
+        }
+
+        state.isLiveActive = updatedCount > 0;
+        renderRadar();
+        const timeStr = new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        document.getElementById("scan-summary").textContent =
+          `تم تحديث ${updatedCount} سهماً مباشرة • آخر تحديث ${timeStr}`;
+      } catch (err) {
+        state.isLiveActive = false;
+        document.getElementById("scan-summary").textContent =
+          `تعذر التحديث المباشر — المعروض بيانات مرجعية (${err?.message || "خطأ اتصال"})`;
+      } finally {
+        if (btn) btn.textContent = "تحديث مباشر";
+      }
+    }
+
     function drawRadarCanvas(stock) {
       modalChartArea.innerHTML = `<canvas id="radar-canvas"></canvas>`;
       const canvas = document.getElementById("radar-canvas");
@@ -1099,7 +1189,6 @@
       const maxV = Math.max(...prices, stock.target) * 1.05;
       const toY = (v) => pad.top + ((maxV - v) / (maxV - minV)) * plotH;
 
-      // Grid
       ctx.strokeStyle = "#1b2538";
       ctx.lineWidth = 1;
       for (let i = 0; i <= 5; i++) {
@@ -1115,7 +1204,6 @@
         ctx.fillText(val.toFixed(2), w - pad.right + 8, y + 4);
       }
 
-      // Dashed levels: Target (amber), Entry (blue), Stop (red)
       const drawLevel = (val, color) => {
         const y = toY(val);
         ctx.save();
@@ -1132,7 +1220,6 @@
       drawLevel(stock.price, "#38bdf8");
       drawLevel(stop, "#ef4444");
 
-      // Candles
       const step = plotW / prices.length;
       prices.forEach((close, idx) => {
         const prev = idx === 0 ? close * 1.03 : prices[idx - 1];
@@ -1174,22 +1261,22 @@
       `;
 
       document.getElementById("modal-signal-note").innerHTML = `
-        <strong>${stock.signal} — ${stock.strategyName}:</strong> السهم مرشح للمراقبة بحجم نسبي ${stock.rvol.toFixed(1)}× وتغير ${stock.changePct >= 0 ? "+" : ""}${stock.changePct.toFixed(1)}%. ليست إشارة شراء بعد الإشارة إلا بتحقق شروط الدخول يوم التداول.
+        <strong>${stock.signal} — ${stock.strategyName}:</strong> السهم مرشح للمراقبة بحجم نسبي ${stock.rvol.toFixed(1)}× وتغير ${stock.changePct >= 0 ? "+" : ""}${stock.changePct.toFixed(1)}%. يعرض «الشارت اللحظي» حركة السعر المباشرة من TradingView.
       `;
 
       renderModalChartContent(stock);
     }
 
     function renderModalChartContent(stock) {
-      document.getElementById("mode-radar-chart").classList.toggle("active", state.modalMode === "radar");
       document.getElementById("mode-live-chart").classList.toggle("active", state.modalMode === "live");
+      document.getElementById("mode-radar-chart").classList.toggle("active", state.modalMode === "radar");
 
       if (state.modalMode === "radar") {
         drawRadarCanvas(stock);
       } else {
         const params = new URLSearchParams({
           symbol: stock.tvSymbol,
-          interval: "D",
+          interval: "5",
           theme: "dark",
           style: "1",
           locale: "ar",
@@ -1257,6 +1344,7 @@
           id: raw,
           market: isKsa ? "KSA" : "US",
           tvSymbol: isKsa ? `TADAWUL:${raw}` : `NASDAQ:${raw}`,
+          tickerCode: raw,
           symbol: raw,
           name: isKsa ? `سهم تاسي ${raw}` : `${raw} Corp.`,
           price: isKsa ? 35.0 : 5.40,
@@ -1268,7 +1356,7 @@
           signal: "صعود",
           signalState: "green",
           strategyName: "اختراق صحيح +3",
-          history: [{ date: "2026-12-10", type: "صعود", ret: 4.5 }],
+          history: [{ date: "2026-12-11", type: "صعود", ret: 4.5 }],
           candles: isKsa ? [32.5, 33.1, 33.8, 34.2, 35.0] : [4.6, 4.8, 4.95, 5.1, 5.4]
         });
       }
@@ -1279,6 +1367,7 @@
       state.selectedId = raw;
       document.getElementById("new-symbol-input").value = "";
       renderRadar();
+      fetchLiveQuotes();
     });
 
     document.getElementById("close-modal-btn").addEventListener("click", () => {
@@ -1289,21 +1378,26 @@
       if (e.target === chartModal) chartModal.classList.remove("open");
     });
 
-    document.getElementById("mode-radar-chart").addEventListener("click", () => {
-      state.modalMode = "radar";
-      const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId);
-      if (stock) renderModalChartContent(stock);
-    });
-
     document.getElementById("mode-live-chart").addEventListener("click", () => {
       state.modalMode = "live";
       const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId);
       if (stock) renderModalChartContent(stock);
     });
 
+    document.getElementById("mode-radar-chart").addEventListener("click", () => {
+      state.modalMode = "radar";
+      const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId);
+      if (stock) renderModalChartContent(stock);
+    });
+
+    document.getElementById("live-quotes-btn").addEventListener("click", () => {
+      fetchLiveQuotes();
+    });
+
     document.getElementById("rescan-btn").addEventListener("click", () => {
       renderRadar();
       renderLab();
+      fetchLiveQuotes();
     });
 
     document.getElementById("snap-page-btn").addEventListener("click", () => {
@@ -1324,6 +1418,7 @@
 
     renderRadar();
     renderLab();
+    fetchLiveQuotes();
   </script>
 </body>
 </html>
