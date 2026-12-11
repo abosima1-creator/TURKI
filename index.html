@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>رادار الأسهم المطابقة — الأمريكي والسعودي</title>
+  <title>رادار الأسهم الكامل والشارت — الأمريكي والسعودي</title>
   <style>
     :root {
       --bg: #070b14;
@@ -30,7 +30,7 @@
     }
 
     .app {
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -168,9 +168,9 @@
     }
 
     .radar-count {
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.4);
-      color: #86efac;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
       padding: 4px 11px;
       border-radius: 999px;
       font-size: 12px;
@@ -185,16 +185,16 @@
 
     .card {
       background: var(--card);
-      border: 1px solid rgba(34, 197, 94, 0.45);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
       display: grid;
       gap: 11px;
+      transition: 0.15s ease;
     }
 
-    .card.non-match {
-      border-color: var(--border);
-      opacity: 0.92;
+    .card.match-all {
+      border-color: rgba(34, 197, 94, 0.55);
     }
 
     .card-top {
@@ -204,9 +204,20 @@
       gap: 10px;
     }
 
-    .sym {
+    .sym-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--text);
       font-size: 18px;
       font-weight: 800;
+      cursor: pointer;
+      text-align: right;
+    }
+
+    .sym-btn:hover {
+      color: var(--accent);
+      text-decoration: underline;
     }
 
     .mkt {
@@ -293,6 +304,45 @@
       font-weight: 700;
     }
 
+    .chart-drawer {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 16px;
+      display: none;
+      gap: 12px;
+    }
+
+    .chart-drawer.open {
+      display: grid;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .chart-frame-wrap {
+      width: 100%;
+      height: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .chart-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
     .empty-box {
       background: var(--card);
       border: 1px dashed var(--border);
@@ -338,8 +388,8 @@
   <div class="app">
     <div class="top-bar">
       <div class="title">
-        <h1>رادار الأسهم المطابقة للشروط</h1>
-        <p>فصل السوق الأمريكي والسعودي مع عرض الأسهم المطابقة فقط + تعديل سريع عبر AI + التقاط SnapDOM</p>
+        <h1>رادار الأسهم الكامل والشارت المباشر</h1>
+        <p>اضغط على اسم السهم لفتح الشارت • فصل السوق الأمريكي والسعودي • تعديل سريع عبر AI • التقاط SnapDOM</p>
       </div>
 
       <div class="controls">
@@ -349,7 +399,7 @@
         <button class="btn active" id="toggle-rsi">RSI</button>
         <button class="btn active" id="toggle-ma">المتوسطات MA</button>
         <button class="btn active" id="toggle-rvol">السيولة RVOL</button>
-        <button class="btn active" id="toggle-matched-only">المطابقة الكاملة فقط</button>
+        <button class="btn" id="toggle-matched-only">المطابقة الكاملة فقط</button>
         <button class="btn" id="reset-view">إعادة ضبط</button>
         <button class="btn" id="zoom-in">تكبير +</button>
         <button class="btn" id="zoom-out">تصغير -</button>
@@ -362,11 +412,32 @@
       <span id="match-counter"></span>
     </div>
 
+    <section class="chart-drawer" id="chart-drawer">
+      <div class="chart-head">
+        <div>
+          <strong id="chart-title">الشارت المباشر</strong>
+          <div id="chart-subtitle" class="status">اختر إطاراً زمنياً أو افتح السهم في منصة خارجية.</div>
+        </div>
+        <div class="controls">
+          <button class="btn tf-btn active" data-tf="1">1m</button>
+          <button class="btn tf-btn" data-tf="5">5m</button>
+          <button class="btn tf-btn" data-tf="15">15m</button>
+          <button class="btn tf-btn" data-tf="60">1H</button>
+          <button class="btn tf-btn" data-tf="240">4H</button>
+          <button class="btn tf-btn" data-tf="1D">1D</button>
+          <a class="btn" id="external-chart-link" target="_blank" rel="noopener">فتح في المنصة</a>
+          <button class="btn" id="snap-chart-btn">التقاط الشارت</button>
+          <button class="btn" id="close-chart-btn">إغلاق</button>
+        </div>
+      </div>
+      <div class="chart-frame-wrap" id="chart-frame-wrap"></div>
+    </section>
+
     <div class="radars-split" id="radars-container">
       <section class="radar-section" id="section-us">
         <div class="radar-head">
           <h2>رادار السوق الأمريكي (US)</h2>
-          <span class="radar-count" id="count-us">0 مطابق</span>
+          <span class="radar-count" id="count-us">0</span>
         </div>
         <div class="grid" id="grid-us"></div>
       </section>
@@ -374,7 +445,7 @@
       <section class="radar-section" id="section-ksa">
         <div class="radar-head">
           <h2>رادار السوق السعودي (تاسي)</h2>
-          <span class="radar-count" id="count-ksa">0 مطابق</span>
+          <span class="radar-count" id="count-ksa">0</span>
         </div>
         <div class="grid" id="grid-ksa"></div>
       </section>
@@ -411,6 +482,8 @@
         {
           id: "nvda",
           marketCode: "US",
+          tvSymbol: "NASDAQ:NVDA",
+          tickerCode: "NVDA",
           symbol: "NVDA",
           market: "NASDAQ • US",
           price: 184.50,
@@ -424,6 +497,8 @@
         {
           id: "msft",
           marketCode: "US",
+          tvSymbol: "NASDAQ:MSFT",
+          tickerCode: "MSFT",
           symbol: "MSFT",
           market: "NASDAQ • US",
           price: 448.10,
@@ -437,6 +512,8 @@
         {
           id: "tsla",
           marketCode: "US",
+          tvSymbol: "NASDAQ:TSLA",
+          tickerCode: "TSLA",
           symbol: "TSLA",
           market: "NASDAQ • US",
           price: 412.20,
@@ -450,6 +527,8 @@
         {
           id: "1120",
           marketCode: "KSA",
+          tvSymbol: "TADAWUL:1120",
+          tickerCode: "1120",
           symbol: "1120 — الراجحي",
           market: "تاسي • KSA",
           price: 96.40,
@@ -463,6 +542,8 @@
         {
           id: "2222",
           marketCode: "KSA",
+          tvSymbol: "TADAWUL:2222",
+          tickerCode: "2222",
           symbol: "2222 — أرامكو",
           market: "تاسي • KSA",
           price: 28.65,
@@ -476,6 +557,8 @@
         {
           id: "2010",
           marketCode: "KSA",
+          tvSymbol: "TADAWUL:2010",
+          tickerCode: "2010",
           symbol: "2010 — سابك",
           market: "تاسي • KSA",
           price: 73.20,
@@ -495,14 +578,16 @@
        window.snapdom = snapdom;
        ===================================================================== */
 
-    const VIEW_STATE_KEY = "snapdom_radar_split_state_v1";
+    const VIEW_STATE_KEY = "snapdom_full_radar_state_v2";
 
     const state = {
-      marketFilter: "ALL", // ALL | US | KSA
+      marketFilter: "ALL",
       showRsi: true,
       showMa: true,
       showRvol: true,
-      matchedOnly: true,
+      matchedOnly: false,
+      selectedItem: null,
+      selectedTf: "5",
       zoom: 1,
       blobUrl: null
     };
@@ -515,6 +600,11 @@
     const countKsa = document.getElementById("count-ksa");
     const rulesSummary = document.getElementById("active-rules-summary");
     const matchCounter = document.getElementById("match-counter");
+    const chartDrawer = document.getElementById("chart-drawer");
+    const chartTitle = document.getElementById("chart-title");
+    const chartSubtitle = document.getElementById("chart-subtitle");
+    const chartFrameWrap = document.getElementById("chart-frame-wrap");
+    const externalChartLink = document.getElementById("external-chart-link");
     const statusEl = document.getElementById("snap-status");
     const previewArea = document.getElementById("preview-area");
     const openBlobBtn = document.getElementById("open-blob");
@@ -528,6 +618,7 @@
           showMa: state.showMa,
           showRvol: state.showRvol,
           matchedOnly: state.matchedOnly,
+          selectedTf: state.selectedTf,
           zoom: state.zoom
         }));
       } catch (_) {}
@@ -548,6 +639,10 @@
       document.getElementById("toggle-rvol")?.classList.toggle("active", state.showRvol);
       document.getElementById("toggle-matched-only")?.classList.toggle("active", state.matchedOnly);
 
+      document.querySelectorAll(".tf-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tf === state.selectedTf);
+      });
+
       sectionUs.classList.toggle("hidden-market", state.marketFilter === "KSA");
       sectionKsa.classList.toggle("hidden-market", state.marketFilter === "US");
     }
@@ -562,6 +657,7 @@
         if (typeof saved.showMa === "boolean") state.showMa = saved.showMa;
         if (typeof saved.showRvol === "boolean") state.showRvol = saved.showRvol;
         if (typeof saved.matchedOnly === "boolean") state.matchedOnly = saved.matchedOnly;
+        if (typeof saved.selectedTf === "string") state.selectedTf = saved.selectedTf;
         if (typeof saved.zoom === "number") applyZoom(saved.zoom);
       } catch (_) {}
     }
@@ -607,15 +703,52 @@
       `;
     }
 
+    function buildTvEmbedUrl(symbol, interval) {
+      const params = new URLSearchParams({
+        symbol,
+        interval,
+        theme: "dark",
+        style: "1",
+        locale: "ar",
+        allow_symbol_change: "true",
+        save_image: "false",
+        hide_side_toolbar: "false"
+      });
+      return `https://s.tradingview.com/widgetembed/?${params.toString()}`;
+    }
+
+    function openChartForItem(item) {
+      if (!item) return;
+      state.selectedItem = item;
+      chartDrawer.classList.add("open");
+
+      if (item.marketCode === "US") {
+        chartTitle.textContent = `شارت ${item.symbol} (${item.tvSymbol})`;
+        chartSubtitle.textContent = `إطار ${state.selectedTf} • TradingView`;
+        externalChartLink.href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(item.tvSymbol)}`;
+        externalChartLink.textContent = "فتح في TradingView";
+        chartFrameWrap.innerHTML = `<iframe src="${buildTvEmbedUrl(item.tvSymbol, state.selectedTf)}" loading="lazy" allowfullscreen></iframe>`;
+      } else {
+        const ticker = item.tickerCode || item.id;
+        chartTitle.textContent = `شارت ${item.symbol}`;
+        chartSubtitle.textContent = `السوق السعودي (تاسي) • رمز ${ticker} • إطار ${state.selectedTf}`;
+        externalChartLink.href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(item.tvSymbol || "TADAWUL:" + ticker)}`;
+        externalChartLink.textContent = "فتح في TradingView";
+        chartFrameWrap.innerHTML = `<iframe src="${buildTvEmbedUrl(item.tvSymbol || "TADAWUL:" + ticker, state.selectedTf)}" loading="lazy" allowfullscreen></iframe>`;
+      }
+
+      chartDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     function buildCardHtml(item, evalRes) {
       const chgClass = item.changePct >= 0 ? "up" : "down";
       const chgText = `${item.changePct >= 0 ? "+" : ""}${item.changePct.toFixed(2)}%`;
 
       return `
-        <div class="card ${evalRes.allPassed ? "" : "non-match"}" id="card-${item.id}">
+        <div class="card ${evalRes.allPassed ? "match-all" : ""}" id="card-${item.id}">
           <div class="card-top">
             <div>
-              <div class="sym">${item.symbol}</div>
+              <button class="sym-btn open-chart-trigger" data-item-id="${item.id}" title="اضغط لفتح الشارت">${item.symbol}</button>
               <div class="mkt">${item.market}</div>
             </div>
             <div class="price-col">
@@ -653,7 +786,10 @@
                 ? `مطابق لجميع الشروط (${evalRes.bullishCount}/6 صاعد)`
                 : `مطابق لـ ${evalRes.passedCount}/${evalRes.totalChecks} شروط • ${evalRes.bullishCount}/6 صاعد`}
             </span>
-            <button class="btn snap-card-btn" data-card-id="${item.id}">التقاط</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn open-chart-trigger" data-item-id="${item.id}">الشارت</button>
+              <button class="btn snap-card-btn" data-card-id="${item.id}">التقاط</button>
+            </div>
           </div>
         </div>
       `;
@@ -665,7 +801,7 @@
         .map((item) => ({ item, evalRes: evaluateItem(item) }));
 
       const matchedItems = marketItems.filter(({ evalRes }) => evalRes.allPassed);
-      countBadge.textContent = `${matchedItems.length} من ${marketItems.length} مطابق`;
+      countBadge.textContent = `${matchedItems.length} مطابق من ${marketItems.length}`;
 
       const shown = state.matchedOnly ? matchedItems : marketItems;
       if (shown.length === 0) {
@@ -697,7 +833,15 @@
 
       const totalMatched = usStats.matched + ksaStats.matched;
       const totalItems = usStats.total + ksaStats.total;
-      matchCounter.textContent = `إجمالي المطابقة الكاملة: ${totalMatched} من ${totalItems} (الأمريكي: ${usStats.matched} • السعودي: ${ksaStats.matched})`;
+      matchCounter.textContent = `إجمالي الأسهم: ${totalItems} • المطابقة الكاملة: ${totalMatched} (الأمريكي: ${usStats.matched}/${usStats.total} • السعودي: ${ksaStats.matched}/${ksaStats.total})`;
+
+      document.querySelectorAll(".open-chart-trigger").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.itemId;
+          const found = SCANNER_CONFIG.items.find((x) => x.id === id);
+          openChartForItem(found);
+        });
+      });
 
       document.querySelectorAll(".snap-card-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -757,6 +901,25 @@
       }
     }
 
+    document.querySelectorAll(".tf-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedTf = btn.dataset.tf;
+        syncControlButtons();
+        saveViewState();
+        if (state.selectedItem) openChartForItem(state.selectedItem);
+      });
+    });
+
+    document.getElementById("close-chart-btn").addEventListener("click", () => {
+      chartDrawer.classList.remove("open");
+      chartFrameWrap.innerHTML = "";
+    });
+
+    document.getElementById("snap-chart-btn").addEventListener("click", () => {
+      const name = state.selectedItem ? `${state.selectedItem.id}-chart.png` : "chart.png";
+      captureTarget("#chart-drawer", name);
+    });
+
     document.getElementById("market-all").addEventListener("click", () => {
       state.marketFilter = "ALL";
       saveViewState();
@@ -814,15 +977,15 @@
       state.showRsi = true;
       state.showMa = true;
       state.showRvol = true;
-      state.matchedOnly = true;
+      state.matchedOnly = false;
       applyZoom(1);
       saveViewState();
       renderRadar();
-      statusEl.textContent = "تمت إعادة ضبط الفلاتر وعرض الأسهم المطابقة فقط.";
+      statusEl.textContent = "تمت إعادة ضبط الفلاتر وعرض جميع الأسهم في الرادار.";
     });
 
     document.getElementById("snap-all").addEventListener("click", () => {
-      captureTarget("#radars-container", "split-radar.png");
+      captureTarget("#radars-container", "full-radar.png");
     });
 
     loadSavedState();
