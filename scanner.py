@@ -1,93 +1,282 @@
 import json
+import math
 from datetime import datetime, timezone
+from pathlib import Path
+import numpy as np
+import pandas as pd
 import yfinance as yf
 
-WATCHLIST = [
-    # --- السوق السعودي (KSA) ---
-    {"id": "2381", "market": "KSA", "tvSymbol": "TADAWUL:2381", "tickerCode": "2381.SR", "symbol": "2381", "name": "الحفر العربية", "sectorKey": "TENI"},
-    {"id": "1120", "market": "KSA", "tvSymbol": "TADAWUL:1120", "tickerCode": "1120.SR", "symbol": "1120", "name": "مصرف الراجحي", "sectorKey": "TBNI"},
-    {"id": "2222", "market": "KSA", "tvSymbol": "TADAWUL:2222", "tickerCode": "2222.SR", "symbol": "2222", "name": "أرامكو السعودية", "sectorKey": "TENI"},
-    {"id": "1180", "market": "KSA", "tvSymbol": "TADAWUL:1180", "tickerCode": "1180.SR", "symbol": "1180", "name": "البنك الأهلي السعودي", "sectorKey": "TBNI"},
-    {"id": "2010", "market": "KSA", "tvSymbol": "TADAWUL:2010", "tickerCode": "2010.SR", "symbol": "2010", "name": "سابك", "sectorKey": "TMAT"},
-    {"id": "4193", "market": "KSA", "tvSymbol": "TADAWUL:4193", "tickerCode": "4193.SR", "symbol": "4193", "name": "الكثيري", "sectorKey": "TMAT"},
-    {"id": "7202", "market": "KSA", "tvSymbol": "TADAWUL:7202", "tickerCode": "7202.SR", "symbol": "7202", "name": "إس تي سي (stc)", "sectorKey": "TTEL"},
-    {"id": "1211", "market": "KSA", "tvSymbol": "TADAWUL:1211", "tickerCode": "1211.SR", "symbol": "1211", "name": "معادن", "sectorKey": "TMAT"},
-    {"id": "3010", "market": "KSA", "tvSymbol": "TADAWUL:3010", "tickerCode": "3010.SR", "symbol": "3010", "name": "أسمنت العربية", "sectorKey": "TMAT"},
+DPO_PERIODS = [144, 89, 55, 34, 21, 13, 8, 5]
 
-    # --- السوق الأمريكي (US) ---
-    {"id": "TSLA", "market": "US", "tvSymbol": "TSLA", "tickerCode": "TSLA", "symbol": "TSLA", "name": "Tesla, Inc.", "sectorKey": "US_AUTO"},
-    {"id": "NVDA", "market": "US", "tvSymbol": "NVDA", "tickerCode": "NVDA", "symbol": "NVDA", "name": "NVIDIA Corp.", "sectorKey": "US_SEMI"},
-    {"id": "AAPL", "market": "US", "tvSymbol": "AAPL", "tickerCode": "AAPL", "symbol": "AAPL", "name": "Apple Inc.", "sectorKey": "US_TECH"},
-    {"id": "MSFT", "market": "US", "tvSymbol": "MSFT", "tickerCode": "MSFT", "symbol": "MSFT", "name": "Microsoft Corp.", "sectorKey": "US_TECH"},
-    {"id": "GOOGL", "market": "US", "tvSymbol": "GOOGL", "tickerCode": "GOOGL", "symbol": "GOOGL", "name": "Alphabet Inc.", "sectorKey": "US_TECH"},
-    {"id": "LLY", "market": "US", "tvSymbol": "LLY", "tickerCode": "LLY", "symbol": "LLY", "name": "Eli Lilly & Co.", "sectorKey": "US_HEALTH"},
-    {"id": "AMZN", "market": "US", "tvSymbol": "AMZN", "tickerCode": "AMZN", "symbol": "AMZN", "name": "Amazon.com Inc.", "sectorKey": "US_CONS"},
-    {"id": "META", "market": "US", "tvSymbol": "META", "tickerCode": "META", "symbol": "META", "name": "Meta Platforms", "sectorKey": "US_TECH"},
-    {"id": "AMD", "market": "US", "tvSymbol": "AMD", "tickerCode": "AMD", "symbol": "AMD", "name": "Advanced Micro Devices", "sectorKey": "US_SEMI"},
-]
 
-def build_stock_entry(item, bench_roc):
-    df = yf.download(item["tickerCode"], period="1y", interval="1d", progress=False, auto_adjust=True)
-    if df is None or df.empty or len(df) < 25:
+def clean_df(df: pd.DataFrame) -> pd.DataFrame:
+    if df is None or df.empty:
+        return pd.DataFrame()
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    cols = [c for c in ["Open", "High", "Low", "Close", "Volume"] if c in df.columns]
+    df = df[cols].dropna().copy()
+    return df
+
+
+def compute_weighted_roc(close: pd.Series) -> float:
+    if len(close) < 25:
+        return 0.0
+    last = float(close.iloc[-1])
+
+    def roc_n(n: int) -> float:
+        idx = max(0, len(close) - 1 - n)
+        base = float(close.iloc[idx])
+        return ((last / base) - 1.0) * 100.0 if base > 0 else 0.0
+
+    r21 = roc_n(21)
+    r65 = roc_n(65)
+    r130 = roc_n(130)
+    r260 = roc_n(260)
+    return round(0.4 * r21 + 0.2 * r65 + 0.2 * r130 + 0.2 * r260, 2)
+
+
+def compute_dpo_range_pos(close: pd.Series) -> float:
+    if len(close) < 30:
+        return 50.0
+    dpo_total = pd.Series(0.0, index=close.index)
+    for p in DPO_PERIODS:
+        if len(close) > p:
+            shift = int(round(p / 2.0 + 1.0))
+            ma = close.rolling(p).mean().shift(shift)
+            dpo_total = dpo_total.add((close - ma).fillna(0.0), fill_value=0.0)
+    tail = dpo_total.tail(60)
+    lo, hi = float(tail.min()), float(tail.max())
+    if hi - lo <= 1e-9:
+        return 50.0
+    pos = ((float(tail.iloc[-1]) - lo) / (hi - lo)) * 100.0
+    return round(max(0.0, min(100.0, pos)), 1)
+
+
+def compute_rsi(close: pd.Series, period: int = 14) -> float:
+    if len(close) < period + 2:
+        return 50.0
+    delta = close.diff()
+    gain = delta.clip(lower=0).rolling(period).mean()
+    loss = (-delta.clip(upper=0)).rolling(period).mean()
+    rs = gain / loss.replace(0, np.nan)
+    rsi = 100.0 - (100.0 / (1.0 + rs))
+    val = float(rsi.iloc[-1]) if not np.isnan(rsi.iloc[-1]) else 50.0
+    return round(val, 1)
+
+
+def compute_atr(df: pd.DataFrame, period: int = 14) -> float:
+    if len(df) < period + 2:
+        return round(float(df["Close"].iloc[-1]) * 0.02, 4)
+    high, low, close = df["High"], df["Low"], df["Close"]
+    prev_close = close.shift(1)
+    tr = pd.concat(
+        [(high - low), (high - prev_close).abs(), (low - prev_close).abs()],
+        axis=1,
+    ).max(axis=1)
+    atr = float(tr.rolling(period).mean().iloc[-1])
+    return round(max(0.01, atr), 4)
+
+
+def extract_ohlc_list(df: pd.DataFrame, limit: int = 80) -> list:
+    if df is None or df.empty:
+        return []
+    sub = df.tail(limit)
+    out = []
+    for idx, row in sub.iterrows():
+        ts = idx.strftime("%Y-%m-%d %H:%M") if hasattr(idx, "strftime") else str(idx)
+        out.append({
+            "t": ts,
+            "open": round(float(row["Open"]), 2),
+            "high": round(float(row["High"]), 2),
+            "low": round(float(row["Low"]), 2),
+            "close": round(float(row["Close"]), 2),
+            "volume": int(float(row.get("Volume", 0))),
+        })
+    return out
+
+
+def analyze_symbol(item: dict, market: str, bench_roc: float) -> dict | None:
+    ticker = item["ticker"]
+    df_d = clean_df(yf.download(ticker, period="14mo", interval="1d", progress=False, auto_adjust=True))
+    if df_d.empty or len(df_d) < 30:
         return None
-    close = df["Close"].dropna()
-    last_price = float(close.iloc[-1])
-    prev_close = float(close.iloc[-2])
-    change_pct = ((last_price - prev_close) / prev_close) * 100.0 if prev_close else 0.0
 
-    # مثال سريع لحساب ROC موزون مبسط وربطه بالمرجع المناسب لكل سوق
-    r21 = ((last_price / float(close.iloc[-22])) - 1.0) * 100.0 if len(close) > 22 else 0.0
-    r65 = ((last_price / float(close.iloc[-66])) - 1.0) * 100.0 if len(close) > 66 else r21
-    r130 = ((last_price / float(close.iloc[-131])) - 1.0) * 100.0 if len(close) > 131 else r65
-    r260 = ((last_price / float(close.iloc[-261])) - 1.0) * 100.0 if len(close) > 261 else r130
-    weighted_roc = round(0.4 * r21 + 0.2 * r65 + 0.2 * r130 + 0.2 * r260, 2)
+    df_15m = clean_df(yf.download(ticker, period="10d", interval="15m", progress=False, auto_adjust=True))
+
+    close = df_d["Close"]
+    vol = df_d["Volume"]
+
+    price = float(close.iloc[-1])
+    prev_close = float(close.iloc[-2])
+    change_pct = ((price - prev_close) / prev_close) * 100.0 if prev_close > 0 else 0.0
+
+    ema10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
+    sma50 = float(close.rolling(50).mean().iloc[-1]) if len(close) >= 50 else float(close.mean())
+    atr = compute_atr(df_d, 14)
+    rsi14 = compute_rsi(close, 14)
+
+    vol_ma50 = float(vol.rolling(50).mean().iloc[-1]) if len(vol) >= 50 else float(vol.mean())
+    last_vol = float(vol.iloc[-1])
+    prev_vol = float(vol.iloc[-2])
+    rvol = round(last_vol / vol_ma50, 2) if vol_ma50 > 0 else 1.0
+    vol_vs_ma50_pct = round(((last_vol / vol_ma50) - 1.0) * 100.0, 1) if vol_ma50 > 0 else 0.0
+
+    if rvol >= 1.8 and last_vol > prev_vol:
+        vol_behavior = "VOLUME_SPURT"
+    elif rvol >= 1.25 and last_vol >= prev_vol * 0.95:
+        vol_behavior = "VOLUME_BUILDUP"
+    elif rvol < 0.7:
+        vol_behavior = "VOLUME_DRIES_UP"
+    else:
+        vol_behavior = "NORMAL"
+
+    exp_atr_mult = round((price - ema10) / atr, 2) if atr > 0 else 0.0
+    exp_pct_ema = round(((price - ema10) / ema10) * 100.0, 2) if ema10 > 0 else 0.0
+    dist_sma50_pct = round(((price - sma50) / sma50) * 100.0, 2) if sma50 > 0 else 0.0
+
+    daily_range_pct = ((df_d["High"] - df_d["Low"]) / df_d["Close"]).tail(20) * 100.0
+    adr_pct = round(float(daily_range_pct.mean()), 2)
+    curr_range_pct = float(((df_d["High"].iloc[-1] - df_d["Low"].iloc[-1]) / price) * 100.0) if price > 0 else 0.0
+    adr_ext_ratio = round(curr_range_pct / adr_pct, 2) if adr_pct > 0 else 1.0
+
+    ema10_series = close.ewm(span=10, adjust=False).mean()
+    slope_5 = ((float(ema10_series.iloc[-1]) - float(ema10_series.iloc[-6])) / atr) if len(ema10_series) >= 6 and atr > 0 else 0.0
+    ascent_angle = round(max(0.0, min(85.0, math.degrees(math.atan(max(0.0, slope_5 * 0.85))))), 1)
+
+    weighted_roc = compute_weighted_roc(close)
+    spread_vs_bench = round(weighted_roc - bench_roc, 2)
+    dpo_pos = compute_dpo_range_pos(close)
+
+    over_exp = exp_atr_mult >= 2.8
+    early_exp = (not over_exp) and (0.25 <= exp_atr_mult < 2.2) and (rvol >= 1.15) and (change_pct > 0)
+
+    if over_exp:
+        strategy_type = "ذروة تمدد وزخم"
+    elif change_pct < 0 and price >= sma50 * 0.97:
+        strategy_type = "ارتداد / تراجع فردي"
+    elif early_exp or (spread_vs_bench > 3.0 and ascent_angle >= 55.0):
+        strategy_type = "زخم قيادي (Leader)"
+    else:
+        strategy_type = "متابعة وتراكم"
+
+    score = 50
+    if price > ema10:
+        score += 10
+    if price > sma50:
+        score += 10
+    if spread_vs_bench > 0:
+        score += min(12, int(spread_vs_bench))
+    if rvol >= 1.3:
+        score += 8
+    if ascent_angle >= 60:
+        score += 6
+    if 55 <= rsi14 <= 72:
+        score += 4
+    score = max(35, min(98, score))
+
+    grade = "A+" if score >= 87 else "A" if score >= 78 else "B" if score >= 68 else "C"
+
+    ohlc_daily = extract_ohlc_list(df_d, 80)
+    ohlc_15m = extract_ohlc_list(df_15m, 80) if not df_15m.empty else ohlc_daily[-40:]
 
     return {
-        **item,
-        "price": round(last_price, 2),
+        "id": item["symbol"],
+        "market": market,
+        "tvSymbol": item["tvSymbol"],
+        "symbol": item["symbol"],
+        "name": item["name"],
+        "sectorKey": item.get("sector", market),
+        "sectorBreadthPct": 62.0,
+        "price": round(price, 2),
         "changePct": round(change_pct, 2),
-        "rsi14": 60.0,
-        "rvol": 1.4,
+        "ema10": round(ema10, 2),
+        "sma50": round(sma50, 2),
+        "rsi14": rsi14,
+        "rvol": rvol,
         "weightedRoc": weighted_roc,
-        "benchmarkRoc": round(bench_roc, 2),
-        "spreadVsBenchmark": round(weighted_roc - bench_roc, 2),
-        "dpoRangePosPct": 70.0,
-        "ascentAngleDeg": 58.0,
-        "expAtrMult": 1.25,
-        "expPctEma": 2.5,
-        "distFromSma50Pct": 6.0,
-        "adrExtensionRatio": 1.3,
-        "adrPct": 2.1,
-        "volVsMa50Pct": 45.0,
-        "volumeBehavior": "VOLUME_BUILDUP",
-        "earlyExpansion": True,
-        "turkiStrategyType": "زخم قيادي (Leader)",
-        "turkiGrade": "A",
-        "scannerScore": 82,
-        "atr": round(max(0.1, last_price * 0.02), 2),
+        "benchmarkRoc": bench_roc,
+        "spreadVsBenchmark": spread_vs_bench,
+        "dpoRangePosPct": dpo_pos,
+        "ascentAngleDeg": ascent_angle,
+        "expAtrMult": exp_atr_mult,
+        "expPctEma": exp_pct_ema,
+        "distFromSma50Pct": dist_sma50_pct,
+        "adrExtensionRatio": adr_ext_ratio,
+        "adrPct": adr_pct,
+        "volVsMa50Pct": vol_vs_ma50_pct,
+        "volumeBehavior": vol_behavior,
+        "earlyExpansion": early_exp,
+        "overExpansion": over_exp,
+        "turkiStrategyType": strategy_type,
+        "turkiGrade": grade,
+        "scannerScore": score,
+        "atr": round(atr, 2),
+        "ohlcDaily": ohlc_daily,
+        "ohlc15m": ohlc_15m,
     }
 
+
+def get_index_pulse(ticker: str) -> tuple[float, float, float]:
+    df = clean_df(yf.download(ticker, period="14mo", interval="1d", progress=False, auto_adjust=True))
+    if df.empty or len(df) < 5:
+        return 0.0, 0.0, 0.0
+    c = df["Close"]
+    last = float(c.iloc[-1])
+    prev = float(c.iloc[-2])
+    chg = ((last - prev) / prev) * 100.0 if prev > 0 else 0.0
+    w_roc = compute_weighted_roc(c)
+    return round(last, 2), round(chg, 2), w_roc
+
+
 def main():
-    tasi_roc = 2.15
-    spy_roc = 4.85
+    wl_path = Path("watchlist.json")
+    watchlist = json.loads(wl_path.read_text(encoding="utf-8"))
+
+    tasi_lvl, tasi_chg, tasi_roc = get_index_pulse("^TASI.SR")
+    spy_lvl, spy_chg, spy_roc = get_index_pulse("SPY")
+    qqq_lvl, qqq_chg, _ = get_index_pulse("QQQ")
+
     stocks = []
-    for item in WATCHLIST:
-        bench = spy_roc if item["market"] == "US" else tasi_roc
-        row = build_stock_entry(item, bench)
+    for item in watchlist.get("ksa", []):
+        row = analyze_symbol(item, "KSA", tasi_roc)
         if row:
             stocks.append(row)
 
+    for item in watchlist.get("us", []):
+        row = analyze_symbol(item, "US", spy_roc)
+        if row:
+            stocks.append(row)
+
+    stocks.sort(key=lambda x: x["scannerScore"], reverse=True)
+
     payload = {
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-        "strategyMeta": {"name": "TURKI_STRATEGY"},
+        "strategyMeta": {
+            "name": "TURKI_STRATEGY",
+            "dpoPeriods": DPO_PERIODS,
+            "rocWeights": {"21": 0.4, "65": 0.2, "130": 0.2, "260": 0.2},
+        },
         "marketPulse": {
-            "US": {"spyPrice": 604.2, "spyChg": 0.54, "spyWeightedRoc": spy_roc, "qqqPrice": 521.8, "qqqChg": 0.81},
-            "KSA": {"tasiLevel": 12210.4, "tasiChg": 0.68, "tasiWeightedRoc": tasi_roc},
+            "KSA": {
+                "tasiLevel": tasi_lvl,
+                "tasiChg": tasi_chg,
+                "tasiWeightedRoc": tasi_roc,
+            },
+            "US": {
+                "spyPrice": spy_lvl,
+                "spyChg": spy_chg,
+                "spyWeightedRoc": spy_roc,
+                "qqqPrice": qqq_lvl,
+                "qqqChg": qqq_chg,
+            },
         },
         "stocks": stocks,
     }
-    with open("signals.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+    Path("signals.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Updated signals.json with {len(stocks)} stocks.")
+
 
 if __name__ == "__main__":
     main()
