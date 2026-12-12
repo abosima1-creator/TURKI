@@ -16,6 +16,9 @@ MAX_US_SYMBOLS = 250
 MAX_SA_SYMBOLS = 250
 BATCH_SIZE = 25
 CHART_CANDLES_COUNT = 180
+DEFAULT_RADAR_MODE = os.getenv("RADAR_MODE", "daily").strip().lower()
+if DEFAULT_RADAR_MODE not in ("intraday", "daily"):
+    DEFAULT_RADAR_MODE = "daily"
 
 DPO_PERIODS: List[int] = [144, 89, 55, 34, 21, 13, 8, 5]
 ROC_CONFIG: List[Tuple[int, float]] = [
@@ -24,6 +27,29 @@ ROC_CONFIG: List[Tuple[int, float]] = [
     (65, 0.20),
     (21, 0.40),
 ]
+
+STRATEGY_MODE_CONFIG: Dict[str, Dict[str, Any]] = {
+    "intraday": {
+        "label": "مضاربة لحظية",
+        "impulse_lookback": 10,
+        "consolidation_bars": 3,
+        "min_impulse_pct": 2.5,
+        "min_up_ratio": 0.65,
+        "max_cons_range_pct": 2.4,
+        "max_vol_dry_ratio": 0.88,
+        "min_breakout_vol_mult": 1.30,
+    },
+    "daily": {
+        "label": "على اليومي",
+        "impulse_lookback": 15,
+        "consolidation_bars": 5,
+        "min_impulse_pct": 8.0,
+        "min_up_ratio": 0.70,
+        "max_cons_range_pct": 6.5,
+        "max_vol_dry_ratio": 0.82,
+        "min_breakout_vol_mult": 1.35,
+    },
+}
 
 FALLBACK_SA_SYMBOLS: List[str] = [
     "2222.SR", "1120.SR", "2010.SR", "1180.SR", "7010.SR", "1211.SR", "2380.SR", "2310.SR",
@@ -399,6 +425,150 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
+def _evaluate_strategy_mode(ohlcv: pd.DataFrame, mode: str) -> Dict[str, Any]:
+    cfg = STRATEGY_MODE_CONFIG.get(mode, STRATEGY_MODE_CONFIG["daily"])
+    close = ohlcv["Close"]
+    open_p = ohlcv["Open"]
+    high_p = ohlcv["High"]
+    low_p = ohlcv["Low"]
+    vol = ohlcv["Volume"]
+    n = len(close)
+
+    cons_bars = int(cfg["consolidation_bars"])
+    imp_lookback = int(cfg["impulse_lookback"])
+    min_required = cons_bars + imp_lookback + 3
+
+    cur_close = _safe_float(close.iloc[-1], 0.0)
+    cur_open = _safe_float(open_p.iloc[-1], cur_close)
+    cur_vol = _safe_float(vol.iloc[-1], 0.0)
+    prev_vol = _safe_float(vol.iloc[-2], 0.0) if n >= 2 else 0.0
+    vol_ma50 = _safe_float(vol.iloc[-50:].mean(), 0.0) if n >= 5 else _safe_float(vol.mean(), 0.0)
+    vol_ratio50 = (cur_vol / vol_ma50) if vol_ma50 > 0 and cur_vol > 0 else 1.0
+
+    if n < min_required or cur_close <= 0:
+        return {
+            "mode": mode,
+            "mode_label": cfg["label"],
+            "stage": "NEUTRAL",
+            "stage_ar": "محايد",
+            "score": 0.0,
+            "impulse_pct": 0.0,
+            "up_ratio": 0.0,
+            "has_impulse": False,
+            "cons_high": round(cur_close, 4),
+            "cons_low": round(cur_close, 4),
+            "cons_range_pct": 0.0,
+            "cons_vol_ratio": 1.0,
+            "vol_dried_up": False,
+            "is_consolidating": False,
+            "breakout_confirmed": False,
+            "stop_loss": round(cur_close * 0.98, 4),
+            "target_1": round(cur_close * 1.03, 4),
+            "reason": "بيانات غير كافية",
+        }
+
+    cons_slice_high = high_p.iloc[-(cons_bars + 1):-1]
+    cons_slice_low = low_p.iloc[-(cons_bars + 1):-1]
+    cons_slice_close = close.iloc[-(cons_bars + 1):-1]
+    cons_slice_vol = vol.iloc[-(cons_bars + 1):-1]
+
+    cons_high = _safe_float(cons_slice_high.max(), cur_close)
+    cons_low = _safe_float(cons_slice_low.min(), cur_close)
+    cons_mid = _safe_float(cons_slice_close.mean(), cur_close)
+    cons_range_pct = ((cons_high - cons_low) / cons_mid * 100.0) if cons_mid > 0 else 999.0
+
+    cons_avg_vol = _safe_float(cons_slice_vol.mean(), 0.0)
+    cons_vol_ratio = (cons_avg_vol / vol_ma50) if vol_ma50 > 0 and cons_avg_vol > 0 else 1.0
+    vol_dried_up = bool(vol_ma50 > 0 and cons_vol_ratio <= float(cfg["max_vol_dry_ratio"]))
+    is_consolidating = bool((cons_range_pct <= float(cfg["max_cons_range_pct"])) and vol_dried_up)
+
+    imp_end_idx = n - cons_bars - 1
+    imp_start_idx = max(0, imp_end_idx - imp_lookback)
+    imp_start_price = _safe_float(open_p.iloc[imp_start_idx], cur_close)
+    imp_end_price = _safe_float(close.iloc[imp_end_idx], cur_close)
+    impulse_pct = ((imp_end_price - imp_start_price) / imp_start_price * 100.0) if imp_start_price > 0 else 0.0
+
+    imp_closes = close.iloc[imp_start_idx:imp_end_idx + 1]
+    imp_opens = open_p.iloc[imp_start_idx:imp_end_idx + 1]
+    up_bars = int((imp_closes > imp_opens).sum())
+    total_imp_bars = max(1, len(imp_closes))
+    up_ratio = up_bars / total_imp_bars
+
+    has_impulse = bool((impulse_pct >= float(cfg["min_impulse_pct"])) and (up_ratio >= float(cfg["min_up_ratio"])))
+
+    breakout_confirmed = bool(
+        has_impulse
+        and is_consolidating
+        and (cur_close > cons_high)
+        and (cur_close > cur_open)
+        and (vol_ratio50 >= float(cfg["min_breakout_vol_mult"]))
+        and (cur_vol >= prev_vol * 1.10)
+    )
+
+    score = 0.0
+    if has_impulse:
+        score += 35.0
+    elif impulse_pct > 0:
+        score += 15.0
+
+    if is_consolidating:
+        score += 30.0
+    elif cons_range_pct <= float(cfg["max_cons_range_pct"]) * 1.35:
+        score += 12.0
+
+    if vol_ratio50 >= float(cfg["min_breakout_vol_mult"]):
+        score += 15.0
+    elif vol_ratio50 >= 1.0:
+        score += 8.0
+
+    if breakout_confirmed:
+        score += 20.0
+
+    score = round(min(100.0, max(0.0, score)), 1)
+
+    if breakout_confirmed:
+        stage = "BREAKOUT"
+        stage_ar = "اختراق مؤكد"
+        reason = f"اختراق قمة الدمج ({cons_high:.2f}) بحجم {vol_ratio50:.2f}x بعد اندفاع +{impulse_pct:.1f}%"
+    elif is_consolidating and has_impulse:
+        stage = "CONSOLIDATING"
+        stage_ar = "دمج وتجفيف حجم"
+        reason = f"قاعدة دمج هادئة وتجفيف حجم ({cons_vol_ratio:.2f}x) بعد موجة +{impulse_pct:.1f}%"
+    elif has_impulse:
+        stage = "IMPULSE"
+        stage_ar = "زخم أولي"
+        reason = f"موجة زخم أولي +{impulse_pct:.1f}% بنسبة شموع صاعدة {up_ratio * 100:.0f}%"
+    else:
+        stage = "NEUTRAL"
+        stage_ar = "محايد"
+        reason = "لا يوجد اكتمال لشروط الزخم والدمج حالياً"
+
+    stop_loss = round(min(cons_low, cur_close * 0.985) * 0.995, 4)
+    risk_dist = max(cur_close - stop_loss, cur_close * 0.015)
+    target_1 = round(cur_close + risk_dist * 2.0, 4)
+
+    return {
+        "mode": mode,
+        "mode_label": cfg["label"],
+        "stage": stage,
+        "stage_ar": stage_ar,
+        "score": score,
+        "impulse_pct": round(impulse_pct, 2),
+        "up_ratio": round(up_ratio * 100.0, 1),
+        "has_impulse": has_impulse,
+        "cons_high": round(cons_high, 4),
+        "cons_low": round(cons_low, 4),
+        "cons_range_pct": round(cons_range_pct, 2),
+        "cons_vol_ratio": round(cons_vol_ratio, 2),
+        "vol_dried_up": vol_dried_up,
+        "is_consolidating": is_consolidating,
+        "breakout_confirmed": breakout_confirmed,
+        "stop_loss": stop_loss,
+        "target_1": target_1,
+        "reason": reason,
+    }
+
+
 def _fetch_single_fallback(symbols: List[str], period: str = "1y") -> Dict[str, pd.DataFrame]:
     out: Dict[str, pd.DataFrame] = {}
     for sym in symbols:
@@ -525,6 +695,10 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
     w_roc, roc_breakdown = _compute_weighted_roc(close)
     vol_data = _compute_volume_and_scalp_momentum(ohlcv)
 
+    intraday_eval = _evaluate_strategy_mode(ohlcv, "intraday")
+    daily_eval = _evaluate_strategy_mode(ohlcv, "daily")
+    active_eval = intraday_eval if DEFAULT_RADAR_MODE == "intraday" else daily_eval
+
     stock_roc21 = roc_breakdown.get("roc21", 0.0)
     rel_strength = round(stock_roc21 - bench_roc21, 2)
     cond_rs_strong = bool(rel_strength > 0.0)
@@ -618,6 +792,13 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
         "macd_hist": round(macd_hist, 4),
         "ma50": round(ma50, 4),
         "ma200": round(ma200, 4),
+        "setup_stage": active_eval["stage"],
+        "setup_stage_ar": active_eval["stage_ar"],
+        "setup_score": active_eval["score"],
+        "mode_eval": {
+            "intraday": intraday_eval,
+            "daily": daily_eval,
+        },
         "conditions": {
             "ma50_breakout": cond_ma50_breakout,
             "ma_cross": cond_ma_cross,
@@ -627,6 +808,9 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
             "vol_surge_strong": vol_data["vol_surge_strong"],
             "rs_strong": cond_rs_strong,
             "scalp_active": cond_scalp_active,
+            "has_impulse": active_eval["has_impulse"],
+            "is_consolidating": active_eval["is_consolidating"],
+            "breakout_confirmed": active_eval["breakout_confirmed"],
         },
         "full_match": full_match,
         "dpo": dpo_data,
@@ -691,6 +875,7 @@ def run_scanner(out_path: str) -> Dict[str, Any]:
 
     return {
         "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "default_mode": DEFAULT_RADAR_MODE,
         "markets": {
             "US": {
                 "label": "السوق الأمريكي (US)",
