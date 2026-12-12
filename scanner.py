@@ -15,7 +15,7 @@ import yfinance as yf
 MAX_US_SYMBOLS = 600
 MAX_SA_SYMBOLS = 400
 BATCH_SIZE = 50
-CHART_CANDLES_COUNT = 180  # أكبر عدد شموع يومية واضح ومناسب للشارت (حوالي 8-9 أشهر)
+CHART_CANDLES_COUNT = 180
 
 DPO_PERIODS: List[int] = [144, 89, 55, 34, 21, 13, 8, 5]
 ROC_CONFIG: List[Tuple[int, float]] = [
@@ -319,6 +319,8 @@ def _compute_weighted_roc(close: pd.Series) -> Tuple[float, Dict[str, float]]:
 def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     close = ohlcv["Close"]
     open_p = ohlcv["Open"]
+    high_p = ohlcv["High"]
+    low_p = ohlcv["Low"]
     vol = ohlcv["Volume"]
     n = len(close)
 
@@ -326,15 +328,20 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     prev_close = _safe_float(close.iloc[-2], cur_close) if n >= 2 else cur_close
     cur_open = _safe_float(open_p.iloc[-1], cur_close)
     prev_open = _safe_float(open_p.iloc[-2], prev_close) if n >= 2 else prev_close
+    cur_high = _safe_float(high_p.iloc[-1], cur_close)
+    cur_low = _safe_float(low_p.iloc[-1], cur_close)
 
     cur_vol = _safe_float(vol.iloc[-1], 0.0)
     prev_vol = _safe_float(vol.iloc[-2], 0.0) if n >= 2 else 0.0
     vol_ma50 = _safe_float(vol.iloc[-50:].mean(), 0.0) if n >= 5 else _safe_float(vol.mean(), 0.0)
 
     rvol = (cur_vol / vol_ma50) if vol_ma50 > 0 and cur_vol > 0 else 1.0
+    vol_vs_prev = (cur_vol / prev_vol) if prev_vol > 0 and cur_vol > 0 else 1.0
     above_prev_vol = bool(cur_vol > prev_vol and cur_vol > 0)
     above_vol_ma50 = bool(cur_vol > vol_ma50 and cur_vol > 0)
 
+    candle_span = max(1e-9, cur_high - cur_low)
+    close_strength = (cur_close - cur_low) / candle_span  # قريب من 1 يعني إغلاق قوي قرب القمة
     bar_green = bool(cur_close >= cur_open)
     prev_green = bool(prev_close >= prev_open)
     price_up_1d = bool(cur_close > prev_close)
@@ -342,32 +349,54 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
 
     vol_surge_strong = bool(above_prev_vol and above_vol_ma50 and (bar_green or price_up_1d))
     vol_surge_moderate = bool((above_vol_ma50 or rvol >= 1.25) and (bar_green or price_up_1d))
+    liquidity_spike = bool((rvol >= 1.5 and price_up_1d) or (vol_surge_strong and close_strength >= 0.65))
 
+    roc1 = ((cur_close - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
     roc3 = ((cur_close - _safe_float(close.iloc[-4], cur_close)) / _safe_float(close.iloc[-4], 1.0) * 100.0) if n >= 4 else 0.0
     roc5 = ((cur_close - _safe_float(close.iloc[-6], cur_close)) / _safe_float(close.iloc[-6], 1.0) * 100.0) if n >= 6 else 0.0
     roc10 = ((cur_close - _safe_float(close.iloc[-11], cur_close)) / _safe_float(close.iloc[-11], 1.0) * 100.0) if n >= 11 else 0.0
 
-    scalp_momentum = (roc3 * 0.45) + (roc5 * 0.35) + (roc10 * 0.20)
-    vol_boost = min(35.0, max(0.0, (rvol - 1.0) * 18.0)) + (10.0 if vol_surge_strong else (5.0 if vol_surge_moderate else 0.0))
-    expansion_score = round(min(100.0, max(0.0, 45.0 + scalp_momentum * 4.0 + vol_boost)), 1)
+    scalp_momentum = (roc1 * 0.35) + (roc3 * 0.35) + (roc5 * 0.20) + (roc10 * 0.10)
+    vol_boost = min(35.0, max(0.0, (rvol - 1.0) * 20.0)) + (12.0 if vol_surge_strong else (6.0 if vol_surge_moderate else 0.0))
+    close_boost = 8.0 if close_strength >= 0.7 else (4.0 if close_strength >= 0.5 else 0.0)
+    expansion_score = round(min(100.0, max(0.0, 42.0 + scalp_momentum * 4.2 + vol_boost + close_boost)), 1)
+
+    # نقاط سكالب وسيولة مركبة لإبراز فرص السكالب اللحظي
+    scalp_liquidity_score = round(
+        min(100.0, max(0.0, expansion_score * 0.55 + min(100.0, rvol * 32.0) * 0.45)),
+        1,
+    )
+
+    if liquidity_spike and scalp_momentum > 0:
+        scalp_tag = "انفجار سيولة"
+    elif (vol_surge_moderate or rvol >= 1.2) and scalp_momentum > 0:
+        scalp_tag = "زخم سكالب"
+    else:
+        scalp_tag = "هادئ"
 
     return {
         "rvol": round(rvol, 2),
+        "vol_vs_prev": round(vol_vs_prev, 2),
         "volume": int(cur_vol),
         "vol_ma50": int(vol_ma50),
         "above_prev_vol": above_prev_vol,
         "above_vol_ma50": above_vol_ma50,
         "vol_surge_strong": vol_surge_strong,
         "vol_surge_moderate": vol_surge_moderate,
+        "liquidity_spike": liquidity_spike,
+        "close_strength": round(close_strength, 2),
         "bar_green": bar_green,
         "prev_green": prev_green,
         "price_up_1d": price_up_1d,
         "price_up_2d": price_up_2d,
+        "roc1": round(roc1, 2),
         "roc3": round(roc3, 2),
         "roc5": round(roc5, 2),
         "roc10": round(roc10, 2),
         "scalp_momentum": round(scalp_momentum, 2),
         "expansion_score": expansion_score,
+        "scalp_liquidity_score": scalp_liquidity_score,
+        "scalp_tag": scalp_tag,
     }
 
 
@@ -470,6 +499,7 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
     stock_roc21 = roc_breakdown.get("roc21", 0.0)
     rel_strength = round(stock_roc21 - bench_roc21, 2)
     cond_rs_strong = bool(rel_strength > 0.0)
+    cond_scalp_active = bool(vol_data["scalp_tag"] != "هادئ")
 
     score = 0.0
     score += max(0.0, min(25.0, 12.5 + w_roc * 0.65))
@@ -498,7 +528,6 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
         and vol_data["vol_surge_moderate"]
     )
 
-    # بناء آخر 180 شمعة مع شارات الزخم التاريخية (sig: 2=انفجار كامل، 1=زخم قوي، 0=عادي)
     start_idx = max(0, n - CHART_CANDLES_COUNT)
     candles: List[Dict[str, Any]] = []
 
@@ -525,9 +554,9 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
 
         sig_level = 0
         if trend_ok and (m50_i >= m200_i) and vol_strong and bar_up:
-            sig_level = 2  # تطابق كامل + انفجار حجم
+            sig_level = 2
         elif trend_ok and vol_ok and bar_up:
-            sig_level = 1  # زخم صاعد + سيولة فوق متوسط 50
+            sig_level = 1
 
         candles.append({
             "time": ohlcv.index[i].strftime("%Y-%m-%d"),
@@ -549,6 +578,8 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
         "change_pct": round(change_pct, 2),
         "momentum_score": momentum_score,
         "expansion_score": vol_data["expansion_score"],
+        "scalp_liquidity_score": vol_data["scalp_liquidity_score"],
+        "scalp_tag": vol_data["scalp_tag"],
         "scalp_momentum": vol_data["scalp_momentum"],
         "weighted_roc": w_roc,
         "rel_strength": rel_strength,
@@ -566,6 +597,7 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
             "vol_surge": vol_data["vol_surge_moderate"],
             "vol_surge_strong": vol_data["vol_surge_strong"],
             "rs_strong": cond_rs_strong,
+            "scalp_active": cond_scalp_active,
         },
         "full_match": full_match,
         "dpo": dpo_data,
@@ -612,6 +644,7 @@ def run_scanner() -> Dict[str, Any]:
                 "benchmark": us_bench,
                 "count": len(us_items),
                 "full_match_count": sum(1 for item in us_items if item["full_match"]),
+                "scalp_active_count": sum(1 for item in us_items if item["conditions"].get("scalp_active")),
                 "items": us_items,
             },
             "SA": {
@@ -619,6 +652,7 @@ def run_scanner() -> Dict[str, Any]:
                 "benchmark": sa_bench,
                 "count": len(sa_items),
                 "full_match_count": sum(1 for item in sa_items if item["full_match"]),
+                "scalp_active_count": sum(1 for item in sa_items if item["conditions"].get("scalp_active")),
                 "items": sa_items,
             },
         },
