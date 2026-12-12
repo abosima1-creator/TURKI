@@ -12,10 +12,10 @@ import pandas as pd
 import yfinance as yf
 
 
-# إعدادات الفحص الشامل
-MAX_US_SYMBOLS = 600   # يفحص أنشط وأهم 600 سهم في ناسداك ونيويورك لضمان السرعة وعدم الحظر في GitHub Actions
-MAX_SA_SYMBOLS = 400   # يغطي جميع شركات السوق السعودي المدرجة بالكامل
-BATCH_SIZE = 50        # حجم الدفعة الواحدة عند التحميل من Yahoo Finance
+MAX_US_SYMBOLS = 600
+MAX_SA_SYMBOLS = 400
+BATCH_SIZE = 50
+CHART_CANDLES_COUNT = 180  # أكبر عدد شموع يومية واضح ومناسب للشارت (حوالي 8-9 أشهر)
 
 DPO_PERIODS: List[int] = [144, 89, 55, 34, 21, 13, 8, 5]
 ROC_CONFIG: List[Tuple[int, float]] = [
@@ -25,7 +25,6 @@ ROC_CONFIG: List[Tuple[int, float]] = [
     (21, 0.40),
 ]
 
-# قائمة احتياطية موسعة للسوق السعودي في حال تعذر جلب القائمة التلقائية
 FALLBACK_SA_SYMBOLS: List[str] = [
     "2222.SR", "1120.SR", "2010.SR", "1180.SR", "7010.SR", "1211.SR", "2380.SR", "2310.SR",
     "4190.SR", "2060.SR", "4200.SR", "2280.SR", "3010.SR", "4030.SR", "2350.SR", "1150.SR",
@@ -78,11 +77,7 @@ def _fetch_text_url(url: str, timeout: int = 20) -> str:
 
 
 def get_all_sa_symbols() -> List[str]:
-    """
-    جلب جميع أسهم السوق السعودي تلقائياً وإلحاق .SR بها
-    """
     symbols: List[str] = []
-    # محاولة جلب القائمة الكاملة من مصدر بيانات الأسهم السعودية
     urls = [
         "https://raw.githubusercontent.com/ahmed-saudi/saudi-stocks-list/main/stocks.json",
         "https://raw.githubusercontent.com/datasets/saudi-exchange-listings/main/data/listings.csv",
@@ -94,8 +89,7 @@ def get_all_sa_symbols() -> List[str]:
                 data = json.loads(raw)
                 if isinstance(data, list):
                     for item in data:
-                        code = str(item.get("symbol") or item.get("code") or item).strip()
-                        code = code.replace(".SR", "")
+                        code = str(item.get("symbol") or item.get("code") or item).strip().replace(".SR", "")
                         if code.isdigit() and len(code) == 4:
                             symbols.append(f"{code}.SR")
             elif url.endswith(".csv"):
@@ -111,16 +105,11 @@ def get_all_sa_symbols() -> List[str]:
         except Exception:
             continue
 
-    # دمج القائمة المستخرجة مع القائمة الاحتياطية الشاملة لضمان عدم سقوط أي سهم
     merged = list(dict.fromkeys(symbols + FALLBACK_SA_SYMBOLS))
     return merged[:MAX_SA_SYMBOLS]
 
 
 def get_all_us_symbols() -> List[str]:
-    """
-    جلب جميع الأسهم الأمريكية المدرجة رسمياً في NASDAQ و NYSE/AMEX
-    من خوادم nasdaqtrader.com الرسمية
-    """
     extracted: List[str] = []
     try:
         nasdaq_txt = _fetch_text_url("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", timeout=20)
@@ -130,13 +119,7 @@ def get_all_us_symbols() -> List[str]:
                 sym = parts[0].strip()
                 test_issue = parts[3].strip()
                 etf = parts[6].strip()
-                if (
-                    sym
-                    and sym.isalpha()
-                    and 1 <= len(sym) <= 5
-                    and test_issue == "N"
-                    and etf == "N"
-                ):
+                if sym and sym.isalpha() and 1 <= len(sym) <= 5 and test_issue == "N" and etf == "N":
                     extracted.append(sym)
     except Exception:
         pass
@@ -149,18 +132,11 @@ def get_all_us_symbols() -> List[str]:
                 sym = parts[0].strip()
                 etf = parts[4].strip()
                 test_issue = parts[6].strip()
-                if (
-                    sym
-                    and sym.isalpha()
-                    and 1 <= len(sym) <= 5
-                    and test_issue == "N"
-                    and etf == "N"
-                ):
+                if sym and sym.isalpha() and 1 <= len(sym) <= 5 and test_issue == "N" and etf == "N":
                     extracted.append(sym)
     except Exception:
         pass
 
-    # نضع الأسهم الأكثر تداولاً وشعبية في المقدمة ثم نكمل بقية السوق حتى MAX_US_SYMBOLS
     merged = list(dict.fromkeys(FALLBACK_US_SYMBOLS + extracted))
     return merged[:MAX_US_SYMBOLS]
 
@@ -229,9 +205,7 @@ def _extract_ohlcv(df: pd.DataFrame, symbol: str) -> pd.DataFrame:
     return out
 
 
-def _compute_rsi(close: pd.Series, period: int = 14) -> float:
-    if len(close) < period + 2:
-        return 50.0
+def _compute_rsi_series(close: pd.Series, period: int = 14) -> pd.Series:
     delta = close.diff()
     gain = delta.clip(lower=0.0)
     loss = (-delta.clip(upper=0.0))
@@ -239,22 +213,16 @@ def _compute_rsi(close: pd.Series, period: int = 14) -> float:
     avg_loss = loss.ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
     rs = avg_gain / avg_loss.replace(0.0, np.nan)
     rsi = 100.0 - (100.0 / (1.0 + rs))
-    return _safe_float(rsi.iloc[-1], 50.0)
+    return rsi.fillna(50.0)
 
 
-def _compute_macd_bullish(close: pd.Series) -> Tuple[bool, float, float]:
-    if len(close) < 35:
-        return False, 0.0, 0.0
+def _compute_macd_series(close: pd.Series) -> Tuple[pd.Series, pd.Series, pd.Series]:
     ema12 = close.ewm(span=12, adjust=False).mean()
     ema26 = close.ewm(span=26, adjust=False).mean()
     macd_line = ema12 - ema26
     signal_line = macd_line.ewm(span=9, adjust=False).mean()
     hist = macd_line - signal_line
-    bullish = bool(
-        (macd_line.iloc[-1] > signal_line.iloc[-1])
-        or (hist.iloc[-1] > hist.iloc[-2] and macd_line.iloc[-1] >= signal_line.iloc[-1] * 0.98)
-    )
-    return bullish, _safe_float(macd_line.iloc[-1]), _safe_float(hist.iloc[-1])
+    return macd_line, signal_line, hist
 
 
 def _compute_dpo_summation(close: pd.Series) -> Dict[str, Any]:
@@ -404,9 +372,6 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
 
 
 def _fetch_market_data_batched(symbols: List[str], period: str = "1y") -> Dict[str, pd.DataFrame]:
-    """
-    تحميل البيانات على دفعات (BATCH_SIZE) لضمان فحص مئات الأسهم بدون حظر أو انقطاع
-    """
     result: Dict[str, pd.DataFrame] = {}
     if not symbols:
         return result
@@ -467,22 +432,36 @@ def _get_benchmark_info(market: str) -> Dict[str, Any]:
 
 def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: float) -> Dict[str, Any]:
     close = ohlcv["Close"]
+    open_p = ohlcv["Open"]
+    vol = ohlcv["Volume"]
     n = len(close)
 
     price = _safe_float(close.iloc[-1], 0.0)
     prev_close = _safe_float(close.iloc[-2], price) if n >= 2 else price
     change_pct = ((price - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
 
-    ma50 = _safe_float(close.rolling(window=min(50, n), min_periods=5).mean().iloc[-1], price)
-    ma200 = _safe_float(close.rolling(window=min(200, n), min_periods=10).mean().iloc[-1], ma50)
+    ma50_series = close.rolling(window=50, min_periods=5).mean()
+    ma200_series = close.rolling(window=200, min_periods=10).mean()
+    vol_ma50_series = vol.rolling(window=50, min_periods=5).mean()
+    rsi_series = _compute_rsi_series(close, 14)
+    macd_line, signal_line, hist_series = _compute_macd_series(close)
+
+    ma50 = _safe_float(ma50_series.iloc[-1], price)
+    ma200 = _safe_float(ma200_series.iloc[-1], ma50)
 
     cond_ma50_breakout = bool(price > ma50)
     cond_ma_cross = bool(ma50 >= ma200)
 
-    rsi14 = _compute_rsi(close, 14)
+    rsi14 = _safe_float(rsi_series.iloc[-1], 50.0)
     cond_rsi_gt50 = bool(rsi14 > 50.0)
 
-    cond_macd_bull, macd_val, macd_hist = _compute_macd_bullish(close)
+    macd_val = _safe_float(macd_line.iloc[-1], 0.0)
+    macd_hist = _safe_float(hist_series.iloc[-1], 0.0)
+    macd_prev_hist = _safe_float(hist_series.iloc[-2], macd_hist) if n >= 2 else macd_hist
+    cond_macd_bull = bool(
+        (macd_val > _safe_float(signal_line.iloc[-1], 0.0))
+        or (macd_hist > macd_prev_hist and macd_val >= _safe_float(signal_line.iloc[-1], 0.0) * 0.98)
+    )
 
     dpo_data = _compute_dpo_summation(close)
     w_roc, roc_breakdown = _compute_weighted_roc(close)
@@ -519,19 +498,48 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
         and vol_data["vol_surge_moderate"]
     )
 
-    # نحفظ آخر 45 شمعة لكل سهم للحفاظ على حجم ملف signals.json سريعاً وخفيفاً
-    tail_df = ohlcv.iloc[-45:]
-    candles = [
-        {
-            "time": idx.strftime("%Y-%m-%d"),
-            "open": round(_safe_float(row["Open"]), 4),
-            "high": round(_safe_float(row["High"]), 4),
-            "low": round(_safe_float(row["Low"]), 4),
-            "close": round(_safe_float(row["Close"]), 4),
-            "volume": int(_safe_float(row["Volume"])),
-        }
-        for idx, row in tail_df.iterrows()
-    ]
+    # بناء آخر 180 شمعة مع شارات الزخم التاريخية (sig: 2=انفجار كامل، 1=زخم قوي، 0=عادي)
+    start_idx = max(0, n - CHART_CANDLES_COUNT)
+    candles: List[Dict[str, Any]] = []
+
+    for i in range(start_idx, n):
+        c_val = _safe_float(close.iloc[i])
+        o_val = _safe_float(open_p.iloc[i], c_val)
+        h_val = _safe_float(ohlcv["High"].iloc[i], c_val)
+        l_val = _safe_float(ohlcv["Low"].iloc[i], c_val)
+        v_val = _safe_float(vol.iloc[i], 0.0)
+        prev_v = _safe_float(vol.iloc[i - 1], 0.0) if i > 0 else 0.0
+        prev_c = _safe_float(close.iloc[i - 1], c_val) if i > 0 else c_val
+
+        m50_i = _safe_float(ma50_series.iloc[i], c_val)
+        m200_i = _safe_float(ma200_series.iloc[i], m50_i)
+        vma50_i = _safe_float(vol_ma50_series.iloc[i], 0.0)
+        rsi_i = _safe_float(rsi_series.iloc[i], 50.0)
+        macd_i = _safe_float(macd_line.iloc[i], 0.0)
+        sig_i = _safe_float(signal_line.iloc[i], 0.0)
+
+        bar_up = (c_val >= o_val) or (c_val > prev_c)
+        vol_ok = (v_val > vma50_i and v_val > 0)
+        vol_strong = vol_ok and (v_val > prev_v)
+        trend_ok = (c_val > m50_i) and (rsi_i > 50.0) and (macd_i > sig_i)
+
+        sig_level = 0
+        if trend_ok and (m50_i >= m200_i) and vol_strong and bar_up:
+            sig_level = 2  # تطابق كامل + انفجار حجم
+        elif trend_ok and vol_ok and bar_up:
+            sig_level = 1  # زخم صاعد + سيولة فوق متوسط 50
+
+        candles.append({
+            "time": ohlcv.index[i].strftime("%Y-%m-%d"),
+            "open": round(o_val, 4),
+            "high": round(h_val, 4),
+            "low": round(l_val, 4),
+            "close": round(c_val, 4),
+            "volume": int(v_val),
+            "ma50": round(m50_i, 4),
+            "ma200": round(m200_i, 4),
+            "sig": sig_level,
+        })
 
     return {
         "symbol": symbol,
@@ -583,7 +591,6 @@ def run_scanner() -> Dict[str, Any]:
         if sym in us_data:
             price_now = _safe_float(us_data[sym]["Close"].iloc[-1], 0.0)
             vol_now = _safe_float(us_data[sym]["Volume"].iloc[-1], 0.0)
-            # استبعاد الأسهم الخاملة جداً في السوق الأمريكي (سعر أقل من 1$ أو حجم أقل من 100 ألف)
             if price_now >= 1.0 and vol_now >= 100_000:
                 us_items.append(_analyze_stock(sym, "US", us_data[sym], us_bench["roc21"]))
 
