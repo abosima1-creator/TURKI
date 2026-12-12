@@ -399,7 +399,25 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
-def _fetch_market_data_batched(symbols: List[str], period: str = "1y") -> Dict[str, pd.DataFrame]:
+def _fetch_single_fallback(symbols: List[str], period: str = "1y") -> Dict[str, pd.DataFrame]:
+    out: Dict[str, pd.DataFrame] = {}
+    for sym in symbols:
+        try:
+            df = yf.Ticker(sym).history(period=period, interval="1d", auto_adjust=True)
+            extracted = _extract_ohlcv(df, sym)
+            if not extracted.empty and len(extracted) >= 10:
+                out[sym] = extracted
+        except Exception:
+            continue
+        time.sleep(0.15)
+    return out
+
+
+def _fetch_market_data_batched(
+    symbols: List[str],
+    fallback_symbols: List[str],
+    period: str = "1y",
+) -> Dict[str, pd.DataFrame]:
     result: Dict[str, pd.DataFrame] = {}
     if not symbols:
         return result
@@ -430,13 +448,13 @@ def _fetch_market_data_batched(symbols: List[str], period: str = "1y") -> Dict[s
             except Exception:
                 pass
             time.sleep(1.0)
-        if not fetched_chunk:
-            time.sleep(1.2)
-        else:
-            time.sleep(0.5)
+        time.sleep(1.0 if not fetched_chunk else 0.4)
+
+    if len(result) < 5 and fallback_symbols:
+        missing_core = [s for s in fallback_symbols[:35] if s not in result]
+        result.update(_fetch_single_fallback(missing_core, period=period))
 
     return result
-
 
 def _get_benchmark_info(market: str) -> Dict[str, Any]:
     candidates = ["^GSPC", "SPY"] if market == "US" else ["^TASI", "^TADAWUL.SR"]
