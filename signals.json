@@ -1,93 +1,244 @@
-import json
-from datetime import datetime, timezone
-import yfinance as yf
-
-WATCHLIST = [
-    # --- السوق السعودي (KSA) ---
-    {"id": "2381", "market": "KSA", "tvSymbol": "TADAWUL:2381", "tickerCode": "2381.SR", "symbol": "2381", "name": "الحفر العربية", "sectorKey": "TENI"},
-    {"id": "1120", "market": "KSA", "tvSymbol": "TADAWUL:1120", "tickerCode": "1120.SR", "symbol": "1120", "name": "مصرف الراجحي", "sectorKey": "TBNI"},
-    {"id": "2222", "market": "KSA", "tvSymbol": "TADAWUL:2222", "tickerCode": "2222.SR", "symbol": "2222", "name": "أرامكو السعودية", "sectorKey": "TENI"},
-    {"id": "1180", "market": "KSA", "tvSymbol": "TADAWUL:1180", "tickerCode": "1180.SR", "symbol": "1180", "name": "البنك الأهلي السعودي", "sectorKey": "TBNI"},
-    {"id": "2010", "market": "KSA", "tvSymbol": "TADAWUL:2010", "tickerCode": "2010.SR", "symbol": "2010", "name": "سابك", "sectorKey": "TMAT"},
-    {"id": "4193", "market": "KSA", "tvSymbol": "TADAWUL:4193", "tickerCode": "4193.SR", "symbol": "4193", "name": "الكثيري", "sectorKey": "TMAT"},
-    {"id": "7202", "market": "KSA", "tvSymbol": "TADAWUL:7202", "tickerCode": "7202.SR", "symbol": "7202", "name": "إس تي سي (stc)", "sectorKey": "TTEL"},
-    {"id": "1211", "market": "KSA", "tvSymbol": "TADAWUL:1211", "tickerCode": "1211.SR", "symbol": "1211", "name": "معادن", "sectorKey": "TMAT"},
-    {"id": "3010", "market": "KSA", "tvSymbol": "TADAWUL:3010", "tickerCode": "3010.SR", "symbol": "3010", "name": "أسمنت العربية", "sectorKey": "TMAT"},
-
-    # --- السوق الأمريكي (US) ---
-    {"id": "TSLA", "market": "US", "tvSymbol": "TSLA", "tickerCode": "TSLA", "symbol": "TSLA", "name": "Tesla, Inc.", "sectorKey": "US_AUTO"},
-    {"id": "NVDA", "market": "US", "tvSymbol": "NVDA", "tickerCode": "NVDA", "symbol": "NVDA", "name": "NVIDIA Corp.", "sectorKey": "US_SEMI"},
-    {"id": "AAPL", "market": "US", "tvSymbol": "AAPL", "tickerCode": "AAPL", "symbol": "AAPL", "name": "Apple Inc.", "sectorKey": "US_TECH"},
-    {"id": "MSFT", "market": "US", "tvSymbol": "MSFT", "tickerCode": "MSFT", "symbol": "MSFT", "name": "Microsoft Corp.", "sectorKey": "US_TECH"},
-    {"id": "GOOGL", "market": "US", "tvSymbol": "GOOGL", "tickerCode": "GOOGL", "symbol": "GOOGL", "name": "Alphabet Inc.", "sectorKey": "US_TECH"},
-    {"id": "LLY", "market": "US", "tvSymbol": "LLY", "tickerCode": "LLY", "symbol": "LLY", "name": "Eli Lilly & Co.", "sectorKey": "US_HEALTH"},
-    {"id": "AMZN", "market": "US", "tvSymbol": "AMZN", "tickerCode": "AMZN", "symbol": "AMZN", "name": "Amazon.com Inc.", "sectorKey": "US_CONS"},
-    {"id": "META", "market": "US", "tvSymbol": "META", "tickerCode": "META", "symbol": "META", "name": "Meta Platforms", "sectorKey": "US_TECH"},
-    {"id": "AMD", "market": "US", "tvSymbol": "AMD", "tickerCode": "AMD", "symbol": "AMD", "name": "Advanced Micro Devices", "sectorKey": "US_SEMI"},
-]
-
-def build_stock_entry(item, bench_roc):
-    df = yf.download(item["tickerCode"], period="1y", interval="1d", progress=False, auto_adjust=True)
-    if df is None or df.empty or len(df) < 25:
-        return None
-    close = df["Close"].dropna()
-    last_price = float(close.iloc[-1])
-    prev_close = float(close.iloc[-2])
-    change_pct = ((last_price - prev_close) / prev_close) * 100.0 if prev_close else 0.0
-
-    # مثال سريع لحساب ROC موزون مبسط وربطه بالمرجع المناسب لكل سوق
-    r21 = ((last_price / float(close.iloc[-22])) - 1.0) * 100.0 if len(close) > 22 else 0.0
-    r65 = ((last_price / float(close.iloc[-66])) - 1.0) * 100.0 if len(close) > 66 else r21
-    r130 = ((last_price / float(close.iloc[-131])) - 1.0) * 100.0 if len(close) > 131 else r65
-    r260 = ((last_price / float(close.iloc[-261])) - 1.0) * 100.0 if len(close) > 261 else r130
-    weighted_roc = round(0.4 * r21 + 0.2 * r65 + 0.2 * r130 + 0.2 * r260, 2)
-
-    return {
-        **item,
-        "price": round(last_price, 2),
-        "changePct": round(change_pct, 2),
-        "rsi14": 60.0,
-        "rvol": 1.4,
-        "weightedRoc": weighted_roc,
-        "benchmarkRoc": round(bench_roc, 2),
-        "spreadVsBenchmark": round(weighted_roc - bench_roc, 2),
-        "dpoRangePosPct": 70.0,
-        "ascentAngleDeg": 58.0,
-        "expAtrMult": 1.25,
-        "expPctEma": 2.5,
-        "distFromSma50Pct": 6.0,
-        "adrExtensionRatio": 1.3,
-        "adrPct": 2.1,
-        "volVsMa50Pct": 45.0,
-        "volumeBehavior": "VOLUME_BUILDUP",
-        "earlyExpansion": True,
-        "turkiStrategyType": "زخم قيادي (Leader)",
-        "turkiGrade": "A",
-        "scannerScore": 82,
-        "atr": round(max(0.1, last_price * 0.02), 2),
+{
+  "updatedAt": "2026-12-12 17:00 UTC",
+  "strategyMeta": {
+    "name": "TURKI_STRATEGY",
+    "dpoPeriods": [144, 89, 55, 34, 21, 13, 8, 5],
+    "rocWeights": { "21": 0.4, "65": 0.2, "130": 0.2, "260": 0.2 }
+  },
+  "marketPulse": {
+    "KSA": {
+      "tasiLevel": 12210.4,
+      "tasiChg": 0.68,
+      "tasiWeightedRoc": 2.15,
+      "tasiBreadthPct": 61.5,
+      "tasiBreadthZone": "NEUTRAL"
+    },
+    "US": {
+      "spyPrice": 604.2,
+      "spyChg": 0.54,
+      "spyWeightedRoc": 4.85,
+      "qqqPrice": 521.8,
+      "qqqChg": 0.81
     }
-
-def main():
-    tasi_roc = 2.15
-    spy_roc = 4.85
-    stocks = []
-    for item in WATCHLIST:
-        bench = spy_roc if item["market"] == "US" else tasi_roc
-        row = build_stock_entry(item, bench)
-        if row:
-            stocks.append(row)
-
-    payload = {
-        "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-        "strategyMeta": {"name": "TURKI_STRATEGY"},
-        "marketPulse": {
-            "US": {"spyPrice": 604.2, "spyChg": 0.54, "spyWeightedRoc": spy_roc, "qqqPrice": 521.8, "qqqChg": 0.81},
-            "KSA": {"tasiLevel": 12210.4, "tasiChg": 0.68, "tasiWeightedRoc": tasi_roc},
-        },
-        "stocks": stocks,
+  },
+  "stocks": [
+    {
+      "id": "2381", "market": "KSA", "tvSymbol": "TADAWUL:2381", "symbol": "2381",
+      "name": "الحفر العربية", "sectorKey": "TENI", "sectorBreadthPct": 57.1,
+      "price": 115.4, "changePct": 3.05, "rsi14": 67.2, "rvol": 2.18,
+      "weightedRoc": 11.45, "benchmarkRoc": 2.15, "spreadVsBenchmark": 9.3,
+      "dpoRangePosPct": 81.4, "ascentAngleDeg": 67.2, "expAtrMult": 1.64,
+      "expPctEma": 4.1, "distFromSma50Pct": 8.4, "adrExtensionRatio": 1.72, "adrPct": 2.45,
+      "volVsMa50Pct": 112.0, "volumeBehavior": "VOLUME_SPURT", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 92, "atr": 2.8,
+      "ohlcDaily": [
+        { "t": "Bar 1", "open": 103.57, "high": 105.05, "low": 102.31, "close": 104.22, "volume": 1350 },
+        { "t": "Bar 2", "open": 104.35, "high": 106.12, "low": 103.10, "close": 105.48, "volume": 1490 },
+        { "t": "Bar 3", "open": 105.20, "high": 106.80, "low": 103.85, "close": 104.60, "volume": 880 },
+        { "t": "Bar 4", "open": 104.75, "high": 107.40, "low": 103.90, "close": 106.85, "volume": 1620 },
+        { "t": "Bar 5", "open": 106.90, "high": 108.95, "low": 105.70, "close": 108.10, "volume": 1540 },
+        { "t": "Bar 6", "open": 108.05, "high": 109.20, "low": 106.30, "close": 107.15, "volume": 790 },
+        { "t": "Bar 7", "open": 107.25, "high": 109.80, "low": 106.40, "close": 109.10, "volume": 1590 },
+        { "t": "Bar 8", "open": 109.15, "high": 111.30, "low": 108.20, "close": 110.65, "volume": 1680 },
+        { "t": "Bar 9", "open": 110.50, "high": 111.90, "low": 108.90, "close": 109.85, "volume": 840 },
+        { "t": "Bar 10", "open": 109.90, "high": 112.75, "low": 109.10, "close": 112.10, "volume": 1710 },
+        { "t": "Bar 11", "open": 112.00, "high": 114.60, "low": 111.10, "close": 113.80, "volume": 1650 },
+        { "t": "Bar 12", "open": 113.75, "high": 116.80, "low": 113.10, "close": 115.40, "volume": 1820 }
+      ],
+      "ohlc15m": [
+        { "t": "Bar 1", "open": 112.10, "high": 113.05, "low": 111.45, "close": 112.65, "volume": 950 },
+        { "t": "Bar 2", "open": 112.70, "high": 113.90, "low": 112.10, "close": 113.40, "volume": 1120 },
+        { "t": "Bar 3", "open": 113.35, "high": 114.20, "low": 112.55, "close": 112.90, "volume": 710 },
+        { "t": "Bar 4", "open": 112.95, "high": 114.75, "low": 112.40, "close": 114.30, "volume": 1280 },
+        { "t": "Bar 5", "open": 114.25, "high": 115.60, "low": 113.70, "close": 114.95, "volume": 1190 },
+        { "t": "Bar 6", "open": 114.90, "high": 116.40, "low": 114.25, "close": 115.40, "volume": 1340 }
+      ]
+    },
+    {
+      "id": "1120", "market": "KSA", "tvSymbol": "TADAWUL:1120", "symbol": "1120",
+      "name": "مصرف الراجحي", "sectorKey": "TBNI", "sectorBreadthPct": 70.0,
+      "price": 94.0, "changePct": 1.85, "rsi14": 64.5, "rvol": 1.65,
+      "weightedRoc": 8.45, "benchmarkRoc": 2.15, "spreadVsBenchmark": 6.3,
+      "dpoRangePosPct": 76.5, "ascentAngleDeg": 64.5, "expAtrMult": 1.45,
+      "expPctEma": 3.16, "distFromSma50Pct": 7.12, "adrExtensionRatio": 1.54, "adrPct": 1.85,
+      "volVsMa50Pct": 62.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 87, "atr": 2.0,
+      "ohlcDaily": [
+        { "t": "Bar 1", "open": 86.70, "high": 87.90, "low": 85.80, "close": 87.40, "volume": 1180 },
+        { "t": "Bar 2", "open": 87.45, "high": 88.80, "low": 86.90, "close": 88.35, "volume": 1290 },
+        { "t": "Bar 3", "open": 88.30, "high": 89.10, "low": 87.20, "close": 87.75, "volume": 740 },
+        { "t": "Bar 4", "open": 87.80, "high": 89.60, "low": 87.30, "close": 89.20, "volume": 1360 },
+        { "t": "Bar 5", "open": 89.25, "high": 91.10, "low": 88.70, "close": 90.60, "volume": 1420 },
+        { "t": "Bar 6", "open": 90.55, "high": 91.80, "low": 89.80, "close": 90.15, "volume": 790 },
+        { "t": "Bar 7", "open": 90.20, "high": 92.40, "low": 89.70, "close": 91.90, "volume": 1480 },
+        { "t": "Bar 8", "open": 91.95, "high": 94.60, "low": 91.50, "close": 94.00, "volume": 1610 }
+      ],
+      "ohlc15m": [
+        { "t": "Bar 1", "open": 92.25, "high": 92.95, "low": 91.85, "close": 92.70, "volume": 820 },
+        { "t": "Bar 2", "open": 92.72, "high": 93.45, "low": 92.30, "close": 93.15, "volume": 940 },
+        { "t": "Bar 3", "open": 93.10, "high": 93.80, "low": 92.60, "close": 92.90, "volume": 650 },
+        { "t": "Bar 4", "open": 92.95, "high": 94.30, "low": 92.75, "close": 94.00, "volume": 1150 }
+      ]
+    },
+    {
+      "id": "2222", "market": "KSA", "tvSymbol": "TADAWUL:2222", "symbol": "2222",
+      "name": "أرامكو السعودية", "sectorKey": "TENI", "sectorBreadthPct": 57.1,
+      "price": 28.35, "changePct": 1.25, "rsi14": 59.4, "rvol": 1.42,
+      "weightedRoc": 5.2, "benchmarkRoc": 2.15, "spreadVsBenchmark": 3.05,
+      "dpoRangePosPct": 68.0, "ascentAngleDeg": 56.0, "expAtrMult": 1.15,
+      "expPctEma": 2.1, "distFromSma50Pct": 4.5, "adrExtensionRatio": 1.25, "adrPct": 1.4,
+      "volVsMa50Pct": 41.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "تراكم وزخم", "turkiGrade": "A", "scannerScore": 81, "atr": 0.45
+    },
+    {
+      "id": "1180", "market": "KSA", "tvSymbol": "TADAWUL:1180", "symbol": "1180",
+      "name": "البنك الأهلي السعودي", "sectorKey": "TBNI", "sectorBreadthPct": 70.0,
+      "price": 36.8, "changePct": 2.1, "rsi14": 63.1, "rvol": 1.78,
+      "weightedRoc": 7.6, "benchmarkRoc": 2.15, "spreadVsBenchmark": 5.45,
+      "dpoRangePosPct": 74.2, "ascentAngleDeg": 61.5, "expAtrMult": 1.38,
+      "expPctEma": 2.9, "distFromSma50Pct": 6.4, "adrExtensionRatio": 1.48, "adrPct": 1.75,
+      "volVsMa50Pct": 58.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A", "scannerScore": 84, "atr": 0.72
+    },
+    {
+      "id": "2010", "market": "KSA", "tvSymbol": "TADAWUL:2010", "symbol": "2010",
+      "name": "سابك", "sectorKey": "TMAT", "sectorBreadthPct": 52.0,
+      "price": 73.5, "changePct": -0.68, "rsi14": 46.5, "rvol": 1.15,
+      "weightedRoc": 1.4, "benchmarkRoc": 2.15, "spreadVsBenchmark": -0.75,
+      "dpoRangePosPct": 34.0, "ascentAngleDeg": 28.0, "expAtrMult": 0.45,
+      "expPctEma": -0.9, "distFromSma50Pct": 1.8, "adrExtensionRatio": 0.85, "adrPct": 1.9,
+      "volVsMa50Pct": 14.0, "volumeBehavior": "NORMAL", "earlyExpansion": false, "overExpansion": false,
+      "turkiStrategyType": "ارتداد / تراجع فردي", "turkiGrade": "B", "scannerScore": 68, "atr": 1.45
+    },
+    {
+      "id": "4193", "market": "KSA", "tvSymbol": "TADAWUL:4193", "symbol": "4193",
+      "name": "الكثيري", "sectorKey": "TMAT", "sectorBreadthPct": 52.0,
+      "price": 24.9, "changePct": 4.4, "rsi14": 71.0, "rvol": 2.65,
+      "weightedRoc": 15.8, "benchmarkRoc": 2.15, "spreadVsBenchmark": 13.65,
+      "dpoRangePosPct": 89.5, "ascentAngleDeg": 71.0, "expAtrMult": 2.95,
+      "expPctEma": 6.4, "distFromSma50Pct": 12.8, "adrExtensionRatio": 2.1, "adrPct": 3.2,
+      "volVsMa50Pct": 145.0, "volumeBehavior": "VOLUME_SPURT", "earlyExpansion": false, "overExpansion": true,
+      "turkiStrategyType": "ذروة تمدد وزخم", "turkiGrade": "A", "scannerScore": 86, "atr": 0.85
+    },
+    {
+      "id": "7202", "market": "KSA", "tvSymbol": "TADAWUL:7202", "symbol": "7202",
+      "name": "إس تي سي (stc)", "sectorKey": "TTEL", "sectorBreadthPct": 64.0,
+      "price": 43.2, "changePct": 1.53, "rsi14": 60.8, "rvol": 1.36,
+      "weightedRoc": 6.1, "benchmarkRoc": 2.15, "spreadVsBenchmark": 3.95,
+      "dpoRangePosPct": 71.0, "ascentAngleDeg": 58.4, "expAtrMult": 1.22,
+      "expPctEma": 2.3, "distFromSma50Pct": 5.1, "adrExtensionRatio": 1.32, "adrPct": 1.55,
+      "volVsMa50Pct": 38.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A", "scannerScore": 79, "atr": 0.78
+    },
+    {
+      "id": "1211", "market": "KSA", "tvSymbol": "TADAWUL:1211", "symbol": "1211",
+      "name": "معادن", "sectorKey": "TMAT", "sectorBreadthPct": 52.0,
+      "price": 51.6, "changePct": 2.38, "rsi14": 65.2, "rvol": 1.84,
+      "weightedRoc": 9.85, "benchmarkRoc": 2.15, "spreadVsBenchmark": 7.7,
+      "dpoRangePosPct": 79.0, "ascentAngleDeg": 62.4, "expAtrMult": 1.48,
+      "expPctEma": 3.4, "distFromSma50Pct": 7.6, "adrExtensionRatio": 1.55, "adrPct": 2.1,
+      "volVsMa50Pct": 67.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 88, "atr": 1.18
+    },
+    {
+      "id": "3010", "market": "KSA", "tvSymbol": "TADAWUL:3010", "symbol": "3010",
+      "name": "أسمنت العربية", "sectorKey": "TMAT", "sectorBreadthPct": 52.0,
+      "price": 26.45, "changePct": 0.95, "rsi14": 57.5, "rvol": 1.28,
+      "weightedRoc": 4.3, "benchmarkRoc": 2.15, "spreadVsBenchmark": 2.15,
+      "dpoRangePosPct": 63.0, "ascentAngleDeg": 52.0, "expAtrMult": 0.92,
+      "expPctEma": 1.6, "distFromSma50Pct": 3.9, "adrExtensionRatio": 1.1, "adrPct": 1.5,
+      "volVsMa50Pct": 29.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": false, "overExpansion": false,
+      "turkiStrategyType": "متابعة وتراكم", "turkiGrade": "B", "scannerScore": 74, "atr": 0.52
+    },
+    {
+      "id": "4030", "market": "KSA", "tvSymbol": "TADAWUL:4030", "symbol": "4030",
+      "name": "البحري", "sectorKey": "TTRN", "sectorBreadthPct": 60.0,
+      "price": 29.8, "changePct": 2.76, "rsi14": 66.0, "rvol": 1.95,
+      "weightedRoc": 10.6, "benchmarkRoc": 2.15, "spreadVsBenchmark": 8.45,
+      "dpoRangePosPct": 80.5, "ascentAngleDeg": 63.8, "expAtrMult": 1.56,
+      "expPctEma": 3.8, "distFromSma50Pct": 8.1, "adrExtensionRatio": 1.62, "adrPct": 2.25,
+      "volVsMa50Pct": 79.0, "volumeBehavior": "VOLUME_SPURT", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 87, "atr": 0.74
+    },
+    {
+      "id": "TSLA", "market": "US", "tvSymbol": "TSLA", "symbol": "TSLA",
+      "name": "Tesla, Inc.", "sectorKey": "US_AUTO", "sectorBreadthPct": 63.0,
+      "price": 388.5, "changePct": 3.82, "rsi14": 68.4, "rvol": 1.85,
+      "weightedRoc": 19.6, "benchmarkRoc": 4.85, "spreadVsBenchmark": 14.75,
+      "dpoRangePosPct": 86.0, "ascentAngleDeg": 65.8, "expAtrMult": 1.42,
+      "expPctEma": 5.17, "distFromSma50Pct": 13.6, "adrExtensionRatio": 1.65, "adrPct": 3.9,
+      "volVsMa50Pct": 78.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 89, "atr": 13.45
+    },
+    {
+      "id": "NVDA", "market": "US", "tvSymbol": "NVDA", "symbol": "NVDA",
+      "name": "NVIDIA Corp.", "sectorKey": "US_SEMI", "sectorBreadthPct": 72.0,
+      "price": 146.8, "changePct": 2.94, "rsi14": 66.2, "rvol": 1.72,
+      "weightedRoc": 16.4, "benchmarkRoc": 4.85, "spreadVsBenchmark": 11.55,
+      "dpoRangePosPct": 82.5, "ascentAngleDeg": 63.0, "expAtrMult": 1.35,
+      "expPctEma": 4.3, "distFromSma50Pct": 11.2, "adrExtensionRatio": 1.51, "adrPct": 3.1,
+      "volVsMa50Pct": 69.0, "volumeBehavior": "VOLUME_SPURT", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 88, "atr": 4.65
+    },
+    {
+      "id": "AAPL", "market": "US", "tvSymbol": "AAPL", "symbol": "AAPL",
+      "name": "Apple Inc.", "sectorKey": "US_TECH", "sectorBreadthPct": 66.0,
+      "price": 248.6, "changePct": 1.42, "rsi14": 61.5, "rvol": 1.34,
+      "weightedRoc": 8.9, "benchmarkRoc": 4.85, "spreadVsBenchmark": 4.05,
+      "dpoRangePosPct": 72.0, "ascentAngleDeg": 57.5, "expAtrMult": 1.12,
+      "expPctEma": 2.4, "distFromSma50Pct": 6.8, "adrExtensionRatio": 1.21, "adrPct": 1.75,
+      "volVsMa50Pct": 34.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A", "scannerScore": 80, "atr": 4.2
+    },
+    {
+      "id": "MSFT", "market": "US", "tvSymbol": "MSFT", "symbol": "MSFT",
+      "name": "Microsoft Corp.", "sectorKey": "US_TECH", "sectorBreadthPct": 66.0,
+      "price": 442.1, "changePct": -0.55, "rsi14": 48.2, "rvol": 1.08,
+      "weightedRoc": 3.4, "benchmarkRoc": 4.85, "spreadVsBenchmark": -1.45,
+      "dpoRangePosPct": 39.0, "ascentAngleDeg": 32.0, "expAtrMult": 0.52,
+      "expPctEma": -0.7, "distFromSma50Pct": 2.9, "adrExtensionRatio": 0.88, "adrPct": 1.6,
+      "volVsMa50Pct": 11.0, "volumeBehavior": "NORMAL", "earlyExpansion": false, "overExpansion": false,
+      "turkiStrategyType": "ارتداد / تراجع فردي", "turkiGrade": "B", "scannerScore": 70, "atr": 7.1
+    },
+    {
+      "id": "GOOGL", "market": "US", "tvSymbol": "GOOGL", "symbol": "GOOGL",
+      "name": "Alphabet Inc.", "sectorKey": "US_TECH", "sectorBreadthPct": 66.0,
+      "price": 186.4, "changePct": 2.25, "rsi14": 64.0, "rvol": 1.56,
+      "weightedRoc": 12.1, "benchmarkRoc": 4.85, "spreadVsBenchmark": 7.25,
+      "dpoRangePosPct": 78.0, "ascentAngleDeg": 60.8, "expAtrMult": 1.29,
+      "expPctEma": 3.5, "distFromSma50Pct": 8.9, "adrExtensionRatio": 1.44, "adrPct": 2.1,
+      "volVsMa50Pct": 52.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A", "scannerScore": 83, "atr": 3.9
+    },
+    {
+      "id": "LLY", "market": "US", "tvSymbol": "LLY", "symbol": "LLY",
+      "name": "Eli Lilly & Co.", "sectorKey": "US_HEALTH", "sectorBreadthPct": 59.0,
+      "price": 812.0, "changePct": 3.18, "rsi14": 67.5, "rvol": 1.92,
+      "weightedRoc": 15.2, "benchmarkRoc": 4.85, "spreadVsBenchmark": 10.35,
+      "dpoRangePosPct": 84.0, "ascentAngleDeg": 64.2, "expAtrMult": 1.52,
+      "expPctEma": 4.6, "distFromSma50Pct": 10.4, "adrExtensionRatio": 1.61, "adrPct": 2.75,
+      "volVsMa50Pct": 84.0, "volumeBehavior": "VOLUME_SPURT", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 87, "atr": 21.8
+    },
+    {
+      "id": "AMZN", "market": "US", "tvSymbol": "AMZN", "symbol": "AMZN",
+      "name": "Amazon.com Inc.", "sectorKey": "US_CONS", "sectorBreadthPct": 61.0,
+      "price": 224.5, "changePct": 1.92, "rsi14": 62.7, "rvol": 1.48,
+      "weightedRoc": 10.7, "benchmarkRoc": 4.85, "spreadVsBenchmark": 5.85,
+      "dpoRangePosPct": 75.4, "ascentAngleDeg": 59.6, "expAtrMult": 1.24,
+      "expPctEma": 3.1, "distFromSma50Pct": 7.8, "adrExtensionRatio": 1.39, "adrPct": 2.05,
+      "volVsMa50Pct": 46.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A", "scannerScore": 82, "atr": 4.6
+    },
+    {
+      "id": "META", "market": "US", "tvSymbol": "META", "symbol": "META",
+      "name": "Meta Platforms", "sectorKey": "US_TECH", "sectorBreadthPct": 66.0,
+      "price": 618.2, "changePct": 2.6, "rsi14": 65.4, "rvol": 1.68,
+      "weightedRoc": 14.3, "benchmarkRoc": 4.85, "spreadVsBenchmark": 9.45,
+      "dpoRangePosPct": 80.2, "ascentAngleDeg": 62.1, "expAtrMult": 1.37,
+      "expPctEma": 3.9, "distFromSma50Pct": 9.5, "adrExtensionRatio": 1.49, "adrPct": 2.4,
+      "volVsMa50Pct": 61.0, "volumeBehavior": "VOLUME_BUILDUP", "earlyExpansion": true, "overExpansion": false,
+      "turkiStrategyType": "زخم قيادي (Leader)", "turkiGrade": "A+", "scannerScore": 86, "atr": 12.9
     }
-    with open("signals.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-
-if __name__ == "__main__":
-    main()
+  ]
+}
