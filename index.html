@@ -9,12 +9,12 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #080d16;
-      --panel: #0f1726;
-      --panel-2: #142034;
-      --border: #22324d;
-      --text: #e6eefc;
-      --muted: #8fa3c4;
+      --bg: #070c14;
+      --panel: #0e1624;
+      --panel-2: #131f33;
+      --border: #21324d;
+      --text: #e8f0fe;
+      --muted: #8ca1c2;
       --accent: #38bdf8;
       --green: #10b981;
       --amber: #f59e0b;
@@ -26,7 +26,7 @@
     body {
       margin: 0;
       font-family: "Tajawal", sans-serif;
-      background: radial-gradient(circle at top right, #12213a 0%, var(--bg) 55%);
+      background: radial-gradient(circle at top right, #11223d 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
     }
@@ -34,9 +34,9 @@
     .mono { font-family: "IBM Plex Mono", monospace; }
 
     .container {
-      max-width: 1440px;
+      max-width: 1480px;
       margin: 0 auto;
-      padding: 18px;
+      padding: 16px;
     }
 
     .topbar {
@@ -49,7 +49,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .brand h1 {
@@ -96,7 +96,7 @@
       gap: 10px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .btn-group {
@@ -123,14 +123,28 @@
       font-weight: 700;
     }
 
+    .tv-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 9px;
+    }
+
     .main-grid {
       display: grid;
-      grid-template-columns: 1.55fr 1fr;
+      grid-template-columns: 1.48fr 1.05fr;
       gap: 16px;
       align-items: start;
     }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1140px) {
       .main-grid { grid-template-columns: 1fr; }
     }
 
@@ -138,7 +152,7 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px;
     }
 
     .card-header {
@@ -147,6 +161,7 @@
       justify-content: space-between;
       margin-bottom: 12px;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .card-title {
@@ -157,7 +172,7 @@
 
     .table-wrap {
       overflow-x: auto;
-      max-height: 640px;
+      max-height: 760px;
       overflow-y: auto;
     }
 
@@ -169,7 +184,7 @@
 
     th, td {
       padding: 10px 8px;
-      border-bottom: 1px solid rgba(34, 50, 77, 0.65);
+      border-bottom: 1px solid rgba(33, 50, 77, 0.65);
       text-align: right;
       white-space: nowrap;
     }
@@ -227,7 +242,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .chart-overlay-tags {
@@ -252,16 +267,16 @@
 
     canvas {
       width: 100%;
-      height: 210px;
       display: block;
-      background: #09101d;
+      background: #080f1b;
       border-radius: 10px;
-      border: 1px solid rgba(34, 50, 77, 0.8);
+      border: 1px solid rgba(33, 50, 77, 0.85);
     }
 
-    .dpo-bar-wrap {
-      margin-top: 10px;
-    }
+    #priceCanvas { height: 210px; margin-bottom: 8px; }
+    #dpoCanvas { height: 92px; }
+
+    .dpo-bar-wrap { margin-top: 10px; }
 
     .dpo-bar-labels {
       display: flex;
@@ -273,8 +288,8 @@
 
     .dpo-track {
       position: relative;
-      height: 10px;
-      background: #09101d;
+      height: 9px;
+      background: #080f1b;
       border-radius: 999px;
       border: 1px solid var(--border);
       overflow: hidden;
@@ -285,18 +300,31 @@
       background: linear-gradient(90deg, #f59e0b 0%, #38bdf8 55%, #10b981 100%);
     }
 
-    .metrics-grid {
+    .section-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-box h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: #ffffff;
+    }
+
+    .rs-bars {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 14px;
     }
 
     .metric-box {
-      background: var(--panel-2);
-      border: 1px solid rgba(34, 50, 77, 0.8);
-      border-radius: 10px;
-      padding: 9px 11px;
+      background: rgba(8, 15, 27, 0.72);
+      border: 1px solid rgba(33, 50, 77, 0.8);
+      border-radius: 9px;
+      padding: 8px 10px;
     }
 
     .metric-box span {
@@ -306,23 +334,37 @@
     }
 
     .metric-box strong {
-      font-size: 14px;
+      font-size: 13px;
       margin-top: 3px;
       display: block;
     }
 
-    .calc-box {
-      background: var(--panel-2);
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .hist-pill {
+      font-size: 11px;
+      background: rgba(8, 15, 27, 0.85);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 8px;
+      padding: 5px 8px;
     }
 
     .calc-inputs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin: 10px 0;
+      margin: 8px 0;
     }
 
     .calc-inputs label {
@@ -410,12 +452,16 @@
       <aside class="card" id="detailPanel">
         <div class="card-header">
           <h2 class="card-title" id="detailTitle">اختر سهماً لعرض التحليل البصري</h2>
-          <span class="grade-badge grade-a" id="detailGrade">—</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <a id="tvExternalLink" class="tv-link-btn" href="#" target="_blank" rel="noopener">فتح في TradingView</a>
+            <span class="grade-badge grade-a" id="detailGrade">—</span>
+          </div>
         </div>
 
         <div class="visual-chart-box">
           <div class="chart-overlay-tags" id="chartOverlayTags"></div>
-          <canvas id="priceCanvas" width="520" height="210"></canvas>
+          <canvas id="priceCanvas" width="540" height="210"></canvas>
+          <canvas id="dpoCanvas" width="540" height="92"></canvas>
 
           <div class="dpo-bar-wrap">
             <div class="dpo-bar-labels">
@@ -429,10 +475,20 @@
           </div>
         </div>
 
+        <div class="section-box">
+          <h3>مقارنة القوة النسبية (ROCTotal مقابل تاسي وخط MOVS)</h3>
+          <div class="rs-bars" id="rsComparisonGrid"></div>
+        </div>
+
         <div class="metrics-grid" id="metricsGrid"></div>
 
-        <div class="calc-box">
-          <strong>حاسبة المخاطرة وحجم الصفقة (ATR)</strong>
+        <div class="section-box">
+          <h3>سجل الاختراقات والانفجارات الحجمية السابقة (عائد 3 أيام)</h3>
+          <div class="history-list" id="historyList"></div>
+        </div>
+
+        <div class="section-box" style="margin-bottom:0;">
+          <h3>حاسبة المخاطرة وحجم الصفقة (ATR)</h3>
           <div class="calc-inputs">
             <label>
               رأس المال
@@ -613,7 +669,7 @@
       });
     }
 
-    function drawPriceChart(stock) {
+    function drawPriceAndVolumeChart(stock) {
       const canvas = document.getElementById("priceCanvas");
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
@@ -621,31 +677,58 @@
       ctx.clearRect(0, 0, w, h);
 
       const candles = Array.isArray(stock.candles) && stock.candles.length > 1 ? stock.candles : [stock.price || 100];
+      const vols = Array.isArray(stock.volumes24) && stock.volumes24.length === candles.length ? stock.volumes24 : null;
+
       const minV = Math.min(...candles);
       const maxV = Math.max(...candles);
       const padX = 16;
-      const padY = 20;
+      const padTop = 24;
+      const padBottom = 38;
       const spanV = Math.max(0.01, maxV - minV);
 
-      // شبكة أفقية خفيفة
+      // شبكة خلفية
       ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
       ctx.lineWidth = 1;
-      for (let i = 0; i <= 4; i++) {
-        const gy = padY + ((h - padY * 2) * i) / 4;
+      for (let i = 0; i <= 3; i++) {
+        const gy = padTop + ((h - padTop - padBottom) * i) / 3;
         ctx.beginPath();
         ctx.moveTo(padX, gy);
         ctx.lineTo(w - padX, gy);
         ctx.stroke();
       }
 
-      // خط السعر
+      // أعمدة الحجم السفلية
+      if (vols && vols.length > 1) {
+        const maxVol = Math.max(...vols, 0.01);
+        const barW = Math.max(4, ((w - padX * 2) / vols.length) * 0.58);
+        vols.forEach((v, idx) => {
+          const x = padX + (idx / Math.max(1, vols.length - 1)) * (w - padX * 2) - barW / 2;
+          const bh = (v / maxVol) * 28;
+          ctx.fillStyle = idx === vols.length - 1 ? "rgba(56, 189, 248, 0.55)" : "rgba(148, 163, 184, 0.22)";
+          ctx.fillRect(x, h - 6 - bh, barW, bh);
+        });
+      }
+
+      // خط SMA50 مرجعي إن كان ضمن النطاق
+      if (stock.sma50 && stock.sma50 >= minV && stock.sma50 <= maxV) {
+        const smaY = h - padBottom - ((stock.sma50 - minV) / spanV) * (h - padTop - padBottom);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padX, smaY);
+        ctx.lineTo(w - padX, smaY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // منحنى السعر
       const isUp = candles[candles.length - 1] >= candles[0];
       ctx.strokeStyle = isUp ? "#10b981" : "#38bdf8";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       candles.forEach((val, idx) => {
         const x = padX + (idx / Math.max(1, candles.length - 1)) * (w - padX * 2);
-        const y = h - padY - ((val - minV) / spanV) * (h - padY * 2);
+        const y = h - padBottom - ((val - minV) / spanV) * (h - padTop - padBottom);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
@@ -653,16 +736,56 @@
 
       // نقطة الإغلاق الأخيرة
       const lastX = w - padX;
-      const lastY = h - padY - ((candles[candles.length - 1] - minV) / spanV) * (h - padY * 2);
+      const lastY = h - padBottom - ((candles[candles.length - 1] - minV) / spanV) * (h - padTop - padBottom);
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
       ctx.fill();
 
-      // تسمية زاوية الصعود والوسم داخل الشارت
-      ctx.fillStyle = "#e6eefc";
+      ctx.fillStyle = "#e8f0fe";
       ctx.font = "700 12px Tajawal, sans-serif";
-      ctx.fillText(`زاوية الصعود: ${fmtNum(stock.ascentAngleDeg, 1)}° | ${stock.scannerTag || ""}`, padX + 4, 14);
+      ctx.fillText(`زاوية الصعود: ${fmtNum(stock.ascentAngleDeg, 1)}° | ${stock.scannerTag || ""}`, padX + 2, 15);
+    }
+
+    function drawDpoSubChart(stock) {
+      const canvas = document.getElementById("dpoCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const series = Array.isArray(stock.dpoSeries) && stock.dpoSeries.length > 1 ? stock.dpoSeries : [stock.dpoSum || 0];
+      const minV = Math.min(...series, 0);
+      const maxV = Math.max(...series, 0);
+      const spanV = Math.max(0.5, maxV - minV);
+      const padX = 16;
+      const padY = 14;
+
+      // خط الصفر
+      const zeroY = h - padY - ((0 - minV) / spanV) * (h - padY * 2);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(padX, zeroY);
+      ctx.lineTo(w - padX, zeroY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // خط DPO Summation2
+      ctx.strokeStyle = (stock.dpoSum || 0) >= 0 ? "#10b981" : "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      series.forEach((val, idx) => {
+        const x = padX + (idx / Math.max(1, series.length - 1)) * (w - padX * 2);
+        const y = h - padY - ((val - minV) / spanV) * (h - padY * 2);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = "#8ca1c2";
+      ctx.font = "700 11px Tajawal, sans-serif";
+      ctx.fillText(`مؤشر DPO Summation2: ${fmtNum(stock.dpoSum, 2)}`, padX + 2, 12);
     }
 
     function renderDetail() {
@@ -674,29 +797,64 @@
       gBadge.textContent = `${stock.turkiGrade || "C"} · ${stock.scannerScore || 0}/100`;
       gBadge.className = `grade-badge ${gradeClass(stock.turkiGrade)}`;
 
+      const tvSym = stock.tvSymbol || stock.symbol;
+      document.getElementById("tvExternalLink").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}`;
+
       const tagsEl = document.getElementById("chartOverlayTags");
       const angle = Number(stock.ascentAngleDeg || 0);
       const vb = fmtVolBehavior(stock.volumeBehavior);
       tagsEl.innerHTML = `
         <span class="vtag ok">${stock.turkiStrategyType || "متابعة"}</span>
-        <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}° ${angle >= 60 ? "(صعود قوي ≥60°)" : ""}</span>
+        <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}° ${angle >= 60 ? "(≥60°)" : ""}</span>
         <span class="vtag ${vb.cls}">الحجم: ${vb.text}</span>
         <span class="vtag ${stock.initialMomentumOk ? "ok" : "mid"}">زخم أولي: ${stock.initialMomentumOk ? "نعم" : "لا"}</span>
         <span class="vtag ${stock.noSupplyTestOk || stock.singlePullbackOk ? "ok" : "mid"}">اختبار/تراجع: ${stock.noSupplyTestOk ? "No Supply" : stock.singlePullbackOk ? "تراجع فردي" : "—"}</span>
       `;
 
-      drawPriceChart(stock);
+      drawPriceAndVolumeChart(stock);
+      drawDpoSubChart(stock);
 
       const dpoPos = Math.max(0, Math.min(100, Number(stock.dpoRangePosPct ?? 50)));
       document.getElementById("dpoRangeBar").style.width = `${dpoPos}%`;
       document.getElementById("dpoPosLabel").textContent = `موقع DPO: ${fmtNum(dpoPos, 1)}% (Sum: ${fmtNum(stock.dpoSum, 2)})`;
 
+      const wRoc = stock.weightedRoc;
+      const tRoc = stock.tasiWeightedRoc;
+      const movs = stock.movsBenchmark;
+      document.getElementById("rsComparisonGrid").innerHTML = `
+        <div class="metric-box">
+          <span>ROCTotal السهم</span>
+          <strong class="mono ${(wRoc || 0) >= 0 ? "pos" : "neg"}">${wRoc !== null && wRoc !== undefined ? fmtNum(wRoc, 2) + "%" : "—"}</strong>
+        </div>
+        <div class="metric-box">
+          <span>ROCTotal تاسي / MOVS</span>
+          <strong class="mono">${tRoc !== null && tRoc !== undefined ? fmtNum(tRoc, 2) + "%" : "—"} / ${movs !== null && movs !== undefined ? fmtNum(movs, 2) + "%" : "—"}</strong>
+        </div>
+        <div class="metric-box">
+          <span>صافي التفوق على تاسي</span>
+          <strong class="mono ${(stock.spreadVsTasi || 0) >= 0 ? "pos" : "neg"}">${stock.spreadVsTasi !== null && stock.spreadVsTasi !== undefined ? (stock.spreadVsTasi >= 0 ? "+" : "") + fmtNum(stock.spreadVsTasi, 2) + "%" : "—"}</strong>
+        </div>
+      `;
+
       document.getElementById("metricsGrid").innerHTML = `
-        <div class="metric-box"><span>السعر الحالي</span><strong class="mono">${fmtNum(stock.price, 2)}</strong></div>
+        <div class="metric-box"><span>السعر / SMA50</span><strong class="mono">${fmtNum(stock.price, 2)} / ${fmtNum(stock.sma50, 2)}</strong></div>
         <div class="metric-box"><span>متوسط المدى (ADR / ATR)</span><strong class="mono">${fmtNum(stock.adrPct, 2)}% / ${fmtNum(stock.atr, 2)}</strong></div>
         <div class="metric-box"><span>RVOL / تفوق على MA50</span><strong class="mono">${fmtNum(stock.rvol, 2)}x / ${fmtNum(stock.volVsMa50Pct, 1)}%</strong></div>
         <div class="metric-box"><span>RSI (14) / اتساع القطاع</span><strong class="mono">${fmtNum(stock.rsi14, 1)} / ${stock.sectorBreadthPct !== null && stock.sectorBreadthPct !== undefined ? fmtNum(stock.sectorBreadthPct, 1) + "%" : "—"}</strong></div>
       `;
+
+      const hist = Array.isArray(stock.history) ? stock.history : [];
+      document.getElementById("historyList").innerHTML = hist.length
+        ? hist
+            .map(
+              (h) => `
+              <div class="hist-pill mono">
+                ${h.date} · ${h.type}: <strong class="${(h.ret || 0) >= 0 ? "pos" : "neg"}">${(h.ret || 0) >= 0 ? "+" : ""}${fmtNum(h.ret, 1)}%</strong>
+              </div>
+            `
+            )
+            .join("")
+        : `<span style="font-size:12px;color:var(--muted);">لا يوجد سجل انفجارات قريب</span>`;
 
       updateRiskCalc(stock);
     }
