@@ -3,49 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>رادار TURKI — السوق السعودي والأمريكي</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <title>TURKI — رادار الزخم والماسح اللحظي (US & SA)</title>
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/snapdom@1.9.6/dist/snapdom.min.js"></script>
   <style>
     :root {
-      --bg: #070c14;
-      --panel: #0e1624;
-      --panel-2: #131f33;
-      --border: #21324d;
-      --text: #e8f0fe;
-      --muted: #8ca1c2;
+      --bg-main: #090d16;
+      --bg-card: #111827;
+      --bg-card-2: #172033;
+      --bg-hover: #1e293b;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --accent: #38bdf8;
-      --green: #10b981;
-      --amber: #f59e0b;
+      --green: #22c55e;
       --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --font-scale: 1;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
-      margin: 0;
-      font-family: "Tajawal", sans-serif;
-      background: radial-gradient(circle at top right, #11223d 0%, var(--bg) 55%);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg-main);
       color: var(--text);
-      min-height: 100vh;
+      font-size: calc(14px * var(--font-scale));
+      line-height: 1.5;
+      padding: 16px;
     }
 
-    .mono { font-family: "IBM Plex Mono", monospace; }
-
     .container {
-      max-width: 1500px;
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 16px;
     }
 
     .topbar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 12px;
-      background: var(--panel);
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 18px;
@@ -53,1038 +57,826 @@
     }
 
     .brand h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 800;
-      color: #ffffff;
+      font-size: calc(1.35rem * var(--font-scale));
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .brand p {
-      margin: 4px 0 0;
-      font-size: 13px;
       color: var(--muted);
+      font-size: calc(0.85rem * var(--font-scale));
     }
-
-    .pulse-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .pulse-pill {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 12px;
-    }
-
-    .pulse-pill strong {
-      display: block;
-      font-size: 13px;
-      margin-top: 2px;
-    }
-
-    .pos { color: var(--green); }
-    .neg { color: var(--red); }
-    .warn { color: var(--amber); }
 
     .controls-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .btn-group {
-      display: flex;
-      flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
     }
 
-    button, select, input {
-      font-family: "Tajawal", sans-serif;
-      background: var(--panel);
+    button, select, input[type="text"] {
+      background: var(--bg-card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 13px;
-      font-size: 13px;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: calc(0.88rem * var(--font-scale));
       cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
     }
 
     button.active {
-      background: rgba(56, 189, 248, 0.16);
+      background: var(--accent);
+      color: #06101d;
       border-color: var(--accent);
-      color: #ffffff;
       font-weight: 700;
     }
 
-    .tv-link-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      text-decoration: none;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid var(--accent);
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 12px;
-      padding: 6px 11px;
-      border-radius: 9px;
+    input[type="text"] {
+      cursor: text;
+      min-width: 170px;
     }
 
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 1.18fr;
-      gap: 16px;
-      align-items: start;
-    }
-
-    @media (max-width: 1140px) {
-      .main-grid { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
-    }
-
-    .card-header {
+    .market-tabs {
       display: flex;
+      gap: 8px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: calc(0.82rem * var(--font-scale));
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: calc(1.25rem * var(--font-scale));
+      font-weight: 700;
+    }
+
+    .stat-sub {
+      font-size: calc(0.8rem * var(--font-scale));
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .filters-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
-      gap: 8px;
-      flex-wrap: wrap;
     }
 
-    .card-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
+    .cond-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: calc(0.8rem * var(--font-scale));
+    }
+
+    .chip-btn.on {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--green);
+      color: #86efac;
+      font-weight: 600;
     }
 
     .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
       overflow-x: auto;
-      max-height: 780px;
-      overflow-y: auto;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      min-width: 1080px;
     }
 
     th, td {
-      padding: 10px 8px;
-      border-bottom: 1px solid rgba(33, 50, 77, 0.65);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
       text-align: right;
       white-space: nowrap;
     }
 
     th {
+      background: var(--bg-card-2);
+      color: var(--muted);
+      font-size: calc(0.82rem * var(--font-scale));
+      font-weight: 700;
       position: sticky;
       top: 0;
-      background: var(--panel-2);
-      color: var(--muted);
+    }
+
+    tr:hover td {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .sym-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
       font-weight: 700;
-      z-index: 2;
+      font-size: calc(0.95rem * var(--font-scale));
+      padding: 2px 4px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
 
-    tr.stock-row {
-      cursor: pointer;
-      transition: background 0.15s ease;
+    .sym-btn:hover {
+      color: #7dd3fc;
+      background: none;
     }
 
-    tr.stock-row:hover {
-      background: rgba(56, 189, 248, 0.08);
+    .price-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text);
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
     }
 
-    tr.stock-row.selected {
-      background: rgba(56, 189, 248, 0.16);
+    .price-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
     }
 
-    .grade-badge {
+    .pos { color: var(--green); font-weight: 700; }
+    .neg { color: var(--red); font-weight: 700; }
+    .warn { color: var(--amber); font-weight: 700; }
+
+    .badge {
       display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 12px;
-    }
-
-    .grade-aplus, .grade-a {
-      background: rgba(16, 185, 129, 0.18);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-    }
-
-    .grade-b {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-    }
-
-    .grade-c {
-      background: rgba(148, 163, 184, 0.15);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-    }
-
-    .visual-chart-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-
-    .chart-overlay-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .ohlc-readout {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 11px;
-      color: var(--muted);
-      background: rgba(8, 15, 27, 0.85);
-      border: 1px solid rgba(33, 50, 77, 0.75);
-      border-radius: 8px;
-      padding: 6px 10px;
-      margin-bottom: 8px;
-    }
-
-    .vtag {
-      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: calc(0.75rem * var(--font-scale));
       font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border);
     }
 
-    .vtag.ok { border-color: rgba(16, 185, 129, 0.5); color: #34d399; }
-    .vtag.mid { border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }
-    .vtag.alert { border-color: rgba(239, 68, 68, 0.5); color: #f87171; }
-
-    #candleCanvas {
-      width: 100%;
-      height: 330px;
-      display: block;
-      background: #080f1b;
-      border-radius: 10px;
-      border: 1px solid rgba(33, 50, 77, 0.85);
-      cursor: crosshair;
+    .badge-match {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
     }
 
-    .chart-legend {
-      display: flex;
-      gap: 14px;
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 7px;
+    .badge-partial {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
-    .section-box {
-      background: var(--panel-2);
+    .cond-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #334155;
+    }
+
+    .dot.ok {
+      background: var(--green);
+    }
+
+    .notes-box {
+      margin-top: 14px;
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 12px;
-      margin-bottom: 12px;
+      padding: 12px 15px;
     }
 
-    .section-box h3 {
-      margin: 0 0 8px;
-      font-size: 13px;
-      color: #ffffff;
-    }
-
-    .rs-bars {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .metric-box {
-      background: rgba(8, 15, 27, 0.72);
-      border: 1px solid rgba(33, 50, 77, 0.8);
-      border-radius: 9px;
-      padding: 8px 10px;
-    }
-
-    .metric-box span {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .metric-box strong {
-      font-size: 13px;
-      margin-top: 3px;
-      display: block;
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .calc-inputs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin: 8px 0;
-    }
-
-    .calc-inputs label {
-      font-size: 11px;
-      color: var(--muted);
-      display: block;
-    }
-
-    .calc-inputs input {
+    .notes-box textarea {
       width: 100%;
-      margin-top: 4px;
-      padding: 6px 8px;
+      min-height: 70px;
+      margin-top: 8px;
+      background: var(--bg-card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: calc(0.9rem * var(--font-scale));
+      resize: vertical;
     }
 
-    .calc-results {
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .detail-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      font-size: 12px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .detail-item {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    #chartContainer {
+      width: 100%;
+      height: 400px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b1120;
+      border: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: 0.2s ease;
+      pointer-events: none;
+      z-index: 1200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="topbar">
+  <div class="container" id="captureTarget">
+    <div class="topbar">
       <div class="brand">
-        <h1>رادار TURKI — السوق السعودي والأمريكي</h1>
-        <p id="updatedAtText">جاري تحميل بيانات المسح...</p>
-      </div>
-      <div class="pulse-strip" id="pulseStrip"></div>
-    </header>
-
-    <div class="controls-bar">
-      <div class="btn-group" id="marketButtons">
-        <button class="active" data-market="ALL">الكل (KSA + US)</button>
-        <button data-market="KSA">السوق السعودي (KSA)</button>
-        <button data-market="US">السوق الأمريكي (US)</button>
+        <h1>رادار TURKI للزخم والسيولة</h1>
+        <p id="lastUpdatedText">جاري تحميل بيانات signals.json...</p>
       </div>
 
-      <div class="btn-group" id="timeframeModeButtons">
-        <button class="active" data-tfmode="DAILY">فريم يومي (1D)</button>
-        <button data-tfmode="SCALP">مضاربة فريمات صغيرة (15m)</button>
+      <div class="controls-bar">
+        <div class="market-tabs" role="tablist">
+          <button id="tabUS" class="active" onclick="setMarket('US')">السوق الأمريكي (US)</button>
+          <button id="tabSA" onclick="setMarket('SA')">السوق السعودي (SA)</button>
+        </div>
+
+        <button onclick="adjustFont(-0.08)" title="تصغير الخط">A-</button>
+        <button onclick="adjustFont(0.08)" title="تكبير الخط">A+</button>
+        <button onclick="resetFont()" title="الخط الافتراضي">100%</button>
+        <button onclick="takeSnapshot()" id="snapBtn">لقطة شاشة</button>
+        <button onclick="loadSignals(true)">تحديث</button>
+      </div>
+    </div>
+
+    <div class="summary-grid" id="summaryCards">
+      <div class="stat-card">
+        <div class="stat-label">المؤشر المرجعي للسوق</div>
+        <div class="stat-value" id="benchVal">—</div>
+        <div class="stat-sub" id="benchSub">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">الأسهم المفحوصة</div>
+        <div class="stat-value" id="scannedCount">0</div>
+        <div class="stat-sub" id="matchCountSub">تطابق كامل: 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">متوسط الزخم والسيولة (RVOL)</div>
+        <div class="stat-value" id="avgScoreVal">0.0</div>
+        <div class="stat-sub" id="avgRvolVal">متوسط RVOL: 0.00x</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">أعلى زخم توسّع / سكالبينج</div>
+        <div class="stat-value" id="topScalpVal">—</div>
+        <div class="stat-sub" id="topScalpSub">—</div>
+      </div>
+    </div>
+
+    <div class="filters-panel">
+      <div class="cond-toggles">
+        <button id="btnFullMatch" class="chip-btn" onclick="toggleFullMatch()">تطابق كامل فقط</button>
+        <button id="cond-ma50_breakout" class="chip-btn" onclick="toggleCond('ma50_breakout')">اختراق MA50</button>
+        <button id="cond-ma_cross" class="chip-btn" onclick="toggleCond('ma_cross')">MA50 &gt; MA200</button>
+        <button id="cond-rsi_gt50" class="chip-btn" onclick="toggleCond('rsi_gt50')">RSI &gt; 50</button>
+        <button id="cond-macd_bull" class="chip-btn" onclick="toggleCond('macd_bull')">MACD إيجابي</button>
+        <button id="cond-vol_surge" class="chip-btn" onclick="toggleCond('vol_surge')">اندفاع حجم (Volume)</button>
       </div>
 
-      <div class="btn-group" id="strategyFilterButtons">
-        <button class="active" data-filter="ALL">كل الفرص</button>
-        <button data-filter="LEADER">زخم قيادي / أولي</button>
-        <button data-filter="EARLY_EXP">بداية تمدد</button>
-        <button data-filter="BOUNCE">ارتداد / تراجع فردي</button>
-        <button data-filter="ANGLE60">زاوية صعود ≥ 60°</button>
-        <button data-filter="VOL_SPURT">اندفاع / تراكم حجم</button>
-        <button data-filter="OVER_EXP">ذروة تمدد</button>
-      </div>
-
-      <div class="btn-group">
-        <input type="search" id="searchInput" placeholder="بحث بالرمز أو الاسم..." />
-        <select id="sortSelect">
-          <option value="score">الترتيب: الأعلى جاهزية (Score)</option>
-          <option value="exp">الترتيب: مضاعف التمدد (ATR)</option>
-          <option value="angle">الترتيب: زاوية الصعود</option>
-          <option value="rvol">الترتيب: الحجم النسبي (RVOL)</option>
-          <option value="spread">الترتيب: التفوق على المؤشر</option>
+      <div class="controls-bar">
+        <input type="text" id="searchInput" placeholder="بحث بالرمز..." oninput="renderAll()" />
+        <select id="sortSelect" onchange="changeSort(this.value)">
+          <option value="momentum_score">ترتيب: نقاط الزخم</option>
+          <option value="expansion_score">ترتيب: زخم التوسع / سكالب</option>
+          <option value="rel_strength">ترتيب: القوة النسبية (RS)</option>
+          <option value="rvol">ترتيب: حجم التداول (RVOL)</option>
+          <option value="weighted_roc">ترتيب: ROC الموزون</option>
+          <option value="change_pct">ترتيب: التغير اليومي %</option>
         </select>
       </div>
     </div>
 
-    <div class="main-grid">
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">نتائج المسح (<span id="visibleCount">0</span>)</h2>
-          <span id="activeTfBadge" class="vtag ok">الوضع الحالي: 1D (يومي)</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>السهم</th>
-                <th>السعر</th>
-                <th>التغير</th>
-                <th>الدرجة</th>
-                <th>الزاوية</th>
-                <th>مرحلة التمدد</th>
-                <th>سلوك الحجم</th>
-                <th id="benchmarkColHeader">تفوق المؤشر</th>
-              </tr>
-            </thead>
-            <tbody id="stocksTableBody"></tbody>
-          </table>
-        </div>
-      </section>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الرمز</th>
+            <th>السعر</th>
+            <th>التغير %</th>
+            <th>نقاط الزخم</th>
+            <th>توسّع / سكالب</th>
+            <th>ROC موزون</th>
+            <th>DPO Sum %</th>
+            <th>RVOL</th>
+            <th>القوة النسبية</th>
+            <th>RSI</th>
+            <th>الشروط</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody id="signalsBody">
+          <tr><td colspan="12" style="text-align:center; padding:24px;">جاري تحميل البيانات...</td></tr>
+        </tbody>
+      </table>
+    </div>
 
-      <aside class="card" id="detailPanel">
-        <div class="card-header">
-          <h2 class="card-title" id="detailTitle">اختر سهماً لعرض الشارت</h2>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <a id="tvExternalLink" class="tv-link-btn" href="#" target="_blank" rel="noopener">فتح في TradingView</a>
-            <span class="grade-badge grade-a" id="detailGrade">—</span>
-          </div>
-        </div>
-
-        <div class="visual-chart-box">
-          <div class="chart-overlay-tags" id="chartOverlayTags"></div>
-          <div class="ohlc-readout mono" id="ohlcReadout">مرّر المؤشر فوق أي شمعة لقراءة O / H / L / C والحجم</div>
-          <canvas id="candleCanvas" width="660" height="330"></canvas>
-          <div class="chart-legend">
-            <span><strong style="color:#38bdf8;">━</strong> EMA 10</span>
-            <span><strong style="color:#f59e0b;">━</strong> SMA 50</span>
-            <span><strong style="color:#10b981;">▮</strong> شمعة صاعدة</span>
-            <span><strong style="color:#ef4444;">▮</strong> شمعة هابطة</span>
-          </div>
-        </div>
-
-        <div class="section-box">
-          <h3 id="rsSectionTitle">مقارنة القوة النسبية (ROCTotal مقابل المؤشر المرجعي)</h3>
-          <div class="rs-bars" id="rsComparisonGrid"></div>
-        </div>
-
-        <div class="metrics-grid" id="metricsGrid"></div>
-
-        <div class="section-box" style="margin-bottom:0;">
-          <h3>حاسبة المخاطرة وحجم الصفقة (ATR)</h3>
-          <div class="calc-inputs">
-            <label>
-              رأس المال
-              <input type="number" id="capitalInput" value="100000" step="1000" />
-            </label>
-            <label>
-              مخاطرة %
-              <input type="number" id="riskPctInput" value="1.5" step="0.25" />
-            </label>
-            <label>
-              مضاعف الوقف (ATR)
-              <input type="number" id="stopMultInput" value="1.5" step="0.25" />
-            </label>
-          </div>
-          <div class="calc-results" id="calcResults"></div>
-        </div>
-      </aside>
+    <div class="notes-box">
+      <strong>ملاحظات الجلسة والصفقات (محفوظة تلقائياً):</strong>
+      <textarea id="sessionNotes" placeholder="اكتب ملاحظاتك أو خطط المضاربة هنا..."></textarea>
     </div>
   </div>
 
+  <!-- Info Modal -->
+  <div class="modal-backdrop" id="infoModal" onclick="closeBackdrop(event, 'infoModal')">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="infoTitle">تفاصيل السهم</h2>
+        <button onclick="closeModal('infoModal')">إغلاق</button>
+      </div>
+      <div class="detail-grid" id="infoGrid"></div>
+      <div id="infoExtra" style="color: var(--muted); font-size: 0.9rem;"></div>
+    </div>
+  </div>
+
+  <!-- Chart Modal -->
+  <div class="modal-backdrop" id="chartModal" onclick="closeBackdrop(event, 'chartModal')">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="chartTitle">شارت الشموع</h2>
+        <button onclick="closeModal('chartModal')">إغلاق</button>
+      </div>
+      <div id="chartContainer"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
   <script>
-    let allStocks = [];
-    let marketPulse = null;
-    let activeMarket = "ALL";
-    let tfMode = "DAILY";
-    let activeFilter = "ALL";
-    let searchQuery = "";
-    let sortBy = "score";
-    let selectedStockId = null;
-    let currentOhlcBars = [];
-    let hoverCandleIndex = -1;
+    const STORAGE_KEY = "TURKI_RADAR_STATE_V1";
+    let payloadData = null;
+    let chartInstance = null;
+    let candleSeries = null;
 
-    function fmtNum(v, dec = 2) {
-      if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
-      return Number(v).toFixed(dec);
-    }
-
-    function getBenchmarkLabel(market) {
-      return market === "US" ? "SPY" : "تاسي";
-    }
-
-    function getBenchmarkRoc(stock) {
-      if (stock.benchmarkRoc !== undefined && stock.benchmarkRoc !== null) {
-        return Number(stock.benchmarkRoc);
+    const defaultState = {
+      market: "US",
+      fontScale: 1,
+      fullMatchOnly: false,
+      sortBy: "momentum_score",
+      search: "",
+      notes: "",
+      conditions: {
+        ma50_breakout: false,
+        ma_cross: false,
+        rsi_gt50: false,
+        macd_bull: false,
+        vol_surge: false
       }
-      if (stock.market === "US") {
-        return Number(marketPulse?.US?.spyWeightedRoc ?? 4.85);
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          conditions: {
+            ...defaultState.conditions,
+            ...(parsed.conditions || {})
+          }
+        };
+      } catch {
+        return structuredClone(defaultState);
       }
-      return Number(marketPulse?.KSA?.tasiWeightedRoc ?? stock.tasiWeightedRoc ?? 2.15);
     }
 
-    function getSpreadVsBenchmark(stock) {
-      if (stock.spreadVsBenchmark !== undefined && stock.spreadVsBenchmark !== null) {
-        return Number(stock.spreadVsBenchmark);
-      }
-      return Number(stock.weightedRoc || 0) - getBenchmarkRoc(stock);
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
     }
 
-    function fmtVolBehavior(b) {
-      if (b === "VOLUME_SPURT") return { text: "SPURT اندفاع", cls: "ok" };
-      if (b === "VOLUME_BUILDUP") return { text: "BUILDUP تراكم", cls: "ok" };
-      if (b === "VOLUME_DRIES_UP") return { text: "DRIES UP جفاف", cls: "alert" };
-      return { text: "عادي", cls: "mid" };
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    function getEffectiveExpansion(s) {
-      const expMult = Number(s.expAtrMult || 0);
-      const isScalp = tfMode === "SCALP";
-      const topThreshold = isScalp ? 2.5 : 2.8;
-      const isTop = expMult >= topThreshold || Boolean(s.overExpansion);
-      const isEarly = !isTop && (Boolean(s.earlyExpansion) || (expMult > 0.25 && Number(s.rvol || 0) >= 1.1 && Number(s.changePct || 0) > 0));
-      const isActive = !isTop && !isEarly && (Boolean(s.activeExpansion) || (expMult > 1.0 && Number(s.changePct || 0) > 0));
-
-      if (isTop) return { stage: "OVER_EXPANSION", text: "ذروة تمدد", cls: "alert", isTop: true, isEarly: false };
-      if (isEarly) return { stage: "EARLY_EXPANSION", text: isScalp ? "بداية تمدد لحظي" : "بداية تمدد", cls: "ok", isTop: false, isEarly: true };
-      if (isActive) return { stage: "ACTIVE_EXPANSION", text: "تمدد نشط", cls: "ok", isTop: false, isEarly: false };
-      return { stage: s.expansionStage || "NORMAL_FLOW", text: "عادي", cls: "mid", isTop: false, isEarly: false };
+    function applyFont() {
+      document.documentElement.style.setProperty("--font-scale", state.fontScale);
+      saveState();
     }
 
-    function gradeClass(g) {
-      if (g === "A+") return "grade-aplus";
-      if (g === "A") return "grade-a";
-      if (g === "B") return "grade-b";
-      return "grade-c";
+    function adjustFont(delta) {
+      state.fontScale = Math.min(1.4, Math.max(0.8, Number((state.fontScale + delta).toFixed(2))));
+      applyFont();
+      showToast(`حجم الخط: ${Math.round(state.fontScale * 100)}%`);
     }
 
-    function seededRandom(seedStr) {
-      let h = 2166136261;
-      for (let i = 0; i < seedStr.length; i++) {
-        h ^= seedStr.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return function () {
-        h += 0x6d2b79f5;
-        let t = Math.imul(h ^ (h >>> 15), 1 | h);
-        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
+    function resetFont() {
+      state.fontScale = 1;
+      applyFont();
+      showToast("تمت إعادة حجم الخط إلى 100%");
     }
 
-    function getOhlcBarsForMode(stock) {
-      const realList = tfMode === "SCALP" ? stock.ohlc15m : stock.ohlcDaily;
-      if (Array.isArray(realList) && realList.length >= 10) {
-        return realList.map((b) => ({
-          t: b.t || "",
-          open: Number(b.open),
-          high: Number(b.high),
-          low: Number(b.low),
-          close: Number(b.close),
-          volume: Number(b.volume || 0),
-        }));
-      }
-
-      const count = 65;
-      const lastClose = Number(stock.price || 100);
-      const atr = Math.max(0.05, Number(stock.atr || lastClose * 0.018));
-      const tfFactor = tfMode === "SCALP" ? 0.52 : 1.0;
-      const rng = seededRandom(`${stock.id || stock.symbol}_${tfMode}_${stock.weightedRoc || 0}`);
-
-      const totalTrendReturn = tfMode === "SCALP"
-        ? (Number(stock.changePct || 1.2) / 100) * 1.5
-        : Math.max(-0.22, Math.min(0.32, Number(stock.weightedRoc || 5) / 100));
-
-      const startPrice = Math.max(0.1, lastClose / (1 + totalTrendReturn));
-      const closes = [];
-      let cur = startPrice;
-
-      for (let i = 0; i < count; i++) {
-        const progress = (i + 1) / count;
-        const targetCurve = startPrice * (1 + totalTrendReturn * Math.pow(progress, 0.92));
-        const swing = Math.sin(i * 0.38 + (rng() - 0.5)) * atr * 0.8 * tfFactor;
-        const shock = (rng() - 0.49) * atr * 1.2 * tfFactor;
-        cur = Math.max(0.05, targetCurve * 0.34 + cur * 0.66 + swing * 0.45 + shock);
-        closes.push(cur);
-      }
-      closes[closes.length - 1] = lastClose;
-
-      const bars = [];
-      for (let i = 0; i < count; i++) {
-        const c = closes[i];
-        const prevC = i === 0 ? startPrice : closes[i - 1];
-        const gap = (rng() - 0.5) * atr * 0.22 * tfFactor;
-        const o = Math.max(0.05, prevC + gap);
-        const bodyTop = Math.max(o, c);
-        const bodyBot = Math.min(o, c);
-        const upperWick = (0.15 + rng() * 0.9) * atr * 0.65 * tfFactor;
-        const lowerWick = (0.15 + rng() * 0.9) * atr * 0.65 * tfFactor;
-        const h = bodyTop + upperWick;
-        const l = Math.max(0.02, bodyBot - lowerWick);
-        const baseVol = Math.max(100, Number(stock.rvol || 1.2) * 1000);
-        const isBigMove = Math.abs(c - o) > atr * 0.55;
-        const vol = baseVol * (isBigMove ? 1.5 + rng() * 0.9 : 0.55 + rng() * 0.85);
-        bars.push({ t: `#${i + 1}`, open: o, high: h, low: l, close: c, volume: vol });
-      }
-      return bars;
+    function setMarket(m) {
+      state.market = m;
+      saveState();
+      syncControlsUI();
+      renderAll();
     }
 
-    function computeEmaArray(values, period) {
-      const k = 2 / (period + 1);
-      const res = [];
-      let prev = values[0];
-      for (let i = 0; i < values.length; i++) {
-        prev = i === 0 ? values[0] : values[i] * k + prev * (1 - k);
-        res.push(prev);
-      }
-      return res;
+    function toggleFullMatch() {
+      state.fullMatchOnly = !state.fullMatchOnly;
+      saveState();
+      syncControlsUI();
+      renderAll();
     }
 
-    function computeSmaArray(values, period) {
-      return values.map((_, idx) => {
-        const start = Math.max(0, idx - period + 1);
-        const slice = values.slice(start, idx + 1);
-        return slice.reduce((a, b) => a + b, 0) / slice.length;
+    function toggleCond(key) {
+      state.conditions[key] = !state.conditions[key];
+      saveState();
+      syncControlsUI();
+      renderAll();
+    }
+
+    function changeSort(val) {
+      state.sortBy = val;
+      saveState();
+      renderAll();
+    }
+
+    function syncControlsUI() {
+      document.getElementById("tabUS").classList.toggle("active", state.market === "US");
+      document.getElementById("tabSA").classList.toggle("active", state.market === "SA");
+      document.getElementById("btnFullMatch").classList.toggle("on", state.fullMatchOnly);
+      document.getElementById("sortSelect").value = state.sortBy;
+      document.getElementById("searchInput").value = state.search || "";
+      document.getElementById("sessionNotes").value = state.notes || "";
+
+      Object.keys(state.conditions).forEach((k) => {
+        const btn = document.getElementById(`cond-${k}`);
+        if (btn) btn.classList.toggle("on", Boolean(state.conditions[k]));
       });
+      applyFont();
     }
 
-    function drawRealCandlestickChart(stock) {
-      const canvas = document.getElementById("candleCanvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      currentOhlcBars = getOhlcBarsForMode(stock);
-      const bars = currentOhlcBars;
-      const closes = bars.map((b) => b.close);
-      const ema10Arr = computeEmaArray(closes, 10);
-      const sma50Arr = computeSmaArray(closes, Math.min(30, bars.length));
-
-      const minPrice = Math.min(...bars.map((b) => b.low), ...ema10Arr, ...sma50Arr);
-      const maxPrice = Math.max(...bars.map((b) => b.high), ...ema10Arr, ...sma50Arr);
-      const priceSpan = Math.max(0.01, maxPrice - minPrice);
-      const maxVol = Math.max(...bars.map((b) => b.volume), 1);
-
-      const padLeft = 14;
-      const padRight = 64;
-      const padTop = 26;
-      const volHeight = 56;
-      const padBottom = volHeight + 14;
-      const chartH = h - padTop - padBottom;
-      const chartW = w - padLeft - padRight;
-
-      ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
-      ctx.lineWidth = 1;
-      ctx.fillStyle = "#8ca1c2";
-      ctx.font = "500 10px 'IBM Plex Mono', monospace";
-      ctx.textAlign = "left";
-
-      for (let i = 0; i <= 5; i++) {
-        const ratio = i / 5;
-        const y = padTop + chartH * ratio;
-        const pVal = maxPrice - priceSpan * ratio;
-        ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(w - padRight, y);
-        ctx.stroke();
-        ctx.fillText(fmtNum(pVal, 2), w - padRight + 6, y + 3);
+    async function loadSignals(showFeedback = false) {
+      try {
+        const res = await fetch(`./signals.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        payloadData = await res.json();
+        const upd = payloadData.updated_at ? new Date(payloadData.updated_at).toLocaleString("ar-SA") : "غير محدد";
+        document.getElementById("lastUpdatedText").textContent = `آخر تحديث للبيانات: ${upd}`;
+        renderAll();
+        if (showFeedback) showToast("تم تحديث البيانات بنجاح");
+      } catch (err) {
+        document.getElementById("lastUpdatedText").textContent = "تعذر قراءة signals.json — تأكد من تشغيل scanner.py أو workflow";
+        document.getElementById("signalsBody").innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color:#f87171;">لا توجد بيانات متاحة حالياً (${err.message})</td></tr>`;
       }
+    }
 
-      const slotW = chartW / bars.length;
-      const candleW = Math.max(3, Math.min(11, slotW * 0.65));
-      const toY = (val) => padTop + ((maxPrice - val) / priceSpan) * chartH;
+    function getFilteredItems() {
+      if (!payloadData || !payloadData.markets || !payloadData.markets[state.market]) {
+        return [];
+      }
+      const rawItems = payloadData.markets[state.market].items || [];
+      const q = (document.getElementById("searchInput").value || "").trim().toUpperCase();
+      state.search = q;
+      saveState();
 
-      bars.forEach((b, i) => {
-        const centerX = padLeft + i * slotW + slotW / 2;
-        const isBull = b.close >= b.open;
-        const color = isBull ? "#10b981" : "#ef4444";
+      const filtered = rawItems.filter((item) => {
+        if (q && !item.symbol.toUpperCase().includes(q)) return false;
+        if (state.fullMatchOnly && !item.full_match) return false;
 
-        const vh = Math.max(2, (b.volume / maxVol) * (volHeight - 8));
-        ctx.fillStyle = isBull ? "rgba(16, 185, 129, 0.34)" : "rgba(239, 68, 68, 0.34)";
-        ctx.fillRect(centerX - candleW / 2, h - 6 - vh, candleW, vh);
-
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(centerX, toY(b.high));
-        ctx.lineTo(centerX, toY(b.low));
-        ctx.stroke();
-
-        const yOpen = toY(b.open);
-        const yClose = toY(b.close);
-        const bodyTop = Math.min(yOpen, yClose);
-        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
-
-        ctx.fillStyle = color;
-        ctx.fillRect(centerX - candleW / 2, bodyTop, candleW, bodyH);
-
-        if (i === hoverCandleIndex) {
-          ctx.strokeStyle = "rgba(56, 189, 248, 0.78)";
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath();
-          ctx.moveTo(centerX, padTop);
-          ctx.lineTo(centerX, h - 6);
-          ctx.stroke();
-          ctx.setLineDash([]);
+        for (const [condKey, active] of Object.entries(state.conditions)) {
+          if (active && !(item.conditions && item.conditions[condKey])) {
+            return false;
+          }
         }
+        return true;
       });
 
-      const drawLine = (arr, strokeColor) => {
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 1.45;
-        ctx.beginPath();
-        arr.forEach((val, i) => {
-          const x = padLeft + i * slotW + slotW / 2;
-          const y = toY(val);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      };
+      const sortKey = state.sortBy;
+      filtered.sort((a, b) => {
+        const va = sortKey === "rvol" ? (a.volume_info?.rvol ?? 0) : (a[sortKey] ?? 0);
+        const vb = sortKey === "rvol" ? (b.volume_info?.rvol ?? 0) : (b[sortKey] ?? 0);
+        return vb - va;
+      });
 
-      drawLine(sma50Arr, "#f59e0b");
-      drawLine(ema10Arr, "#38bdf8");
-
-      const expInfo = getEffectiveExpansion(stock);
-      const benchName = getBenchmarkLabel(stock.market);
-      ctx.fillStyle = "#e8f0fe";
-      ctx.font = "700 12px Tajawal, sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText(
-        `${stock.name} (${stock.symbol}) · ${tfMode === "SCALP" ? "15m" : "1D"} · مرجع ${benchName} · ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)`,
-        w - padRight - 4,
-        16
-      );
+      return filtered;
     }
 
-    function updateOhlcReadout(idx) {
-      const el = document.getElementById("ohlcReadout");
-      if (!el || !currentOhlcBars.length) return;
-      const bar = idx >= 0 && idx < currentOhlcBars.length
-        ? currentOhlcBars[idx]
-        : currentOhlcBars[currentOhlcBars.length - 1];
-      const cls = bar.close >= bar.open ? "pos" : "neg";
-      el.innerHTML = `
-        <span>${bar.t || `شمعة #${idx >= 0 ? idx + 1 : currentOhlcBars.length}`}</span>
-        <span>O: <strong class="${cls}">${fmtNum(bar.open, 2)}</strong></span>
-        <span>H: <strong class="${cls}">${fmtNum(bar.high, 2)}</strong></span>
-        <span>L: <strong class="${cls}">${fmtNum(bar.low, 2)}</strong></span>
-        <span>C: <strong class="${cls}">${fmtNum(bar.close, 2)}</strong></span>
-        <span>Vol: <strong>${Math.round(bar.volume).toLocaleString("en-US")}</strong></span>
-      `;
-    }
+    function renderSummary(items) {
+      const mObj = payloadData?.markets?.[state.market];
+      const bench = mObj?.benchmark;
 
-    function renderPulse() {
-      const el = document.getElementById("pulseStrip");
-      if (!marketPulse) return;
-      const ksa = marketPulse.KSA || {};
-      const us = marketPulse.US || {};
-      el.innerHTML = `
-        <div class="pulse-pill">
-          <span>تاسي (KSA)</span>
-          <strong class="mono ${(ksa.tasiChg || 0) >= 0 ? "pos" : "neg"}">
-            ${fmtNum(ksa.tasiLevel, 2)} (${(ksa.tasiChg || 0) >= 0 ? "+" : ""}${fmtNum(ksa.tasiChg, 2)}%)
-          </strong>
-        </div>
-        <div class="pulse-pill">
-          <span>SPY (US)</span>
-          <strong class="mono ${(us.spyChg || 0) >= 0 ? "pos" : "neg"}">
-            ${fmtNum(us.spyPrice, 2)} (${(us.spyChg || 0) >= 0 ? "+" : ""}${fmtNum(us.spyChg, 2)}%)
-          </strong>
-        </div>
-        <div class="pulse-pill">
-          <span>QQQ (US)</span>
-          <strong class="mono ${(us.qqqChg || 0) >= 0 ? "pos" : "neg"}">
-            ${fmtNum(us.qqqPrice, 2)} (${(us.qqqChg || 0) >= 0 ? "+" : ""}${fmtNum(us.qqqChg, 2)}%)
-          </strong>
-        </div>
-      `;
-    }
-
-    function getFilteredStocks() {
-      return allStocks
-        .filter((s) => {
-          if (activeMarket !== "ALL" && s.market !== activeMarket) return false;
-          const effExp = getEffectiveExpansion(s);
-
-          if (activeFilter === "LEADER") {
-            const ok =
-              String(s.turkiStrategyType || "").includes("قيادي") ||
-              Boolean(s.initialMomentumOk) ||
-              Boolean(s.impulseWaveOk) ||
-              Boolean(s.breakoutValid) ||
-              Number(s.changePct || 0) >= 2.0;
-            if (!ok) return false;
-          } else if (activeFilter === "EARLY_EXP") {
-            if (!effExp.isEarly) return false;
-          } else if (activeFilter === "BOUNCE") {
-            const ok =
-              String(s.turkiStrategyType || "").includes("ارتداد") ||
-              Boolean(s.singlePullbackOk) ||
-              Boolean(s.noSupplyTestOk) ||
-              Boolean(s.dpoBounceFromLow) ||
-              Number(s.changePct || 0) < 0;
-            if (!ok) return false;
-          } else if (activeFilter === "ANGLE60") {
-            if (!(Number(s.ascentAngleDeg || 0) >= 55.0)) return false;
-          } else if (activeFilter === "VOL_SPURT") {
-            const ok =
-              Boolean(s.volumeSurge) ||
-              s.volumeBehavior === "VOLUME_SPURT" ||
-              s.volumeBehavior === "VOLUME_BUILDUP" ||
-              Number(s.rvol || 0) >= 1.3;
-            if (!ok) return false;
-          } else if (activeFilter === "OVER_EXP") {
-            if (!effExp.isTop) return false;
-          }
-
-          if (searchQuery.trim()) {
-            const q = searchQuery.trim().toLowerCase();
-            const hay = `${s.symbol || ""} ${s.name || ""} ${s.market || ""} ${s.turkiStrategyType || ""}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => {
-          if (sortBy === "exp") return (b.expAtrMult || -999) - (a.expAtrMult || -999);
-          if (sortBy === "angle") return (b.ascentAngleDeg || -999) - (a.ascentAngleDeg || -999);
-          if (sortBy === "rvol") return (b.rvol || 0) - (a.rvol || 0);
-          if (sortBy === "spread") return getSpreadVsBenchmark(b) - getSpreadVsBenchmark(a);
-          return (b.scannerScore || 0) - (a.scannerScore || 0);
-        });
-    }
-
-    function renderTable() {
-      const badge = document.getElementById("activeTfBadge");
-      badge.textContent = tfMode === "SCALP" ? "الوضع الحالي: مضاربة فريمات صغيرة (15m)" : "الوضع الحالي: 1D (يومي)";
-      badge.className = tfMode === "SCALP" ? "vtag mid" : "vtag ok";
-
-      const benchHeader = document.getElementById("benchmarkColHeader");
-      if (benchHeader) {
-        benchHeader.textContent = activeMarket === "US" ? "تفوق SPY" : activeMarket === "KSA" ? "تفوق تاسي" : "تفوق المؤشر";
+      if (bench && bench.available) {
+        const sign = bench.change_pct >= 0 ? "+" : "";
+        document.getElementById("benchVal").textContent = `${bench.symbol} (${bench.price})`;
+        document.getElementById("benchSub").innerHTML = `<span class="${bench.change_pct >= 0 ? "pos" : "neg"}">${sign}${bench.change_pct}%</span> | ROC21: ${bench.roc21}%`;
+      } else {
+        document.getElementById("benchVal").textContent = state.market === "US" ? "^GSPC" : "^TASI";
+        document.getElementById("benchSub").textContent = "مؤشر السوق المستقل";
       }
 
-      const list = getFilteredStocks();
-      document.getElementById("visibleCount").textContent = String(list.length);
-      const tbody = document.getElementById("stocksTableBody");
+      const totalCount = mObj?.count ?? items.length;
+      const matchCount = items.filter((i) => i.full_match).length;
+      document.getElementById("scannedCount").textContent = `${items.length} / ${totalCount}`;
+      document.getElementById("matchCountSub").textContent = `تطابق كامل في القائمة: ${matchCount}`;
 
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">لا توجد أسهم مطابقة للفلتر الحالي</td></tr>`;
+      if (items.length > 0) {
+        const avgScore = items.reduce((acc, x) => acc + (x.momentum_score || 0), 0) / items.length;
+        const avgRvol = items.reduce((acc, x) => acc + (x.volume_info?.rvol || 1), 0) / items.length;
+        document.getElementById("avgScoreVal").textContent = avgScore.toFixed(1);
+        document.getElementById("avgRvolVal").textContent = `متوسط RVOL: ${avgRvol.toFixed(2)}x`;
+
+        const topScalp = [...items].sort((a, b) => (b.expansion_score || 0) - (a.expansion_score || 0))[0];
+        document.getElementById("topScalpVal").textContent = topScalp.symbol;
+        document.getElementById("topScalpSub").textContent = `توسّع: ${topScalp.expansion_score} | سكالب: ${topScalp.scalp_momentum}%`;
+      } else {
+        document.getElementById("avgScoreVal").textContent = "0.0";
+        document.getElementById("avgRvolVal").textContent = "متوسط RVOL: 0.00x";
+        document.getElementById("topScalpVal").textContent = "—";
+        document.getElementById("topScalpSub").textContent = "لا توجد نتائج مطابقة";
+      }
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById("signalsBody");
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--muted);">لا توجد أسهم تطابق الفلاتر الحالية</td></tr>`;
         return;
       }
 
-      if (!selectedStockId || !list.some((x) => x.id === selectedStockId)) {
-        selectedStockId = list[0].id;
-      }
+      tbody.innerHTML = items.map((item, idx) => {
+        const chgCls = item.change_pct >= 0 ? "pos" : "neg";
+        const chgSign = item.change_pct >= 0 ? "+" : "";
+        const rsCls = item.rel_strength >= 0 ? "pos" : "neg";
+        const rsSign = item.rel_strength >= 0 ? "+" : "";
+        const rvol = item.volume_info?.rvol ?? 1;
+        const dpoPct = item.dpo?.dpo_sum_pct ?? 0;
 
-      tbody.innerHTML = list
-        .map((s) => {
-          const isSel = s.id === selectedStockId;
-          const chgClass = (s.changePct || 0) >= 0 ? "pos" : "neg";
-          const angleVal = Number(s.ascentAngleDeg || 0);
-          const angleClass = angleVal >= 60 ? "pos" : angleVal >= 30 ? "warn" : "";
-          const expInfo = getEffectiveExpansion(s);
-          const vb = fmtVolBehavior(s.volumeBehavior);
-          const spread = getSpreadVsBenchmark(s);
-          const benchShort = getBenchmarkLabel(s.market);
-          const spreadTxt = `${spread >= 0 ? "+" : ""}${fmtNum(spread, 2)}% (${benchShort})`;
+        const c = item.conditions || {};
+        const dots = [
+          `<span class="dot ${c.ma50_breakout ? "ok" : ""}" title="MA50"></span>`,
+          `<span class="dot ${c.ma_cross ? "ok" : ""}" title="MA50>MA200"></span>`,
+          `<span class="dot ${c.rsi_gt50 ? "ok" : ""}" title="RSI>50"></span>`,
+          `<span class="dot ${c.macd_bull ? "ok" : ""}" title="MACD"></span>`,
+          `<span class="dot ${c.vol_surge ? "ok" : ""}" title="Volume"></span>`
+        ].join("");
 
-          return `
-            <tr class="stock-row ${isSel ? "selected" : ""}" data-id="${s.id}">
-              <td>
-                <strong>${s.name}</strong>
-                <div class="mono" style="font-size:11px;color:var(--muted);">${s.symbol} · ${s.market}</div>
-              </td>
-              <td class="mono">${fmtNum(s.price, 2)}</td>
-              <td class="mono ${chgClass}">${(s.changePct || 0) >= 0 ? "+" : ""}${fmtNum(s.changePct, 2)}%</td>
-              <td><span class="grade-badge ${gradeClass(s.turkiGrade)}">${s.turkiGrade || "C"} (${s.scannerScore || 0})</span></td>
-              <td class="mono ${angleClass}">${fmtNum(angleVal, 1)}°</td>
-              <td><span class="vtag ${expInfo.cls}">${expInfo.text} (${fmtNum(s.expAtrMult, 1)}x)</span></td>
-              <td><span class="vtag ${vb.cls}">${vb.text}</span></td>
-              <td class="mono ${spread >= 0 ? "pos" : "neg"}">${spreadTxt}</td>
-            </tr>
-          `;
-        })
-        .join("");
+        const statusBadge = item.full_match
+          ? `<span class="badge badge-match">تطابق كامل</span>`
+          : `<span class="badge badge-partial">جزئي</span>`;
 
-      tbody.querySelectorAll("tr.stock-row").forEach((row) => {
-        row.addEventListener("click", () => {
-          selectedStockId = row.getAttribute("data-id");
-          hoverCandleIndex = -1;
-          renderTable();
-          renderDetail();
+        return `
+          <tr>
+            <td><button class="sym-btn" onclick="openStockInfo('${state.market}', ${idx})">${item.symbol}</button></td>
+            <td><button class="price-btn" onclick="openStockChart('${state.market}', ${idx})">${item.price}</button></td>
+            <td class="${chgCls}">${chgSign}${item.change_pct}%</td>
+            <td><strong>${item.momentum_score}</strong></td>
+            <td>${item.expansion_score} <span style="color:var(--muted);">(${item.scalp_momentum}%)</span></td>
+            <td class="${item.weighted_roc >= 0 ? "pos" : "neg"}">${item.weighted_roc}%</td>
+            <td class="${dpoPct >= 0 ? "pos" : "neg"}">${dpoPct}%</td>
+            <td class="${rvol >= 1.2 ? "warn" : ""}">${rvol.toFixed(2)}x</td>
+            <td class="${rsCls}">${rsSign}${item.rel_strength}%</td>
+            <td>${item.rsi14}</td>
+            <td><div class="cond-dots">${dots}</div></td>
+            <td>${statusBadge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function getCurrentRenderedList() {
+      return getFilteredItems();
+    }
+
+    function openStockInfo(market, idx) {
+      const list = getCurrentRenderedList();
+      const item = list[idx];
+      if (!item) return;
+
+      document.getElementById("infoTitle").textContent = `تفاصيل وتحليل: ${item.symbol} (${market})`;
+      const dpo = item.dpo || {};
+      const roc = item.roc_breakdown || {};
+      const vol = item.volume_info || {};
+
+      const cards = [
+        ["السعر الحالي", `${item.price} (${item.change_pct >= 0 ? "+" : ""}${item.change_pct}%)`],
+        ["نقاط الزخم الكمي", `${item.momentum_score} / 100`],
+        ["زخم التوسع / السكالب", `${item.expansion_score} / 100 (${item.scalp_momentum}%)`],
+        ["ROC الموزون", `${item.weighted_roc}%`],
+        ["القوة النسبية (RS)", `${item.rel_strength >= 0 ? "+" : ""}${item.rel_strength}%`],
+        ["DPO Summation %", `${dpo.dpo_sum_pct ?? 0}% (${dpo.dpo_rising ? "صاعد" : "غير صاعد"})`],
+        ["المدى السعري (144)", `قاع: ${dpo.range_low ?? "—"} | قمة: ${dpo.range_high ?? "—"} (${dpo.range_pos_pct ?? 50}%)`],
+        ["حجم التداول RVOL", `${vol.rvol ?? 1}x | فوق 50: ${vol.above_vol_ma50 ? "نعم" : "لا"}`]
+      ];
+
+      document.getElementById("infoGrid").innerHTML = cards.map(([k, v]) => `
+        <div class="detail-item">
+          <div class="stat-label">${k}</div>
+          <div class="stat-value" style="font-size:1rem;">${v}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("infoExtra").textContent =
+        `تفصيل ROC: 260d=${roc.roc260 ?? 0}% | 130d=${roc.roc130 ?? 0}% | 65d=${roc.roc65 ?? 0}% | 21d=${roc.roc21 ?? 0}% — MA50: ${item.ma50} | MA200: ${item.ma200} | RSI14: ${item.rsi14}`;
+
+      document.getElementById("infoModal").classList.add("open");
+    }
+
+    function openStockChart(market, idx) {
+      const list = getCurrentRenderedList();
+      const item = list[idx];
+      if (!item) return;
+
+      document.getElementById("chartTitle").textContent = `شارت الشموع: ${item.symbol} (${market}) — السعر: ${item.price}`;
+      document.getElementById("chartModal").classList.add("open");
+
+      const container = document.getElementById("chartContainer");
+      container.innerHTML = "";
+
+      const candles = (item.candles || []).map((c) => ({
+        time: c.time,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close
+      }));
+
+      if (window.LightweightCharts && candles.length > 0) {
+        chartInstance = LightweightCharts.createChart(container, {
+          width: container.clientWidth || 800,
+          height: 396,
+          layout: {
+            background: { color: "#0b1120" },
+            textColor: "#cbd5e1"
+          },
+          grid: {
+            vertLines: { color: "#1e293b" },
+            horzLines: { color: "#1e293b" }
+          },
+          rightPriceScale: { borderColor: "#334155" },
+          timeScale: { borderColor: "#334155" }
         });
-      });
-    }
 
-    function renderDetail() {
-      const stock = allStocks.find((x) => x.id === selectedStockId) || allStocks[0];
-      if (!stock) return;
-
-      document.getElementById("detailTitle").textContent = `${stock.name} (${stock.symbol} · ${stock.market})`;
-      const gBadge = document.getElementById("detailGrade");
-      gBadge.textContent = `${stock.turkiGrade || "C"} · ${stock.scannerScore || 0}/100`;
-      gBadge.className = `grade-badge ${gradeClass(stock.turkiGrade)}`;
-
-      const tvSym = stock.tvSymbol || stock.symbol;
-      const tvInterval = tfMode === "SCALP" ? "15" : "D";
-      document.getElementById("tvExternalLink").href =
-        `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}&interval=${tvInterval}`;
-
-      const tagsEl = document.getElementById("chartOverlayTags");
-      const angle = Number(stock.ascentAngleDeg || 0);
-      const vb = fmtVolBehavior(stock.volumeBehavior);
-      const expInfo = getEffectiveExpansion(stock);
-      tagsEl.innerHTML = `
-        <span class="vtag ok">${stock.turkiStrategyType || "متابعة"}</span>
-        <span class="vtag ${expInfo.cls}">التمدد: ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)</span>
-        <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}°</span>
-        <span class="vtag ${vb.cls}">الحجم: ${vb.text}</span>
-        <span class="vtag mid">DPO: ${fmtNum(stock.dpoRangePosPct, 1)}%</span>
-      `;
-
-      drawRealCandlestickChart(stock);
-      updateOhlcReadout(-1);
-
-      const benchName = getBenchmarkLabel(stock.market);
-      const benchRoc = getBenchmarkRoc(stock);
-      const spread = getSpreadVsBenchmark(stock);
-      document.getElementById("rsSectionTitle").textContent = `مقارنة القوة النسبية (ROCTotal السهم مقابل ${benchName})`;
-      document.getElementById("rsComparisonGrid").innerHTML = `
-        <div class="metric-box">
-          <span>ROCTotal السهم</span>
-          <strong class="mono ${(stock.weightedRoc || 0) >= 0 ? "pos" : "neg"}">${fmtNum(stock.weightedRoc, 2)}%</strong>
-        </div>
-        <div class="metric-box">
-          <span>ROCTotal مؤشر ${benchName}</span>
-          <strong class="mono">${fmtNum(benchRoc, 2)}%</strong>
-        </div>
-        <div class="metric-box">
-          <span>صافي التفوق على ${benchName}</span>
-          <strong class="mono ${spread >= 0 ? "pos" : "neg"}">${spread >= 0 ? "+" : ""}${fmtNum(spread, 2)}%</strong>
-        </div>
-      `;
-
-      document.getElementById("metricsGrid").innerHTML = `
-        <div class="metric-box"><span>تمدد EMA10 / بعد عن SMA50</span><strong class="mono">${fmtNum(stock.expPctEma, 1)}% / ${fmtNum(stock.distFromSma50Pct, 1)}%</strong></div>
-        <div class="metric-box"><span>نسبة التمدد / ADR</span><strong class="mono">${fmtNum(stock.adrExtensionRatio, 2)}x / ${fmtNum(stock.adrPct, 2)}%</strong></div>
-        <div class="metric-box"><span>RVOL / تفوق على MA50</span><strong class="mono">${fmtNum(stock.rvol, 2)}x / ${fmtNum(stock.volVsMa50Pct, 1)}%</strong></div>
-        <div class="metric-box"><span>RSI (14) / اتساع القطاع</span><strong class="mono">${fmtNum(stock.rsi14, 1)} / ${fmtNum(stock.sectorBreadthPct, 1)}%</strong></div>
-      `;
-
-      updateRiskCalc(stock);
-    }
-
-    function updateRiskCalc(stock) {
-      const cap = Math.max(100, Number(document.getElementById("capitalInput").value || 100000));
-      const riskPct = Math.max(0.1, Number(document.getElementById("riskPctInput").value || 1.5));
-      const mult = Math.max(0.25, Number(document.getElementById("stopMultInput").value || 1.5));
-
-      const entry = Number(stock.price || 10);
-      const atr = Math.max(0.05, Number(stock.atr || entry * 0.02));
-      const stop = Math.max(0.01, entry - atr * mult);
-      const riskPerShare = Math.max(0.01, entry - stop);
-      const maxRiskAmt = cap * (riskPct / 100.0);
-      const shares = Math.max(1, Math.floor(maxRiskAmt / riskPerShare));
-      const target1 = entry + riskPerShare * 2.0;
-
-      document.getElementById("calcResults").innerHTML = `
-        <div class="metric-box"><span>الوقف المقترح</span><strong class="mono neg">${fmtNum(stop, 2)}</strong></div>
-        <div class="metric-box"><span>الكمية المقدرة</span><strong class="mono">${shares.toLocaleString("en-US")}</strong></div>
-        <div class="metric-box"><span>الهدف (1:2)</span><strong class="mono pos">${fmtNum(target1, 2)}</strong></div>
-      `;
-    }
-
-    const candleCanvasEl = document.getElementById("candleCanvas");
-    candleCanvasEl.addEventListener("mousemove", (e) => {
-      if (!currentOhlcBars.length) return;
-      const rect = candleCanvasEl.getBoundingClientRect();
-      const scaleX = candleCanvasEl.width / rect.width;
-      const x = (e.clientX - rect.left) * scaleX;
-      const padLeft = 14;
-      const padRight = 64;
-      const chartW = candleCanvasEl.width - padLeft - padRight;
-      const slotW = chartW / currentOhlcBars.length;
-      const idx = Math.floor((x - padLeft) / slotW);
-      hoverCandleIndex = idx >= 0 && idx < currentOhlcBars.length ? idx : -1;
-      const stock = allStocks.find((x) => x.id === selectedStockId) || allStocks[0];
-      if (stock) drawRealCandlestickChart(stock);
-      updateOhlcReadout(hoverCandleIndex);
-    });
-
-    candleCanvasEl.addEventListener("mouseleave", () => {
-      hoverCandleIndex = -1;
-      const stock = allStocks.find((x) => x.id === selectedStockId) || allStocks[0];
-      if (stock) drawRealCandlestickChart(stock);
-      updateOhlcReadout(-1);
-    });
-
-    async function loadSignals() {
-      try {
-        const res = await fetch("signals.json?t=" + Date.now());
-        const data = await res.json();
-        allStocks = Array.isArray(data.stocks) ? data.stocks : [];
-        marketPulse = data.marketPulse || null;
-        document.getElementById("updatedAtText").textContent =
-          `آخر تحديث للبيانات: ${data.updatedAt || "غير محدد"} · عدد الأسهم: ${allStocks.length}`;
-        renderPulse();
-        renderTable();
-        renderDetail();
-      } catch (err) {
-        document.getElementById("updatedAtText").textContent = "تعذر تحميل signals.json — تأكد من رفع الملف أو تشغيل scanner.py";
+        candleSeries = chartInstance.addCandlestickSeries({
+          upColor: "#22c55e",
+          downColor: "#ef4444",
+          borderDownColor: "#ef4444",
+          borderUpColor: "#22c55e",
+          wickDownColor: "#ef4444",
+          wickUpColor: "#22c55e"
+        });
+        candleSeries.setData(candles);
+        chartInstance.timeScale().fitContent();
+      } else {
+        container.innerHTML = `<div style="padding:24px; color:var(--muted);">بيانات الشموع غير متوفرة حالياً لهذا الرمز أو تعذر تحميل مكتبة الشارت.</div>`;
       }
     }
 
-    document.querySelectorAll("#marketButtons button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#marketButtons button").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeMarket = btn.getAttribute("data-market");
-        renderTable();
-        renderDetail();
-      });
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+      if (id === "chartModal" && chartInstance) {
+        chartInstance.remove();
+        chartInstance = null;
+        candleSeries = null;
+      }
+    }
+
+    function closeBackdrop(event, id) {
+      if (event.target.id === id) closeModal(id);
+    }
+
+    async function takeSnapshot() {
+      const target = document.getElementById("captureTarget");
+      try {
+        if (window.snapdom && typeof window.snapdom.toPng === "function") {
+          const img = await window.snapdom.toPng(target);
+          const link = document.createElement("a");
+          link.download = `TURKI-Radar-${state.market}-${Date.now()}.png`;
+          link.href = img.src;
+          link.click();
+          showToast("تم حفظ لقطة الشاشة");
+        } else {
+          showToast("مكتبة الالتقاط غير متاحة حالياً");
+        }
+      } catch {
+        showToast("تعذر التقاط الصورة في هذا المتصفح");
+      }
+    }
+
+    function renderAll() {
+      const items = getFilteredItems();
+      renderSummary(items);
+      renderTable(items);
+    }
+
+    document.getElementById("sessionNotes").addEventListener("input", (e) => {
+      state.notes = e.target.value;
+      saveState();
     });
 
-    document.querySelectorAll("#timeframeModeButtons button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#timeframeModeButtons button").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        tfMode = btn.getAttribute("data-tfmode");
-        hoverCandleIndex = -1;
-        renderTable();
-        renderDetail();
-      });
-    });
-
-    document.querySelectorAll("#strategyFilterButtons button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#strategyFilterButtons button").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.getAttribute("data-filter");
-        renderTable();
-        renderDetail();
-      });
-    });
-
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      renderTable();
-      renderDetail();
-    });
-
-    document.getElementById("sortSelect").addEventListener("change", (e) => {
-      sortBy = e.target.value;
-      renderTable();
-      renderDetail();
-    });
-
-    ["capitalInput", "riskPctInput", "stopMultInput"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", () => {
-        const current = allStocks.find((x) => x.id === selectedStockId) || allStocks[0];
-        if (current) updateRiskCalc(current);
-      });
-    });
-
-    loadSignals();
+    syncControlsUI();
+    loadSignals(false);
   </script>
 </body>
 </html>
