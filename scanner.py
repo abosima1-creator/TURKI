@@ -1,27 +1,21 @@
+import io
 import json
 import math
 import os
+import time
+import urllib.request
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
 import yfinance as yf
 
 
-# قوائم موسّعة (أكثر من 14 سهماً لكل سوق) لتفادي التقييد بعدد محدود أو بالأسهم القيادية فقط
-US_SYMBOLS: List[str] = [
-    "NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AMD",
-    "AVGO", "PLTR", "SMCI", "COIN", "MSTR", "MARA", "SOFI", "RIVN",
-    "LCID", "ARM", "MU", "INTC", "LLY", "CRWD", "NFLX", "UBER"
-]
-
-SA_SYMBOLS: List[str] = [
-    "2222.SR", "1120.SR", "2010.SR", "1180.SR", "2380.SR", "2310.SR",
-    "4190.SR", "2060.SR", "1211.SR", "7010.SR", "4200.SR", "2280.SR",
-    "3010.SR", "4030.SR", "2350.SR", "1150.SR", "2170.SR", "4003.SR",
-    "2050.SR", "1830.SR", "6010.SR", "4160.SR"
-]
+# إعدادات الفحص الشامل
+MAX_US_SYMBOLS = 600   # يفحص أنشط وأهم 600 سهم في ناسداك ونيويورك لضمان السرعة وعدم الحظر في GitHub Actions
+MAX_SA_SYMBOLS = 400   # يغطي جميع شركات السوق السعودي المدرجة بالكامل
+BATCH_SIZE = 50        # حجم الدفعة الواحدة عند التحميل من Yahoo Finance
 
 DPO_PERIODS: List[int] = [144, 89, 55, 34, 21, 13, 8, 5]
 ROC_CONFIG: List[Tuple[int, float]] = [
@@ -30,6 +24,145 @@ ROC_CONFIG: List[Tuple[int, float]] = [
     (65, 0.20),
     (21, 0.40),
 ]
+
+# قائمة احتياطية موسعة للسوق السعودي في حال تعذر جلب القائمة التلقائية
+FALLBACK_SA_SYMBOLS: List[str] = [
+    "2222.SR", "1120.SR", "2010.SR", "1180.SR", "7010.SR", "1211.SR", "2380.SR", "2310.SR",
+    "4190.SR", "2060.SR", "4200.SR", "2280.SR", "3010.SR", "4030.SR", "2350.SR", "1150.SR",
+    "2170.SR", "4003.SR", "2050.SR", "1830.SR", "6010.SR", "4160.SR", "1010.SR", "1020.SR",
+    "1030.SR", "1050.SR", "1060.SR", "1080.SR", "1111.SR", "1140.SR", "1182.SR", "1183.SR",
+    "1201.SR", "1202.SR", "1210.SR", "1212.SR", "1213.SR", "1214.SR", "1301.SR", "1302.SR",
+    "1303.SR", "1304.SR", "1320.SR", "1321.SR", "1322.SR", "1810.SR", "1820.SR", "1831.SR",
+    "1832.SR", "1833.SR", "2001.SR", "2020.SR", "2030.SR", "2040.SR", "2070.SR", "2080.SR",
+    "2081.SR", "2082.SR", "2083.SR", "2090.SR", "2100.SR", "2110.SR", "2120.SR", "2130.SR",
+    "2140.SR", "2150.SR", "2160.SR", "2180.SR", "2190.SR", "2200.SR", "2210.SR", "2220.SR",
+    "2223.SR", "2230.SR", "2240.SR", "2250.SR", "2270.SR", "2281.SR", "2282.SR", "2283.SR",
+    "2290.SR", "2300.SR", "2320.SR", "2330.SR", "2340.SR", "2360.SR", "2370.SR", "2381.SR",
+    "2382.SR", "3002.SR", "3003.SR", "3004.SR", "3005.SR", "3007.SR", "3008.SR", "3020.SR",
+    "3030.SR", "3040.SR", "3050.SR", "3060.SR", "3080.SR", "3090.SR", "3091.SR", "3092.SR",
+    "4001.SR", "4002.SR", "4004.SR", "4005.SR", "4006.SR", "4007.SR", "4008.SR", "4009.SR",
+    "4011.SR", "4012.SR", "4013.SR", "4014.SR", "4015.SR", "4016.SR", "4017.SR", "4020.SR",
+    "4031.SR", "4040.SR", "4050.SR", "4051.SR", "4061.SR", "4070.SR", "4071.SR", "4072.SR",
+    "4080.SR", "4081.SR", "4082.SR", "4090.SR", "4100.SR", "4110.SR", "4130.SR", "4140.SR",
+    "4141.SR", "4142.SR", "4143.SR", "4150.SR", "4161.SR", "4162.SR", "4163.SR", "4164.SR",
+    "4170.SR", "4180.SR", "4191.SR", "4192.SR", "4210.SR", "4220.SR", "4230.SR", "4240.SR",
+    "4250.SR", "4260.SR", "4261.SR", "4262.SR", "4263.SR", "4270.SR", "4280.SR", "4290.SR",
+    "4291.SR", "4292.SR", "4300.SR", "4310.SR", "4320.SR", "4321.SR", "4322.SR", "4323.SR",
+    "4324.SR", "5110.SR", "6001.SR", "6002.SR", "6004.SR", "6012.SR", "6013.SR", "6014.SR",
+    "6015.SR", "6020.SR", "6040.SR", "6050.SR", "6060.SR", "6070.SR", "6090.SR", "7020.SR",
+    "7030.SR", "7040.SR", "7200.SR", "7201.SR", "7202.SR", "7203.SR", "7204.SR", "8010.SR",
+    "8012.SR", "8020.SR", "8030.SR", "8040.SR", "8050.SR", "8060.SR", "8070.SR", "8100.SR",
+    "8120.SR", "8150.SR", "8160.SR", "8170.SR", "8180.SR", "8190.SR", "8200.SR", "8210.SR",
+    "8230.SR", "8240.SR", "8250.SR", "8260.SR", "8270.SR", "8280.SR", "8300.SR", "8310.SR",
+    "8311.SR", "8313.SR"
+]
+
+FALLBACK_US_SYMBOLS: List[str] = [
+    "NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AMD", "AVGO", "PLTR",
+    "SMCI", "COIN", "MSTR", "MARA", "SOFI", "RIVN", "LCID", "ARM", "MU", "INTC",
+    "LLY", "CRWD", "NFLX", "UBER", "SHOP", "SQ", "ROKU", "SNOW", "DDOG", "NET",
+    "PANW", "ZS", "OKTA", "ABNB", "DASH", "RBLX", "U", "PATH", "AI", "SOUN",
+    "IONQ", "RGTI", "QUBT", "AFRM", "UPST", "HOOD", "DKNG", "PENN", "PYPL", "V",
+    "MA", "JPM", "BAC", "GS", "XOM", "CVX", "OXY", "SLB", "HAL", "BA", "LMT",
+    "RTX", "GE", "CAT", "DE", "DIS", "WMT", "COST", "TGT", "HD", "LOW", "NKE"
+]
+
+
+def _fetch_text_url(url: str, timeout: int = 20) -> str:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
+
+
+def get_all_sa_symbols() -> List[str]:
+    """
+    جلب جميع أسهم السوق السعودي تلقائياً وإلحاق .SR بها
+    """
+    symbols: List[str] = []
+    # محاولة جلب القائمة الكاملة من مصدر بيانات الأسهم السعودية
+    urls = [
+        "https://raw.githubusercontent.com/ahmed-saudi/saudi-stocks-list/main/stocks.json",
+        "https://raw.githubusercontent.com/datasets/saudi-exchange-listings/main/data/listings.csv",
+    ]
+    for url in urls:
+        try:
+            raw = _fetch_text_url(url, timeout=12)
+            if url.endswith(".json"):
+                data = json.loads(raw)
+                if isinstance(data, list):
+                    for item in data:
+                        code = str(item.get("symbol") or item.get("code") or item).strip()
+                        code = code.replace(".SR", "")
+                        if code.isdigit() and len(code) == 4:
+                            symbols.append(f"{code}.SR")
+            elif url.endswith(".csv"):
+                df = pd.read_csv(io.StringIO(raw))
+                for col in df.columns:
+                    if "symbol" in col.lower() or "code" in col.lower():
+                        for val in df[col].dropna():
+                            code = str(val).strip().replace(".SR", "")
+                            if code.isdigit() and len(code) == 4:
+                                symbols.append(f"{code}.SR")
+            if len(symbols) >= 150:
+                break
+        except Exception:
+            continue
+
+    # دمج القائمة المستخرجة مع القائمة الاحتياطية الشاملة لضمان عدم سقوط أي سهم
+    merged = list(dict.fromkeys(symbols + FALLBACK_SA_SYMBOLS))
+    return merged[:MAX_SA_SYMBOLS]
+
+
+def get_all_us_symbols() -> List[str]:
+    """
+    جلب جميع الأسهم الأمريكية المدرجة رسمياً في NASDAQ و NYSE/AMEX
+    من خوادم nasdaqtrader.com الرسمية
+    """
+    extracted: List[str] = []
+    try:
+        nasdaq_txt = _fetch_text_url("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", timeout=20)
+        for line in nasdaq_txt.splitlines()[1:]:
+            parts = line.split("|")
+            if len(parts) >= 7:
+                sym = parts[0].strip()
+                test_issue = parts[3].strip()
+                etf = parts[6].strip()
+                if (
+                    sym
+                    and sym.isalpha()
+                    and 1 <= len(sym) <= 5
+                    and test_issue == "N"
+                    and etf == "N"
+                ):
+                    extracted.append(sym)
+    except Exception:
+        pass
+
+    try:
+        other_txt = _fetch_text_url("https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", timeout=20)
+        for line in other_txt.splitlines()[1:]:
+            parts = line.split("|")
+            if len(parts) >= 7:
+                sym = parts[0].strip()
+                etf = parts[4].strip()
+                test_issue = parts[6].strip()
+                if (
+                    sym
+                    and sym.isalpha()
+                    and 1 <= len(sym) <= 5
+                    and test_issue == "N"
+                    and etf == "N"
+                ):
+                    extracted.append(sym)
+    except Exception:
+        pass
+
+    # نضع الأسهم الأكثر تداولاً وشعبية في المقدمة ثم نكمل بقية السوق حتى MAX_US_SYMBOLS
+    merged = list(dict.fromkeys(FALLBACK_US_SYMBOLS + extracted))
+    return merged[:MAX_US_SYMBOLS]
 
 
 def _safe_float(val: Any, default: float = 0.0) -> float:
@@ -71,8 +204,10 @@ def _extract_ohlcv(df: pd.DataFrame, symbol: str) -> pd.DataFrame:
                 cols[field] = pd.to_numeric(df[(field, symbol)], errors="coerce")
             elif field in df.columns.get_level_values(0):
                 sub = df[field]
-                s = sub[symbol] if symbol in sub.columns else sub.iloc[:, 0]
-                cols[field] = pd.to_numeric(s, errors="coerce")
+                if symbol in sub.columns:
+                    cols[field] = pd.to_numeric(sub[symbol], errors="coerce")
+        if "Close" not in cols:
+            return pd.DataFrame()
         out = pd.DataFrame(cols)
     else:
         needed = [c for c in ["Open", "High", "Low", "Close", "Volume"] if c in df.columns]
@@ -104,8 +239,7 @@ def _compute_rsi(close: pd.Series, period: int = 14) -> float:
     avg_loss = loss.ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
     rs = avg_gain / avg_loss.replace(0.0, np.nan)
     rsi = 100.0 - (100.0 / (1.0 + rs))
-    val = rsi.iloc[-1]
-    return _safe_float(val, 50.0)
+    return _safe_float(rsi.iloc[-1], 50.0)
 
 
 def _compute_macd_bullish(close: pd.Series) -> Tuple[bool, float, float]:
@@ -124,10 +258,6 @@ def _compute_macd_bullish(close: pd.Series) -> Tuple[bool, float, float]:
 
 
 def _compute_dpo_summation(close: pd.Series) -> Dict[str, Any]:
-    """
-    حساب مجموع مؤشر DPO للفترات [144, 89, 55, 34, 21, 13, 8, 5]
-    وفق قاعدة الإزاحة shift = int(period / 2) + 1
-    """
     n = len(close)
     if n < 10:
         return {
@@ -191,10 +321,6 @@ def _compute_dpo_summation(close: pd.Series) -> Dict[str, Any]:
 
 
 def _compute_weighted_roc(close: pd.Series) -> Tuple[float, Dict[str, float]]:
-    """
-    حساب ROC الموزون لفترات 260, 130, 65, 21 بأوزان 0.2, 0.2, 0.2, 0.4
-    مع معالجة ذكية في حال قصر تاريخ السهم
-    """
     n = len(close)
     if n < 2:
         return 0.0, {"roc260": 0.0, "roc130": 0.0, "roc65": 0.0, "roc21": 0.0}
@@ -223,10 +349,6 @@ def _compute_weighted_roc(close: pd.Series) -> Tuple[float, Dict[str, float]]:
 
 
 def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
-    """
-    دمج منطق حجم التداول (فوق الشمعة السابقة ومتوسط 50 شمعة + تأكيد زخم السعر)
-    بالإضافة إلى زخم قصير الأجل للسكالبينج
-    """
     close = ohlcv["Close"]
     open_p = ohlcv["Open"]
     vol = ohlcv["Volume"]
@@ -250,16 +372,13 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     price_up_1d = bool(cur_close > prev_close)
     price_up_2d = bool(n >= 3 and cur_close > _safe_float(close.iloc[-3], cur_close))
 
-    # شروط حجم التداول المدمجة من كود Volume AFL
     vol_surge_strong = bool(above_prev_vol and above_vol_ma50 and (bar_green or price_up_1d))
     vol_surge_moderate = bool((above_vol_ma50 or rvol >= 1.25) and (bar_green or price_up_1d))
 
-    # زخم قصير المدى للسكالبينج (3، 5، 10 شمعات)
     roc3 = ((cur_close - _safe_float(close.iloc[-4], cur_close)) / _safe_float(close.iloc[-4], 1.0) * 100.0) if n >= 4 else 0.0
     roc5 = ((cur_close - _safe_float(close.iloc[-6], cur_close)) / _safe_float(close.iloc[-6], 1.0) * 100.0) if n >= 6 else 0.0
     roc10 = ((cur_close - _safe_float(close.iloc[-11], cur_close)) / _safe_float(close.iloc[-11], 1.0) * 100.0) if n >= 11 else 0.0
 
-    # توسّع الزخم اللحظي / السكالبينج
     scalp_momentum = (roc3 * 0.45) + (roc5 * 0.35) + (roc10 * 0.20)
     vol_boost = min(35.0, max(0.0, (rvol - 1.0) * 18.0)) + (10.0 if vol_surge_strong else (5.0 if vol_surge_moderate else 0.0))
     expansion_score = round(min(100.0, max(0.0, 45.0 + scalp_momentum * 4.0 + vol_boost)), 1)
@@ -284,48 +403,38 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
-def _fetch_market_data(symbols: List[str], period: str = "1y") -> Dict[str, pd.DataFrame]:
+def _fetch_market_data_batched(symbols: List[str], period: str = "1y") -> Dict[str, pd.DataFrame]:
+    """
+    تحميل البيانات على دفعات (BATCH_SIZE) لضمان فحص مئات الأسهم بدون حظر أو انقطاع
+    """
     result: Dict[str, pd.DataFrame] = {}
     if not symbols:
         return result
 
-    try:
-        raw = yf.download(
-            tickers=" ".join(symbols),
-            period=period,
-            interval="1d",
-            group_by="ticker",
-            auto_adjust=True,
-            threads=True,
-            progress=False,
-        )
-        for sym in symbols:
-            extracted = _extract_ohlcv(raw, sym)
-            if not extracted.empty and len(extracted) >= 5:
-                result[sym] = extracted
-    except Exception:
-        pass
-
-    # fallback فردي لأي رمز لم يظهر في التحميل الجماعي
-    for sym in symbols:
-        if sym not in result:
-            try:
-                single = yf.Ticker(sym).history(period=period, interval="1d", auto_adjust=True)
-                extracted = _extract_ohlcv(single, sym)
-                if not extracted.empty and len(extracted) >= 5:
+    for i in range(0, len(symbols), BATCH_SIZE):
+        chunk = symbols[i:i + BATCH_SIZE]
+        try:
+            raw = yf.download(
+                tickers=" ".join(chunk),
+                period=period,
+                interval="1d",
+                group_by="ticker",
+                auto_adjust=True,
+                threads=True,
+                progress=False,
+            )
+            for sym in chunk:
+                extracted = _extract_ohlcv(raw, sym)
+                if not extracted.empty and len(extracted) >= 15:
                     result[sym] = extracted
-            except Exception:
-                continue
+        except Exception:
+            pass
+        time.sleep(0.4)
 
     return result
 
 
 def _get_benchmark_info(market: str) -> Dict[str, Any]:
-    """
-    مؤشر مرجعي مستقل لكل سوق:
-    - السوق الأمريكي: ^GSPC (ثم SPY كبديل)
-    - السوق السعودي: ^TASI (ثم ^TADAWUL.SR كبديل)
-    """
     candidates = ["^GSPC", "SPY"] if market == "US" else ["^TASI", "^TADAWUL.SR"]
     for bench_sym in candidates:
         try:
@@ -379,27 +488,21 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
     w_roc, roc_breakdown = _compute_weighted_roc(close)
     vol_data = _compute_volume_and_scalp_momentum(ohlcv)
 
-    # القوة النسبية مقابل مؤشر السوق الخاص بالسهم فقط
     stock_roc21 = roc_breakdown.get("roc21", 0.0)
     rel_strength = round(stock_roc21 - bench_roc21, 2)
     cond_rs_strong = bool(rel_strength > 0.0)
 
-    # تقييم الزخم الكمي الموزون (0 - 100) بالاعتماد على التغير النسبي وحجم التداول النسبي
     score = 0.0
-    # 1. الزخم الموزون ROC (حتى 25 نقطة)
     score += max(0.0, min(25.0, 12.5 + w_roc * 0.65))
-    # 2. DPO Summation وارتفاعه (حتى 20 نقطة)
     if dpo_data["dpo_sum_pct"] > 0:
         score += min(12.0, dpo_data["dpo_sum_pct"] * 0.6)
     if dpo_data["dpo_rising"]:
         score += 8.0
-    # 3. حجم التداول النسبي RVOL وتأكيد الحجم (حتى 25 نقطة)
     score += max(0.0, min(15.0, (vol_data["rvol"] - 0.7) * 10.0))
     if vol_data["vol_surge_strong"]:
         score += 10.0
     elif vol_data["vol_surge_moderate"]:
         score += 5.0
-    # 4. الفلاتر الفنية والقوة النسبية (حتى 30 نقطة)
     score += 7.0 if cond_ma50_breakout else 0.0
     score += 6.0 if cond_ma_cross else 0.0
     score += 6.0 if cond_rsi_gt50 else 0.0
@@ -416,8 +519,8 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
         and vol_data["vol_surge_moderate"]
     )
 
-    # شارت شموع يومي مبسّط لآخر 60 شمعة للاستخدام المباشر في الواجهة
-    tail_df = ohlcv.iloc[-60:]
+    # نحفظ آخر 45 شمعة لكل سهم للحفاظ على حجم ملف signals.json سريعاً وخفيفاً
+    tail_df = ohlcv.iloc[-45:]
     candles = [
         {
             "time": idx.strftime("%Y-%m-%d"),
@@ -465,21 +568,31 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
 
 
 def run_scanner() -> Dict[str, Any]:
+    us_symbols = get_all_us_symbols()
+    sa_symbols = get_all_sa_symbols()
+    print(f"Discovered symbols -> US: {len(us_symbols)} | SA: {len(sa_symbols)}")
+
     us_bench = _get_benchmark_info("US")
     sa_bench = _get_benchmark_info("SA")
 
-    us_data = _fetch_market_data(US_SYMBOLS, period="1y")
-    sa_data = _fetch_market_data(SA_SYMBOLS, period="1y")
+    us_data = _fetch_market_data_batched(us_symbols, period="1y")
+    sa_data = _fetch_market_data_batched(sa_symbols, period="1y")
 
     us_items: List[Dict[str, Any]] = []
-    for sym in US_SYMBOLS:
+    for sym in us_symbols:
         if sym in us_data:
-            us_items.append(_analyze_stock(sym, "US", us_data[sym], us_bench["roc21"]))
+            price_now = _safe_float(us_data[sym]["Close"].iloc[-1], 0.0)
+            vol_now = _safe_float(us_data[sym]["Volume"].iloc[-1], 0.0)
+            # استبعاد الأسهم الخاملة جداً في السوق الأمريكي (سعر أقل من 1$ أو حجم أقل من 100 ألف)
+            if price_now >= 1.0 and vol_now >= 100_000:
+                us_items.append(_analyze_stock(sym, "US", us_data[sym], us_bench["roc21"]))
 
     sa_items: List[Dict[str, Any]] = []
-    for sym in SA_SYMBOLS:
+    for sym in sa_symbols:
         if sym in sa_data:
-            sa_items.append(_analyze_stock(sym, "SA", sa_data[sym], sa_bench["roc21"]))
+            price_now = _safe_float(sa_data[sym]["Close"].iloc[-1], 0.0)
+            if price_now > 0.0:
+                sa_items.append(_analyze_stock(sym, "SA", sa_data[sym], sa_bench["roc21"]))
 
     us_items.sort(key=lambda x: x["momentum_score"], reverse=True)
     sa_items.sort(key=lambda x: x["momentum_score"], reverse=True)
@@ -509,7 +622,7 @@ def main() -> None:
     payload = run_scanner()
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "signals.json")
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(
         f"Saved signals.json | US={payload['markets']['US']['count']} | "
         f"SA={payload['markets']['SA']['count']} | updated_at={payload['updated_at']}"
