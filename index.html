@@ -3,2179 +3,780 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TURKI — رادار الأسهم الصغيرة واستراتيجية الزخم</title>
+  <title>رادار TURKI — استراتيجية الزخم والارتداد النسبي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #080c14;
-      --panel: #0f1623;
-      --panel-2: #141d2e;
-      --card: #182236;
-      --border: #243047;
-      --text: #f1f5f9;
-      --muted: #8b9bb4;
-      --orange: #f97316;
-      --orange-soft: rgba(249, 115, 22, 0.16);
-      --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.15);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.15);
+      --bg: #080d16;
+      --panel: #0f1726;
+      --panel-2: #142034;
+      --border: #22324d;
+      --text: #e6eefc;
+      --muted: #8fa3c4;
+      --accent: #38bdf8;
+      --green: #10b981;
       --amber: #f59e0b;
-      --blue: #38bdf8;
-      --blue-soft: rgba(56, 189, 248, 0.14);
-      --ui-scale: 1;
+      --red: #ef4444;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      background: var(--bg);
+      font-family: "Tajawal", sans-serif;
+      background: radial-gradient(circle at top right, #12213a 0%, var(--bg) 55%);
       color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-      padding: calc(14px * var(--ui-scale));
-      font-size: calc(13px * var(--ui-scale));
+      min-height: 100vh;
     }
+
+    .mono { font-family: "IBM Plex Mono", monospace; }
 
     .container {
-      max-width: 1560px;
+      max-width: 1440px;
       margin: 0 auto;
-      display: grid;
-      gap: calc(12px * var(--ui-scale));
+      padding: 18px;
     }
 
-    .header {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: calc(14px * var(--ui-scale)) calc(18px * var(--ui-scale));
+    .topbar {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
     }
 
-    .brand-tag {
-      color: var(--orange);
-      font-size: calc(11px * var(--ui-scale));
-      font-weight: 800;
-      letter-spacing: 0.6px;
-    }
-
-    .header h1 {
-      margin: 2px 0;
-      font-size: calc(20px * var(--ui-scale));
-      font-weight: 800;
-    }
-
-    .header p {
+    .brand h1 {
       margin: 0;
-      color: var(--muted);
-      font-size: calc(12px * var(--ui-scale));
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .status-pill {
-      color: var(--muted);
-      font-size: calc(12px * var(--ui-scale));
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 8px;
-    }
-
-    .status-pill.live {
-      color: var(--green);
-      border-color: rgba(34, 197, 94, 0.4);
-      background: var(--green-soft);
-    }
-
-    .btn {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: calc(7px * var(--ui-scale)) calc(12px * var(--ui-scale));
-      font-size: calc(12px * var(--ui-scale));
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s ease;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn:hover { border-color: var(--orange); }
-    .btn:disabled { opacity: 0.6; cursor: wait; }
-
-    .btn.orange {
-      background: var(--orange);
-      border-color: var(--orange);
-      color: #0b0f17;
-    }
-
-    .drawer-box {
-      background: var(--panel);
-      border: 1px solid var(--orange);
-      border-radius: 12px;
-      padding: 12px 16px;
-      display: none;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .drawer-box.open { display: flex; }
-
-    .drawer-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      flex: 1;
-      min-width: 260px;
-    }
-
-    .market-pulse {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: calc(11px * var(--ui-scale)) calc(16px * var(--ui-scale));
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .pulse-cards {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      flex: 1;
-    }
-
-    .pulse-item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 7px 12px;
-      min-width: 155px;
-      display: grid;
-      gap: 2px;
-    }
-
-    .pulse-item .p-label {
-      color: var(--muted);
-      font-size: calc(11px * var(--ui-scale));
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .pulse-item .p-val {
-      font-size: calc(14px * var(--ui-scale));
+      font-size: 20px;
       font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      color: #ffffff;
     }
 
-    .pulse-item .p-sub {
-      font-size: calc(11px * var(--ui-scale));
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 13px;
       color: var(--muted);
     }
 
-    .regime-pill {
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: calc(12px * var(--ui-scale));
-      font-weight: 800;
-      border: 1px solid transparent;
-    }
-
-    .regime-pill.bull {
-      background: var(--green-soft);
-      color: var(--green);
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .regime-pill.bear {
-      background: var(--red-soft);
-      color: var(--red);
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-
-    .regime-pill.neutral {
-      background: var(--orange-soft);
-      color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    .filter-bar {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
-      align-items: end;
-    }
-
-    .field { display: grid; gap: 5px; }
-
-    .field label {
-      color: var(--muted);
-      font-size: calc(11px * var(--ui-scale));
-      font-weight: 600;
-    }
-
-    .input, .seg-group {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      height: calc(36px * var(--ui-scale));
-      padding: 0 10px;
-      font-size: calc(13px * var(--ui-scale));
-      width: 100%;
-    }
-
-    .seg-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .seg-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: calc(12px * var(--ui-scale));
-      cursor: pointer;
-    }
-
-    .seg-btn.active {
-      background: var(--orange);
-      color: #0b0f17;
-    }
-
-    .add-row { display: flex; gap: 6px; }
-    .add-price-input { max-width: 86px; }
-
-    .tech-bar {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: calc(10px * var(--ui-scale)) calc(16px * var(--ui-scale));
+    .pulse-strip {
       display: flex;
       flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pulse-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .pulse-pill strong {
+      display: block;
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      margin-bottom: 16px;
     }
 
-    .tech-chips {
+    .btn-group {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
     }
 
-    .tech-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
+    button, select, input {
+      font-family: "Tajawal", sans-serif;
+      background: var(--panel);
       color: var(--text);
-      padding: calc(6px * var(--ui-scale)) calc(11px * var(--ui-scale));
-      border-radius: 8px;
-      font-size: calc(12px * var(--ui-scale));
-      font-weight: 700;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 13px;
       cursor: pointer;
-      user-select: none;
-      transition: 0.15s ease;
     }
 
-    .tech-chip:hover { border-color: var(--orange); }
-
-    .tech-chip.active {
-      background: var(--green-soft);
-      border-color: var(--green);
-      color: var(--green);
+    button.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
     }
-
-    .tech-chip input { accent-color: var(--green); cursor: pointer; margin: 0; }
 
     .main-grid {
       display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: calc(12px * var(--ui-scale));
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
       align-items: start;
     }
 
-    @media (max-width: 1024px) {
+    @media (max-width: 1120px) {
       .main-grid { grid-template-columns: 1fr; }
     }
 
-    .panel {
+    .card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: calc(14px * var(--ui-scale));
-      display: grid;
-      gap: 10px;
+      border-radius: 14px;
+      padding: 16px;
     }
 
-    .panel-title {
+    .card-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
       gap: 8px;
-      flex-wrap: wrap;
     }
 
-    .panel-title h2 {
+    .card-title {
       margin: 0;
-      font-size: calc(15px * var(--ui-scale));
-      font-weight: 800;
+      font-size: 15px;
+      font-weight: 700;
     }
 
-    .panel-sub {
-      color: var(--muted);
-      font-size: calc(11px * var(--ui-scale));
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 640px;
+      overflow-y: auto;
     }
 
-    .table-wrap { overflow-x: auto; }
-
-    table { width: 100%; border-collapse: collapse; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
 
     th, td {
-      padding: calc(9px * var(--ui-scale)) calc(8px * var(--ui-scale));
-      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(34, 50, 77, 0.65);
       text-align: right;
       white-space: nowrap;
     }
 
     th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-2);
       color: var(--muted);
-      font-size: calc(11px * var(--ui-scale));
       font-weight: 700;
+      z-index: 2;
+    }
+
+    tr.stock-row {
       cursor: pointer;
-      user-select: none;
+      transition: background 0.15s ease;
     }
 
-    th:hover { color: var(--text); }
-
-    tbody tr { cursor: pointer; transition: 0.12s ease; }
-    tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
-
-    tbody tr.selected {
-      background: rgba(249, 115, 22, 0.10);
-      outline: 1px solid rgba(249, 115, 22, 0.45);
+    tr.stock-row:hover {
+      background: rgba(56, 189, 248, 0.08);
     }
 
-    .star-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: calc(15px * var(--ui-scale));
-      cursor: pointer;
-      padding: 0 2px;
-      line-height: 1;
+    tr.stock-row.selected {
+      background: rgba(56, 189, 248, 0.16);
     }
 
-    .star-btn.pinned { color: var(--amber); }
-
-    .sym-cell strong {
+    .grade-badge {
       display: inline-block;
-      font-size: calc(13px * var(--ui-scale));
-      color: var(--text);
-      margin-left: 6px;
-    }
-
-    .sym-cell span {
-      display: inline-block;
-      font-size: calc(11px * var(--ui-scale));
-      color: var(--muted);
-      max-width: 150px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      vertical-align: bottom;
-    }
-
-    .price-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--blue-soft);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--blue);
-      padding: 4px 9px;
-      border-radius: 7px;
-      font-weight: 800;
-      font-size: calc(13px * var(--ui-scale));
-      cursor: pointer;
-      transition: 0.15s ease;
-      direction: ltr;
-    }
-
-    .price-trigger:hover { background: var(--blue); color: #070b12; }
-
-    .ltr-num { direction: ltr; display: inline-block; }
-    .up { color: var(--green); font-weight: 700; }
-    .down { color: var(--red); font-weight: 700; }
-    .amber { color: var(--amber); font-weight: 700; }
-
-    .score-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 44px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-weight: 800;
-      font-size: calc(12px * var(--ui-scale));
-      border: 1px solid transparent;
-    }
-
-    .score-pill.high {
-      background: var(--green-soft);
-      color: var(--green);
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .score-pill.mid {
-      background: var(--orange-soft);
-      color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    .score-pill.low {
-      background: rgba(139, 155, 180, 0.14);
-      color: var(--muted);
-      border-color: rgba(139, 155, 180, 0.3);
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: calc(11px * var(--ui-scale));
-      font-weight: 700;
-      background: var(--orange-soft);
-      color: var(--orange);
-      border: 1px solid rgba(249, 115, 22, 0.35);
-    }
-
-    .badge.green {
-      background: var(--green-soft);
-      color: var(--green);
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .badge.red {
-      background: var(--red-soft);
-      color: var(--red);
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-
-    .badge.gray {
-      background: rgba(139, 155, 180, 0.14);
-      color: var(--muted);
-      border-color: rgba(139, 155, 180, 0.3);
-    }
-
-    .mini-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-
-    .mini-tag {
-      font-size: calc(10px * var(--ui-scale));
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-
-    .mini-tag.ok {
-      background: var(--green-soft);
-      border-color: rgba(34, 197, 94, 0.35);
-      color: var(--green);
-      font-weight: 700;
-    }
-
-    .mini-tag.hi {
-      background: var(--blue-soft);
-      border-color: rgba(56, 189, 248, 0.35);
-      color: var(--blue);
-      font-weight: 700;
-    }
-
-    .div-alert {
-      background: var(--red-soft);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: calc(11px * var(--ui-scale));
-      font-weight: 700;
-    }
-
-    .plan-inputs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .plan-metrics {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .metric-item span {
-      display: block;
-      color: var(--muted);
-      font-size: calc(11px * var(--ui-scale));
-    }
-
-    .metric-item strong {
-      font-size: calc(14px * var(--ui-scale));
-      font-weight: 800;
-    }
-
-    .tech-info-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: grid;
-      gap: 8px;
-    }
-
-    .history-list { display: grid; gap: 6px; }
-
-    .hist-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: calc(12px * var(--ui-scale));
-    }
-
-    .lab-badge {
-      padding: 3px 9px;
+      padding: 2px 8px;
       border-radius: 999px;
-      font-size: calc(11px * var(--ui-scale));
-      font-weight: 700;
+      font-weight: 800;
+      font-size: 12px;
     }
 
-    .lab-badge.pinned {
-      background: var(--green-soft);
-      color: var(--green);
-      border: 1px solid rgba(34, 197, 94, 0.35);
+    .grade-aplus, .grade-a {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
     }
 
-    .lab-badge.unpinned {
-      background: var(--red-soft);
-      color: var(--red);
-      border: 1px solid rgba(239, 68, 68, 0.35);
+    .grade-b {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
     }
 
-    .footer-note {
+    .grade-c {
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .visual-chart-box {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      color: var(--muted);
-      font-size: calc(11px * var(--ui-scale));
-      line-height: 1.6;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
     }
 
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 6, 12, 0.82);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 1000;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 1080px;
-      padding: 16px;
-      display: grid;
-      gap: 12px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    }
-
-    .modal-top {
+    .chart-overlay-tags {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
 
-    .modal-body {
-      background: #070b12;
+    .vtag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid var(--border);
+    }
+
+    .vtag.ok { border-color: rgba(16, 185, 129, 0.5); color: #34d399; }
+    .vtag.mid { border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }
+    .vtag.alert { border-color: rgba(239, 68, 68, 0.5); color: #f87171; }
+
+    canvas {
+      width: 100%;
+      height: 210px;
+      display: block;
+      background: #09101d;
       border-radius: 10px;
-      height: 450px;
+      border: 1px solid rgba(34, 50, 77, 0.8);
+    }
+
+    .dpo-bar-wrap {
+      margin-top: 10px;
+    }
+
+    .dpo-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .dpo-track {
       position: relative;
+      height: 10px;
+      background: #09101d;
+      border-radius: 999px;
+      border: 1px solid var(--border);
       overflow: hidden;
     }
 
-    .modal-body canvas, .modal-body iframe {
-      width: 100%;
+    .dpo-fill {
       height: 100%;
-      border: 0;
-      display: block;
+      background: linear-gradient(90deg, #f59e0b 0%, #38bdf8 55%, #10b981 100%);
     }
 
-    .legend-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: calc(12px * var(--ui-scale));
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .metric-box {
+      background: var(--panel-2);
+      border: 1px solid rgba(34, 50, 77, 0.8);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .metric-box span {
+      display: block;
+      font-size: 11px;
       color: var(--muted);
     }
 
-    .dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      margin-left: 5px;
+    .metric-box strong {
+      font-size: 14px;
+      margin-top: 3px;
+      display: block;
     }
 
-    .empty-state { text-align: center; padding: 24px; color: var(--muted); }
+    .calc-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .calc-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .calc-inputs label {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .calc-inputs input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 6px 8px;
+    }
+
+    .calc-results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-size: 12px;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <header class="header">
-      <div>
-        <div class="brand-tag">TURKI</div>
-        <h1>رادار الأسهم الصغيرة واستراتيجية الزخم</h1>
-        <p>مرشحو اليوم المختبرون بأثر رجعي وتاريخ الإشارة على خمس سنوات بعد خصم التكاليف.</p>
+    <header class="topbar">
+      <div class="brand">
+        <h1>رادار TURKI — استراتيجية الزخم والارتداد النسبي</h1>
+        <p id="updatedAtText">جاري تحميل بيانات الإشارات...</p>
       </div>
-      <div class="header-actions">
-        <span class="status-pill" id="scan-summary">جاري تحميل بيانات السوق...</span>
-        <button class="btn" id="font-dec-btn" title="تصغير الخط والشكل">A-</button>
-        <button class="btn" id="font-inc-btn" title="تكبير الخط والشكل">A+</button>
-        <button class="btn" id="edit-market-btn">تحديث المؤشر والسيولة</button>
-        <button class="btn" id="api-key-btn">مفتاح الأسعار</button>
-        <button class="btn orange" id="rescan-btn">فحص جديد</button>
-        <button class="btn" id="snap-page-btn">الرادار القماشي</button>
-      </div>
+      <div class="pulse-strip" id="pulseStrip"></div>
     </header>
 
-    <section class="drawer-box" id="api-drawer">
-      <div class="drawer-controls">
-        <input class="input" style="max-width:340px;" type="text" id="finnhub-key-input" placeholder="الصق مفتاح Finnhub API هنا (اختياري)..." />
-        <button class="btn orange" id="save-api-key-btn">حفظ المفتاح</button>
-        <button class="btn" id="clear-api-key-btn">مسح</button>
-      </div>
-      <span class="panel-sub">المصدر الأساسي هو <code>signals.json</code> المحدّث تلقائياً من <code>scanner.py</code>؛ والمفتاح هنا لتحديث السعر اللحظي الإضافي.</span>
-    </section>
-
-    <section class="drawer-box" id="market-drawer">
-      <div class="drawer-controls" id="market-edit-fields"></div>
-      <button class="btn orange" id="save-market-pulse-btn">تطبيق القيم</button>
-    </section>
-
-    <section class="market-pulse" id="market-pulse-bar">
-      <div class="pulse-cards" id="pulse-cards"></div>
-      <div id="market-regime-badge" class="regime-pill neutral">حالة السوق: متوازن</div>
-    </section>
-
-    <section class="filter-bar">
-      <div class="field">
-        <label>السوق</label>
-        <div class="seg-group">
-          <button class="seg-btn active" data-market="US">الأمريكي</button>
-          <button class="seg-btn" data-market="KSA">السعودي</button>
-        </div>
+    <div class="controls-bar">
+      <div class="btn-group" id="marketButtons">
+        <button class="active" data-market="ALL">الكل</button>
+        <button data-market="KSA">السوق السعودي (تاسي)</button>
+        <button data-market="US">السوق الأمريكي</button>
       </div>
 
-      <div class="field">
-        <label>الوضع الكمّي</label>
-        <div class="seg-group">
-          <button class="seg-btn active" data-mode="momentum">اختراق زخم</button>
-          <button class="seg-btn" data-mode="rebound">ارتداد كمّي</button>
-        </div>
+      <div class="btn-group" id="strategyFilterButtons">
+        <button class="active" data-filter="ALL">كل الفرص</button>
+        <button data-filter="LEADER">زخم قيادي / أولي</button>
+        <button data-filter="BOUNCE">ارتداد / تراجع فردي</button>
+        <button data-filter="ANGLE60">زاوية صعود ≥ 60°</button>
+        <button data-filter="VOL_SPURT">اندفاع / تراكم حجم</button>
       </div>
 
-      <div class="field">
-        <label>مدة الصفقة (شموع)</label>
-        <input class="input" type="number" id="hold-bars" min="1" max="30" value="3" />
-      </div>
-
-      <div class="field">
-        <label id="min-price-label">أقل سعر ($)</label>
-        <input class="input" type="number" id="min-price" step="0.1" min="0" value="1" />
-      </div>
-
-      <div class="field">
-        <label>أقل تغير %</label>
-        <input class="input" type="number" id="min-change" step="0.5" value="-50" />
-      </div>
-
-      <div class="field">
-        <label id="min-dvol-label">أقل سيولة ($M)</label>
-        <input class="input" type="number" id="min-dollar-vol" step="1" min="0" value="0" />
-      </div>
-
-      <div class="field">
-        <label>أقل نقاط زخم (0-100)</label>
-        <input class="input" type="number" id="min-score" min="0" max="100" step="5" value="0" />
-      </div>
-
-      <div class="field">
-        <label>تكلفة الصفقة %</label>
-        <input class="input" type="number" id="fee-pct" step="0.05" min="0" value="0.2" />
-      </div>
-
-      <div class="field" style="grid-column: span 2;">
-        <label>أضف رمزاً وسعراً (اختياري)</label>
-        <div class="add-row">
-          <input class="input" type="text" id="new-symbol-input" placeholder="الرمز: WFF أو 1120" />
-          <input class="input add-price-input" type="number" id="new-price-input" step="0.01" min="0.01" placeholder="السعر" />
-          <button class="btn" id="add-symbol-btn">إضافة</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="tech-bar">
-      <div class="tech-chips">
-        <span class="panel-sub" style="font-weight:700; color:var(--orange);">شروط المؤشرات الفنية:</span>
-        <label class="tech-chip" id="chip-sma50">
-          <input type="checkbox" data-tech="sma50Cross" />
-          <span>اختراق متوسط 50</span>
-        </label>
-        <label class="tech-chip" id="chip-golden">
-          <input type="checkbox" data-tech="goldenCross" />
-          <span>تقاطع 50 مع 200</span>
-        </label>
-        <label class="tech-chip" id="chip-rsi50">
-          <input type="checkbox" data-tech="rsiAbove50" />
-          <span>RSI اخترق 50</span>
-        </label>
-        <label class="tech-chip" id="chip-macd">
-          <input type="checkbox" data-tech="macdBuy" />
-          <span>إشارة دخول MACD</span>
-        </label>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <select class="input" id="tech-logic-mode" style="height:32px; width:auto; font-size:12px;">
-          <option value="ALL">تحقق كل الشروط المحددة (AND)</option>
-          <option value="ANY">تحقق أي شرط محدد (OR)</option>
+      <div class="btn-group">
+        <input type="search" id="searchInput" placeholder="بحث بالرمز أو الاسم..." />
+        <select id="sortSelect">
+          <option value="score">الترتيب: الأعلى جاهزية (Score)</option>
+          <option value="angle">الترتيب: زاوية الصعود</option>
+          <option value="rvol">الترتيب: الحجم النسبي (RVOL)</option>
+          <option value="spread">الترتيب: التفوق على تاسي</option>
+          <option value="change">الترتيب: التغير اليومي %</option>
         </select>
-        <button class="btn" id="reset-tech-btn" style="padding:5px 10px;">مسح الفلاتر</button>
       </div>
-    </section>
+    </div>
 
     <div class="main-grid">
-      <section class="panel" id="radar-panel">
-        <div class="panel-title">
-          <h2 id="radar-heading">مرشحو اليوم — السوق الأمريكي</h2>
-          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-            <label style="font-size:11px; color:var(--amber); font-weight:700; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-              <input type="checkbox" id="watchlist-only-chk" /> المفضلة فقط ★
-            </label>
-            <label style="font-size:11px; color:var(--muted); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-              <input type="checkbox" id="matched-only-chk" /> المطابقة للشروط فقط
-            </label>
-            <span class="panel-sub">اضغط السهم لمعلوماته • اضغط <strong>السعر</strong> للشارت.</span>
-          </div>
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">قائمة الأسهم والمراقبة (<span id="visibleCount">0</span>)</h2>
         </div>
-
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th style="width:28px;">★</th>
-                <th data-sort="symbol">السهم <span class="sort-ind"></span></th>
-                <th data-sort="price">السعر (شارت) <span class="sort-ind"></span></th>
-                <th data-sort="changePct">التغير % <span class="sort-ind"></span></th>
-                <th data-sort="rvol">الحجم النسبي <span class="sort-ind"></span></th>
-                <th data-sort="dollarVolM">السيولة النقدية <span class="sort-ind"></span></th>
-                <th data-sort="quantScore">نقاط الزخم <span class="sort-ind">▼</span></th>
-                <th>النمط والقطاع</th>
-                <th data-sort="signal">الإشارات <span class="sort-ind"></span></th>
+                <th>السهم</th>
+                <th>السعر</th>
+                <th>التغير</th>
+                <th>الدرجة</th>
+                <th>الزاوية</th>
+                <th>سلوك الحجم</th>
+                <th>طور الزخم</th>
+                <th>تفوق تاسي</th>
               </tr>
             </thead>
-            <tbody id="radar-tbody"></tbody>
+            <tbody id="stocksTableBody"></tbody>
           </table>
-        </div>
-        <div class="panel-sub" id="quant-formula-note">
-          المعادلة الرباعية (100): RVOL (35) + الزخم المعياري Change÷ATR% (30) + جودة الإغلاق (20) + السيولة النقدية (15) — مع دمج أنماط MO وتفوق تاسي واتساع القطاع.
         </div>
       </section>
 
-      <aside class="panel" id="plan-panel">
-        <div class="panel-title">
-          <div>
-            <h2 id="plan-title">معلومات وخطة الصفقة</h2>
-            <span class="panel-sub" id="plan-company">—</span>
-          </div>
-          <button class="btn orange" id="open-selected-chart-btn" style="padding:5px 10px;">فتح الشارت</button>
+      <aside class="card" id="detailPanel">
+        <div class="card-header">
+          <h2 class="card-title" id="detailTitle">اختر سهماً لعرض التحليل البصري</h2>
+          <span class="grade-badge grade-a" id="detailGrade">—</span>
         </div>
 
-        <div id="plan-divergence-box"></div>
-        <div class="tech-info-box" id="plan-tech-snapshot"></div>
+        <div class="visual-chart-box">
+          <div class="chart-overlay-tags" id="chartOverlayTags"></div>
+          <canvas id="priceCanvas" width="520" height="210"></canvas>
 
-        <div class="plan-inputs">
-          <div class="field">
-            <label id="capital-label">رأس المال ($)</label>
-            <input class="input" type="number" id="capital-input" value="10000" min="100" step="100" />
-          </div>
-          <div class="field">
-            <label>مخاطرة الصفقة %</label>
-            <input class="input" type="number" id="risk-input" value="1" min="0.1" max="10" step="0.1" />
+          <div class="dpo-bar-wrap">
+            <div class="dpo-bar-labels">
+              <span>قاع النطاق (BANA)</span>
+              <span id="dpoPosLabel">موقع DPO: —%</span>
+              <span>سقف النطاق (SAND)</span>
+            </div>
+            <div class="dpo-track">
+              <div class="dpo-fill" id="dpoRangeBar" style="width: 50%;"></div>
+            </div>
           </div>
         </div>
 
-        <div class="plan-metrics" id="plan-metrics"></div>
+        <div class="metrics-grid" id="metricsGrid"></div>
 
-        <div class="panel-title">
-          <strong style="font-size:13px;" id="hist-heading">أداء رادارنا وتاريخياً بعد 3 شموع</strong>
+        <div class="calc-box">
+          <strong>حاسبة المخاطرة وحجم الصفقة (ATR)</strong>
+          <div class="calc-inputs">
+            <label>
+              رأس المال
+              <input type="number" id="capitalInput" value="100000" step="1000" />
+            </label>
+            <label>
+              مخاطرة %
+              <input type="number" id="riskPctInput" value="1.5" step="0.25" />
+            </label>
+            <label>
+              مضاعف الوقف (ATR)
+              <input type="number" id="stopMultInput" value="1.5" step="0.25" />
+            </label>
+          </div>
+          <div class="calc-results" id="calcResults"></div>
         </div>
-        <div class="history-list" id="plan-history"></div>
       </aside>
     </div>
-
-    <section class="panel" id="lab-panel">
-      <div class="panel-title">
-        <div>
-          <h2 id="lab-heading">المختبر — السوق الأمريكي بعد 3 شموع</h2>
-          <div class="panel-sub">اختبار على افتتاح اليوم التالي والبيع على إغلاق الشمعة المحددة بعد خصم التكاليف على خمس سنوات.</div>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>الاستراتيجية</th>
-              <th>الحكم</th>
-              <th>نسبة الفوز</th>
-              <th>متوسط العائد</th>
-              <th>متوسط الخسارة</th>
-              <th>ربح ÷ خسارة</th>
-              <th>أقصى سلسلة خسائر</th>
-              <th>الصفقات</th>
-              <th>النصف الأول / الثاني</th>
-            </tr>
-          </thead>
-          <tbody id="lab-tbody"></tbody>
-        </table>
-      </div>
-
-      <div class="footer-note">
-        المثبت = 30 صفقة فأكثر، متوسط موجب، ربح ÷ خسارة ≥ 1.2، وتماسك النصفين. هذه أداة تعليمية وليست توصية استثمارية.
-      </div>
-    </section>
   </div>
 
-  <div class="modal-backdrop" id="chart-modal">
-    <div class="modal" id="chart-modal-box">
-      <div class="modal-top">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button class="btn" id="close-modal-btn">✕</button>
-          <strong id="modal-ticker" style="font-size:16px;">—</strong>
-          <span id="modal-chg" class="down">0.0%</span>
-          <span id="modal-name" class="panel-sub">—</span>
+  <script>
+    let allStocks = [];
+    let marketPulse = null;
+    let activeMarket = "ALL";
+    let activeFilter = "ALL";
+    let searchQuery = "";
+    let sortBy = "score";
+    let selectedStockId = null;
+
+    function fmtNum(v, dec = 2) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+      return Number(v).toFixed(dec);
+    }
+
+    function fmtVolBehavior(b) {
+      if (b === "VOLUME_SPURT") return { text: "SPURT اندفاع", cls: "ok" };
+      if (b === "VOLUME_BUILDUP") return { text: "BUILDUP تراكم", cls: "ok" };
+      if (b === "VOLUME_DRIES_UP") return { text: "DRIES UP جفاف", cls: "alert" };
+      return { text: "عادي", cls: "mid" };
+    }
+
+    function fmtPhase(p) {
+      const map = {
+        "BREAKOUT_EXPANSION": "اختراق واندفاع",
+        "PULLBACK_CONTINUATION": "تراجع واختبار",
+        "PRE_BREAKOUT_ACCUMULATION": "تجميع جانبي",
+        "STANDARD_FLOW": "مسار عادي"
+      };
+      return map[p] || p || "—";
+    }
+
+    function gradeClass(g) {
+      if (g === "A+") return "grade-aplus";
+      if (g === "A") return "grade-a";
+      if (g === "B") return "grade-b";
+      return "grade-c";
+    }
+
+    function renderPulse() {
+      const el = document.getElementById("pulseStrip");
+      if (!marketPulse) return;
+      const ksa = marketPulse.KSA || {};
+      const us = marketPulse.US || {};
+      el.innerHTML = `
+        <div class="pulse-pill">
+          <span>مؤشر تاسي (TASI)</span>
+          <strong class="mono ${(ksa.tasiChg || 0) >= 0 ? "pos" : "neg"}">
+            ${fmtNum(ksa.tasiLevel, 2)} (${(ksa.tasiChg || 0) >= 0 ? "+" : ""}${fmtNum(ksa.tasiChg, 2)}%)
+          </strong>
         </div>
-
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <a class="btn" id="modal-tv-link" target="_blank" rel="noopener">فتح في TradingView</a>
-          <button class="btn" id="modal-snap-btn">نسخ / لقط هذا السهم</button>
-          <div class="seg-group" style="width:210px;">
-            <button class="seg-btn active" id="mode-live-chart">شارت لحظي</button>
-            <button class="seg-btn" id="mode-radar-chart">شارت الرادار</button>
-          </div>
+        <div class="pulse-pill">
+          <span>اتساع تاسي (&gt;SMA50)</span>
+          <strong class="mono">${fmtNum(ksa.tasiBreadthPct, 1)}% (${ksa.tasiBreadthZone || "—"})</strong>
         </div>
-      </div>
-
-      <div class="modal-body" id="modal-chart-area"></div>
-
-      <div class="legend-bar" id="modal-legend"></div>
-      <div class="footer-note" id="modal-signal-note"></div>
-    </div>
-  </div>
-
-  <script type="module">
-    const TURKI_CONFIG = {
-      liveQuote: {
-        finnhubApiKey: "",
-        signalsJsonUrl: "./signals.json"
-      },
-      marketPulse: {
-        US: {
-          spyPrice: 598.40,
-          spyChg: 0.45,
-          qqqPrice: 514.20,
-          qqqChg: 0.72,
-          iwmPrice: 236.80,
-          iwmChg: 0.95,
-          vix: 14.8,
-          liquidityText: "$184.5B سيولة السوق"
-        },
-        KSA: {
-          tasiLevel: 12145.60,
-          tasiChg: 0.62,
-          tasiBreadthPct: 52.0,
-          tasiBreadthZone: "NEUTRAL",
-          liquiditySarB: 6.85,
-          advancingCount: 148,
-          decliningCount: 74
-        }
-      },
-      rules: {
-        minRvol: 1.5,
-        minVolumeM: 1.0,
-        maxPrice: 5000.0,
-        rvolCap: 5.0,
-        rvolWeight: 35,
-        atrMultipleCap: 2.5,
-        atrMomentumWeight: 30,
-        closeQualityWeight: 20,
-        dollarVolCapM: 50.0,
-        dollarVolWeight: 15
-      },
-      defaults: {
-        market: "US",
-        quantMode: "momentum",
-        holdBars: 3,
-        minPrice: 1.0,
-        minChange: -50,
-        minDollarVol: 0,
-        minScore: 0,
-        feePct: 0.2,
-        capital: 10000,
-        riskPct: 1.0,
-        uiScale: 1.0
-      },
-      stocks: [],
-      labStrategies: [
-        {
-          name: "اختراق بعد انخفاض",
-          desc: "إغلاق فوق أعلى 20 يوماً بعد هبوط من النصف المتوسط",
-          pinned: false,
-          winRate: "36%",
-          avgRet: "-1.3%",
-          avgWin: "+9.8%",
-          avgLoss: "-9.4%",
-          pf: "1.0",
-          maxStreak: "12",
-          trades: 202,
-          split: "-1.4% / -1.0%"
-        },
-        {
-          name: "اختراق صحيح +3",
-          desc: "إغلاق فوق أعلى 20 يوماً بحجم ≥ 1.5× وارتفاع ≥ +3%",
-          pinned: false,
-          winRate: "38%",
-          avgRet: "-1.3%",
-          avgWin: "+12.1%",
-          avgLoss: "-11.7%",
-          pf: "1.0",
-          maxStreak: "12",
-          trades: 599,
-          split: "-1.3% / -1.0%"
-        },
-        {
-          name: "قممية صعود +6%",
-          desc: "شمعة صاعدة ≥ +6% قريبة من القمة في الربع الأعلى من نطاق اليوم",
-          pinned: true,
-          winRate: "47%",
-          avgRet: "+1.9%",
-          avgWin: "+12.7%",
-          avgLoss: "-9.1%",
-          pf: "1.4",
-          maxStreak: "14",
-          trades: 759,
-          split: "+0.5% / +1.9%"
-        },
-        {
-          name: "الارتداد",
-          desc: "هبوط ≥ 8% ثم كسر بحجم 2× النصف المتوسط (مضاربة ارتدادية)",
-          pinned: false,
-          winRate: "43%",
-          avgRet: "-1.5%",
-          avgWin: "+12.5%",
-          avgLoss: "-11.5%",
-          pf: "1.1",
-          maxStreak: "17",
-          trades: 774,
-          split: "-0.2% / -2.8%"
-        },
-        {
-          name: "استمرار الزخم الأولي",
-          desc: "ثلاث شمعات متتالية فوق المتوسط 10، إغلاق قوي دون فجوة استنزاف",
-          pinned: true,
-          winRate: "46%",
-          avgRet: "+1.6%",
-          avgWin: "+14.0%",
-          avgLoss: "-11.3%",
-          pf: "1.2",
-          maxStreak: "19",
-          trades: 221,
-          split: "-1.0% / +2.1%"
-        }
-      ]
-    };
-
-    const STORAGE_KEY = "turki_radar_state_v12";
-
-    function loadSavedState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (_) {
-        return {};
-      }
-    }
-
-    const saved = loadSavedState();
-
-    const pulseData = {
-      US: { ...TURKI_CONFIG.marketPulse.US, ...(saved.pulseUS || {}) },
-      KSA: { ...TURKI_CONFIG.marketPulse.KSA, ...(saved.pulseKSA || {}) }
-    };
-
-    const state = {
-      market: saved.market || TURKI_CONFIG.defaults.market,
-      quantMode: saved.quantMode || TURKI_CONFIG.defaults.quantMode,
-      holdBars: Number(saved.holdBars) || TURKI_CONFIG.defaults.holdBars,
-      minPrice: saved.minPrice !== undefined ? Number(saved.minPrice) : TURKI_CONFIG.defaults.minPrice,
-      minChange: saved.minChange !== undefined ? Number(saved.minChange) : TURKI_CONFIG.defaults.minChange,
-      minDollarVol: saved.minDollarVol !== undefined ? Number(saved.minDollarVol) : TURKI_CONFIG.defaults.minDollarVol,
-      minScore: saved.minScore !== undefined ? Number(saved.minScore) : TURKI_CONFIG.defaults.minScore,
-      feePct: saved.feePct !== undefined ? Number(saved.feePct) : TURKI_CONFIG.defaults.feePct,
-      capital: Number(saved.capital) || TURKI_CONFIG.defaults.capital,
-      riskPct: Number(saved.riskPct) || TURKI_CONFIG.defaults.riskPct,
-      uiScale: Number(saved.uiScale) || TURKI_CONFIG.defaults.uiScale,
-      matchedOnly: Boolean(saved.matchedOnly),
-      watchlistOnly: Boolean(saved.watchlistOnly),
-      watchlist: Array.isArray(saved.watchlist) ? saved.watchlist : ["PL", "LCID", "1120"],
-      techFilters: saved.techFilters || {
-        sma50Cross: false,
-        goldenCross: false,
-        rsiAbove50: false,
-        macdBuy: false
-      },
-      techLogic: saved.techLogic || "ALL",
-      finnhubKey: saved.finnhubKey || TURKI_CONFIG.liveQuote.finnhubApiKey || "",
-      sortKey: "quantScore",
-      sortDir: "desc",
-      selectedId: null,
-      modalMode: "live",
-      dataSourceLabel: "جاري التحميل",
-      isLiveActive: false,
-      lastScanTime: new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-    };
-
-    function formatLiquidity(valM, market) {
-      const n = Number(valM || 0).toFixed(1);
-      return market === "US" ? `$${n}M` : `${n} مليون ر.س`;
-    }
-
-    function persistState() {
-      try {
-        const customStocks = TURKI_CONFIG.stocks.filter((s) => s.isCustom);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          market: state.market,
-          quantMode: state.quantMode,
-          holdBars: state.holdBars,
-          minPrice: state.minPrice,
-          minChange: state.minChange,
-          minDollarVol: state.minDollarVol,
-          minScore: state.minScore,
-          feePct: state.feePct,
-          capital: state.capital,
-          riskPct: state.riskPct,
-          uiScale: state.uiScale,
-          matchedOnly: state.matchedOnly,
-          watchlistOnly: state.watchlistOnly,
-          watchlist: state.watchlist,
-          techFilters: state.techFilters,
-          techLogic: state.techLogic,
-          finnhubKey: state.finnhubKey,
-          pulseUS: pulseData.US,
-          pulseKSA: pulseData.KSA,
-          customStocks
-        }));
-      } catch (_) {}
-    }
-
-    function applyUiScale(scale) {
-      const clamped = Math.min(1.35, Math.max(0.85, +scale.toFixed(2)));
-      state.uiScale = clamped;
-      document.documentElement.style.setProperty("--ui-scale", clamped);
-      persistState();
-    }
-
-    const radarTbody = document.getElementById("radar-tbody");
-    const labTbody = document.getElementById("lab-tbody");
-    const chartModal = document.getElementById("chart-modal");
-    const modalChartArea = document.getElementById("modal-chart-area");
-
-    function renderMarketPulse() {
-      const cardsEl = document.getElementById("pulse-cards");
-      const badgeEl = document.getElementById("market-regime-badge");
-
-      if (state.market === "US") {
-        const u = pulseData.US;
-        const fmt = (v) => `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
-        const cls = (v) => (v >= 0 ? "up" : "down");
-        cardsEl.innerHTML = `
-          <div class="pulse-item">
-            <div class="p-label"><span>S&P 500 (SPY)</span><span class="${cls(u.spyChg)}">${fmt(u.spyChg)}</span></div>
-            <div class="p-val"><span class="ltr-num">${Number(u.spyPrice).toFixed(2)}</span></div>
-            <div class="p-sub">المؤشر العام الأمريكي</div>
-          </div>
-          <div class="pulse-item">
-            <div class="p-label"><span>NASDAQ (QQQ)</span><span class="${cls(u.qqqChg)}">${fmt(u.qqqChg)}</span></div>
-            <div class="p-val"><span class="ltr-num">${Number(u.qqqPrice).toFixed(2)}</span></div>
-            <div class="p-sub">مؤشر التكنولوجيا والنمو</div>
-          </div>
-          <div class="pulse-item">
-            <div class="p-label"><span>RUSSELL 2000 (IWM)</span><span class="${cls(u.iwmChg)}">${fmt(u.iwmChg)}</span></div>
-            <div class="p-val"><span class="ltr-num">${Number(u.iwmPrice).toFixed(2)}</span></div>
-            <div class="p-sub">مقياس الأسهم الصغيرة</div>
-          </div>
-          <div class="pulse-item">
-            <div class="p-label"><span>VIX & السيولة</span><span class="${u.vix <= 18 ? "up" : "amber"}">VIX ${Number(u.vix).toFixed(1)}</span></div>
-            <div class="p-val" style="color:var(--blue);">${u.liquidityText}</div>
-            <div class="p-sub">${u.vix <= 18 ? "تذبذب مستقر داعم للاختراق" : "تذبذب مرتفع — خفف المخاطرة"}</div>
-          </div>
-        `;
-
-        if (u.iwmChg >= 0.4 && u.spyChg >= 0) {
-          badgeEl.className = "regime-pill bull";
-          badgeEl.textContent = "حالة السوق الأمريكي: إيجابي داعم للزخم";
-        } else if (u.iwmChg <= -0.8 || u.spyChg <= -0.8) {
-          badgeEl.className = "regime-pill bear";
-          badgeEl.textContent = "حالة السوق الأمريكي: ضغط بيعي (احذر الاختراقات)";
-        } else {
-          badgeEl.className = "regime-pill neutral";
-          badgeEl.textContent = "حالة السوق الأمريكي: عرضي / انتقائي";
-        }
-      } else {
-        const k = pulseData.KSA;
-        const fmt = (v) => `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
-        const cls = (v) => (v >= 0 ? "up" : "down");
-        const liqStatus = k.liquiditySarB >= 6.5 ? "سيولة قوية" : k.liquiditySarB >= 4.5 ? "سيولة متوسطة" : "سيولة ضعيفة";
-        const breadthTxt = typeof k.tasiBreadthPct === "number" ? `اتساع: ${k.tasiBreadthPct.toFixed(1)}%` : "تداول السعودية";
-        cardsEl.innerHTML = `
-          <div class="pulse-item">
-            <div class="p-label"><span>المؤشر العام (TASI)</span><span class="${cls(k.tasiChg)}">${fmt(k.tasiChg)}</span></div>
-            <div class="p-val"><span class="ltr-num">${Number(k.tasiLevel).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-            <div class="p-sub">${breadthTxt}</div>
-          </div>
-          <div class="pulse-item">
-            <div class="p-label"><span>سيولة السوق (تاسي)</span><span class="${k.liquiditySarB >= 6.0 ? "up" : "amber"}">${liqStatus}</span></div>
-            <div class="p-val" style="color:var(--blue);">${Number(k.liquiditySarB).toFixed(2)} مليار ر.س</div>
-            <div class="p-sub">إجمالي قيمة التداول اليومية</div>
-          </div>
-          <div class="pulse-item">
-            <div class="p-label"><span>اتساع السوق</span><span class="up">صاعد ${k.advancingCount}</span></div>
-            <div class="p-val"><span class="up">${k.advancingCount}</span> <span class="panel-sub">/</span> <span class="down">${k.decliningCount}</span></div>
-            <div class="p-sub">الشركات الصاعدة مقابل الهابطة</div>
-          </div>
-        `;
-
-        if (k.tasiChg >= 0.3 && k.liquiditySarB >= 6.0) {
-          badgeEl.className = "regime-pill bull";
-          badgeEl.textContent = "حالة تاسي: سيولة نشطة واتجاه صاعد";
-        } else if (k.tasiChg <= -0.7 || k.liquiditySarB < 4.5) {
-          badgeEl.className = "regime-pill bear";
-          badgeEl.textContent = "حالة تاسي: حذر (ضعف سيولة أو هبوط)";
-        } else {
-          badgeEl.className = "regime-pill neutral";
-          badgeEl.textContent = "حالة تاسي: مسار عرضي مضاربي";
-        }
-      }
-    }
-
-    function openMarketEditor() {
-      const box = document.getElementById("market-drawer");
-      const fields = document.getElementById("market-edit-fields");
-      box.classList.toggle("open");
-      if (!box.classList.contains("open")) return;
-
-      if (state.market === "US") {
-        const u = pulseData.US;
-        fields.innerHTML = `
-          <div class="field" style="width:120px;"><label>SPY تغير %</label><input class="input" type="number" step="0.05" id="ed-spy-chg" value="${u.spyChg}" /></div>
-          <div class="field" style="width:120px;"><label>QQQ تغير %</label><input class="input" type="number" step="0.05" id="ed-qqq-chg" value="${u.qqqChg}" /></div>
-          <div class="field" style="width:120px;"><label>IWM تغير %</label><input class="input" type="number" step="0.05" id="ed-iwm-chg" value="${u.iwmChg}" /></div>
-          <div class="field" style="width:110px;"><label>مؤشر VIX</label><input class="input" type="number" step="0.1" id="ed-vix" value="${u.vix}" /></div>
-          <div class="field" style="width:170px;"><label>نص السيولة</label><input class="input" type="text" id="ed-us-liq" value="${u.liquidityText}" /></div>
-        `;
-      } else {
-        const k = pulseData.KSA;
-        fields.innerHTML = `
-          <div class="field" style="width:130px;"><label>نقاط تاسي</label><input class="input" type="number" step="1" id="ed-tasi-lvl" value="${k.tasiLevel}" /></div>
-          <div class="field" style="width:120px;"><label>تاسي تغير %</label><input class="input" type="number" step="0.05" id="ed-tasi-chg" value="${k.tasiChg}" /></div>
-          <div class="field" style="width:140px;"><label>السيولة (مليار ر.س)</label><input class="input" type="number" step="0.1" id="ed-ksa-liq" value="${k.liquiditySarB}" /></div>
-          <div class="field" style="width:110px;"><label>شركات صاعدة</label><input class="input" type="number" id="ed-ksa-adv" value="${k.advancingCount}" /></div>
-          <div class="field" style="width:110px;"><label>شركات هابطة</label><input class="input" type="number" id="ed-ksa-dec" value="${k.decliningCount}" /></div>
-        `;
-      }
-    }
-
-    function evaluateTechnicalSignals(s) {
-      const prevClose = typeof s.prevClose === "number" ? s.prevClose : s.price / (1 + s.changePct / 100);
-      const sma50 = typeof s.sma50 === "number" ? s.sma50 : s.price * 0.98;
-      const sma200 = typeof s.sma200 === "number" ? s.sma200 : s.price * 0.94;
-      const rsi14 = typeof s.rsi14 === "number" ? s.rsi14 : 52;
-      const prevRsi14 = typeof s.prevRsi14 === "number" ? s.prevRsi14 : 48;
-      const macdHist = typeof s.macdHist === "number" ? s.macdHist : 0.02;
-      const prevMacdHist = typeof s.prevMacdHist === "number" ? s.prevMacdHist : -0.01;
-
-      const sma50Cross = s.price > sma50 && prevClose <= sma50 * 1.005;
-      const goldenCross = sma50 > sma200;
-      const rsiAbove50 = rsi14 >= 52 && prevRsi14 <= 51;
-      const macdBuy = macdHist > 0 && macdHist > prevMacdHist;
-
-      return { sma50, sma200, rsi14, macdHist, sma50Cross, goldenCross, rsiAbove50, macdBuy };
-    }
-
-    function computeQuantBreakdown(s) {
-      if (typeof s.scannerScore === "number" && state.quantMode === "momentum") {
-        const dollarVolM = typeof s.dollarVolM === "number" ? s.dollarVolM : +(s.price * s.volumeM).toFixed(1);
-        return {
-          total: s.scannerScore,
-          dollarVolM,
-          detail: `${s.scannerTag || "تقييم الماسح"} | RVOL:${s.rvol.toFixed(1)}× | VolVs50:${s.volVsMa50Pct ?? 0}%`
-        };
-      }
-
-      const r = TURKI_CONFIG.rules;
-      const rvolPts = Math.min(r.rvolWeight, (Math.max(0, s.rvol) / r.rvolCap) * r.rvolWeight);
-      const atrPct = s.price > 0 ? Math.max(0.5, (s.atr / s.price) * 100) : 2.0;
-      const dollarVolM = typeof s.dollarVolM === "number" ? s.dollarVolM : +(s.price * s.volumeM).toFixed(1);
-      const liqPts = Math.min(r.dollarVolWeight, (dollarVolM / r.dollarVolCapM) * r.dollarVolWeight);
-
-      const high = typeof s.high === "number" ? s.high : Math.max(s.price, s.price * 1.03);
-      const low = typeof s.low === "number" ? s.low : Math.min(s.price, s.price * 0.97);
-      const range = Math.max(0.0001, high - low);
-      const closePos = Math.min(1, Math.max(0, (s.price - low) / range));
-
-      if (state.quantMode === "rebound") {
-        const dropPct = Math.max(0, -s.changePct);
-        const dropAtrRatio = dropPct / atrPct;
-        const reboundMovePts = Math.min(35, (dropAtrRatio / r.atrMultipleCap) * 35);
-        const rvolReboundPts = Math.min(35, (Math.max(0, s.rvol) / r.rvolCap) * 35);
-        const bottomQualPts = (1 - closePos * 0.5) * 15;
-        const total = Math.round(reboundMovePts + rvolReboundPts + bottomQualPts + liqPts);
-        return {
-          total,
-          dollarVolM,
-          detail: `ارتداد:${Math.round(reboundMovePts)} | RVOL:${Math.round(rvolReboundPts)} | سيولة:${Math.round(liqPts)} | نطاق:${Math.round(bottomQualPts)}`
-        };
-      }
-
-      const posChange = Math.max(0, s.changePct);
-      const atrRatio = posChange / atrPct;
-      let momPts = Math.min(r.atrMomentumWeight, (atrRatio / r.atrMultipleCap) * r.atrMomentumWeight);
-      if (s.changePct < 0) momPts = Math.max(0, momPts - Math.min(15, Math.abs(s.changePct) * 0.6));
-      const closePts = closePos * r.closeQualityWeight;
-      const total = Math.max(0, Math.min(100, Math.round(rvolPts + momPts + closePts + liqPts)));
-      return {
-        total,
-        dollarVolM,
-        detail: `RVOL:${Math.round(rvolPts)} | ATRزخم:${Math.round(momPts)} | إغلاق:${Math.round(closePts)} | سيولة:${Math.round(liqPts)}`
-      };
-    }
-
-    function checkMarketDivergence(s) {
-      const benchmarkChg = s.market === "US" ? pulseData.US.iwmChg : pulseData.KSA.tasiChg;
-      const isDivergent = s.changePct > 2.0 && s.rvol >= 2.2 && benchmarkChg <= -0.8;
-      return {
-        isDivergent,
-        text: isDivergent
-          ? `تنبيه تضارب سيولة: السهم صاعد بحجم مرتفع بينما المؤشر العام هابط (${benchmarkChg.toFixed(2)}%) — حركة فردية عالية المخاطرة.`
-          : ""
-      };
-    }
-
-    function evaluateStock(s) {
-      const q = computeQuantBreakdown(s);
-      const tech = evaluateTechnicalSignals(s);
-      const div = checkMarketDivergence(s);
-      const quantScore = q.total;
-
-      const priceOk = s.price >= state.minPrice && s.price <= TURKI_CONFIG.rules.maxPrice;
-      const rvolOk = s.rvol >= TURKI_CONFIG.rules.minRvol;
-      const volOk = s.volumeM >= TURKI_CONFIG.rules.minVolumeM;
-      const dollarVolOk = q.dollarVolM >= state.minDollarVol;
-      const changeOk = s.changePct >= state.minChange;
-      const scoreOk = quantScore >= state.minScore;
-
-      const activeTechKeys = Object.keys(state.techFilters).filter((k) => state.techFilters[k]);
-      let techOk = true;
-      if (activeTechKeys.length > 0) {
-        techOk = state.techLogic === "ANY"
-          ? activeTechKeys.some((k) => tech[k])
-          : activeTechKeys.every((k) => tech[k]);
-      }
-
-      const matched = priceOk && rvolOk && volOk && dollarVolOk && changeOk && scoreOk && techOk;
-
-      let dynamicSignal = s.scannerTag || s.signal;
-      let dynamicState = s.signalState;
-      if (!matched) {
-        dynamicSignal = activeTechKeys.length > 0 && !techOk ? "لم يحقق المؤشر" : "خارج الشروط";
-        dynamicState = "gray";
-      } else if (state.quantMode === "rebound") {
-        dynamicSignal = quantScore >= 60 && s.changePct <= -5 && s.rvol >= 2.0 ? "ارتداد محتمل" : "مراقبة ارتداد";
-        dynamicState = dynamicSignal === "ارتداد محتمل" ? "green" : "amber";
-      } else if (s.scannerTag) {
-        dynamicSignal = div.isDivergent ? `${s.scannerTag} (حذر)` : s.scannerTag;
-        dynamicState = div.isDivergent ? "red" : quantScore >= 50 ? "green" : "amber";
-      } else if (quantScore >= 65 && s.changePct > 0) {
-        dynamicSignal = div.isDivergent ? "صعود (مخاطرة سوق)" : "صعود";
-        dynamicState = div.isDivergent ? "red" : "green";
-      } else {
-        dynamicSignal = "ترقب اليوم التالي";
-        dynamicState = "amber";
-      }
-
-      return {
-        matched,
-        techOk,
-        activeTechCount: activeTechKeys.length,
-        quantScore,
-        dollarVolM: q.dollarVolM,
-        quantDetail: q.detail,
-        tech,
-        divergence: div,
-        dynamicSignal,
-        dynamicState
-      };
+        <div class="pulse-pill">
+          <span>SPY / QQQ</span>
+          <strong class="mono ${(us.spyChg || 0) >= 0 ? "pos" : "neg"}">
+            ${fmtNum(us.spyPrice, 2)} (${(us.spyChg || 0) >= 0 ? "+" : ""}${fmtNum(us.spyChg, 2)}%)
+          </strong>
+        </div>
+      `;
     }
 
     function getFilteredStocks() {
-      return TURKI_CONFIG.stocks
-        .filter((s) => s.market === state.market)
-        .map((s) => {
-          const ev = evaluateStock(s);
-          return { ...s, quantScore: ev.quantScore, dollarVolM: ev.dollarVolM, eval: ev };
-        })
+      return allStocks
         .filter((s) => {
-          if (state.watchlistOnly && !state.watchlist.includes(s.id)) return false;
-          if (s.eval.activeTechCount > 0 && !s.eval.techOk) return false;
-          if (state.matchedOnly && !s.eval.matched) return false;
+          if (activeMarket !== "ALL" && s.market !== activeMarket) return false;
+          if (activeFilter === "LEADER") {
+            const ok =
+              String(s.turkiStrategyType || "").includes("قيادي") ||
+              Boolean(s.initialMomentumOk) ||
+              Boolean(s.impulseWaveOk) ||
+              Boolean(s.breakoutValid);
+            if (!ok) return false;
+          } else if (activeFilter === "BOUNCE") {
+            const ok =
+              String(s.turkiStrategyType || "").includes("ارتداد") ||
+              Boolean(s.singlePullbackOk) ||
+              Boolean(s.noSupplyTestOk) ||
+              Boolean(s.dpoBounceFromLow);
+            if (!ok) return false;
+          } else if (activeFilter === "ANGLE60") {
+            if (!(Number(s.ascentAngleDeg || 0) >= 60.0)) return false;
+          } else if (activeFilter === "VOL_SPURT") {
+            const ok =
+              Boolean(s.volumeSurge) ||
+              s.volumeBehavior === "VOLUME_SPURT" ||
+              s.volumeBehavior === "VOLUME_BUILDUP";
+            if (!ok) return false;
+          }
+
+          if (searchQuery.trim()) {
+            const q = searchQuery.trim().toLowerCase();
+            const hay = `${s.symbol || ""} ${s.name || ""} ${s.scannerTag || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
           return true;
         })
         .sort((a, b) => {
-          const av = state.sortKey === "signal" ? a.eval.dynamicSignal : a[state.sortKey];
-          const bv = state.sortKey === "signal" ? b.eval.dynamicSignal : b[state.sortKey];
-          if (typeof av === "string") {
-            return state.sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
-          }
-          return state.sortDir === "asc" ? (av ?? -9999) - (bv ?? -9999) : (bv ?? -9999) - (av ?? -9999);
+          if (sortBy === "angle") return (b.ascentAngleDeg || -999) - (a.ascentAngleDeg || -999);
+          if (sortBy === "rvol") return (b.rvol || 0) - (a.rvol || 0);
+          if (sortBy === "spread") return (b.spreadVsTasi ?? -999) - (a.spreadVsTasi ?? -999);
+          if (sortBy === "change") return (b.changePct || -999) - (a.changePct || -999);
+          return (b.scannerScore || 0) - (a.scannerScore || 0);
         });
     }
 
-    function syncInputsFromState() {
-      document.getElementById("hold-bars").value = state.holdBars;
-      document.getElementById("min-price").value = state.minPrice;
-      document.getElementById("min-change").value = state.minChange;
-      document.getElementById("min-dollar-vol").value = state.minDollarVol;
-      document.getElementById("min-score").value = state.minScore;
-      document.getElementById("fee-pct").value = state.feePct;
-      document.getElementById("capital-input").value = state.capital;
-      document.getElementById("risk-input").value = state.riskPct;
-      document.getElementById("matched-only-chk").checked = state.matchedOnly;
-      document.getElementById("watchlist-only-chk").checked = state.watchlistOnly;
-      document.getElementById("finnhub-key-input").value = state.finnhubKey;
-      document.getElementById("tech-logic-mode").value = state.techLogic;
-
-      const isUS = state.market === "US";
-      document.getElementById("min-price-label").textContent = isUS ? "أقل سعر ($)" : "أقل سعر (ر.س)";
-      document.getElementById("min-dvol-label").textContent = isUS ? "أقل سيولة ($M)" : "أقل سيولة (مليون ر.س)";
-      document.getElementById("capital-label").textContent = isUS ? "رأس المال ($)" : "رأس المال (ر.س)";
-
-      document.querySelectorAll(".seg-btn[data-market]").forEach((b) => {
-        b.classList.toggle("active", b.dataset.market === state.market);
-      });
-      document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => {
-        b.classList.toggle("active", b.dataset.mode === state.quantMode);
-      });
-      document.querySelectorAll(".tech-chip input[data-tech]").forEach((chk) => {
-        const key = chk.dataset.tech;
-        chk.checked = Boolean(state.techFilters[key]);
-        chk.closest(".tech-chip")?.classList.toggle("active", chk.checked);
-      });
-    }
-
-    function renderRadar() {
-      renderMarketPulse();
+    function renderTable() {
       const list = getFilteredStocks();
-      const totalMarket = TURKI_CONFIG.stocks.filter((s) => s.market === state.market).length;
-      const matchedCount = TURKI_CONFIG.stocks
-        .filter((s) => s.market === state.market)
-        .filter((s) => evaluateStock(s).matched).length;
+      document.getElementById("visibleCount").textContent = String(list.length);
+      const tbody = document.getElementById("stocksTableBody");
 
-      const marketLabel = state.market === "US" ? "السوق الأمريكي" : "السوق السعودي";
-      const modeLabel = state.quantMode === "rebound" ? "ارتداد كمّي" : "اختراق زخم";
-      document.getElementById("radar-heading").textContent = `مرشحو اليوم — ${marketLabel} (${modeLabel})`;
-      document.getElementById("lab-heading").textContent = `المختبر — ${marketLabel} بعد ${state.holdBars} شموع`;
-      document.getElementById("hist-heading").textContent = `أداء رادارنا وتاريخياً بعد ${state.holdBars} شموع`;
-
-      const summaryEl = document.getElementById("scan-summary");
-      summaryEl.classList.toggle("live", state.isLiveActive);
-      summaryEl.textContent = `ظاهر ${list.length} من ${totalMarket} (مطابق ${matchedCount}) • ${state.dataSourceLabel} • ${state.lastScanTime}`;
-
-      if (!list.some((s) => s.id === state.selectedId) && list.length > 0) {
-        state.selectedId = list[0].id;
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">لا توجد أسهم مطابقة للفلتر الحالي</td></tr>`;
+        return;
       }
 
-      if (list.length === 0) {
-        radarTbody.innerHTML = `<tr><td colspan="9" class="empty-state">لا توجد أسهم مطابقة للشروط والمؤشرات المحددة في ${marketLabel}.</td></tr>`;
-      } else {
-        radarTbody.innerHTML = list.map((s) => {
-          const isStarred = state.watchlist.includes(s.id);
-          const chgClass = s.changePct >= 0 ? "up" : "down";
-          const chgText = `${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(1)}%`;
-          const rvolClass = s.rvol >= 4 ? "amber" : "";
-          const scoreClass = s.quantScore >= 65 ? "high" : s.quantScore >= 40 ? "mid" : "low";
-          const badgeClass =
-            s.eval.dynamicState === "green"
-              ? "badge green"
-              : s.eval.dynamicState === "red"
-              ? "badge red"
-              : s.eval.dynamicState === "gray"
-              ? "badge gray"
-              : "badge";
+      if (!selectedStockId || !list.some((x) => x.id === selectedStockId)) {
+        selectedStockId = list[0].id;
+      }
 
-          const patShort = s.momentumPattern && s.momentumPattern !== "NONE"
-            ? `<span class="mini-tag hi">${s.momentumPattern.replace("_BREAKOUT", "").replace("_FOLLOW_THROUGH", "").replace("_EXTENDED", "")}</span>`
-            : "";
-          const secShort = s.sectorKey && s.sectorKey !== "US"
-            ? `<span class="mini-tag">${s.sectorKey}${typeof s.sectorBreadthPct === "number" ? ` ${s.sectorBreadthPct}%` : ""}</span>`
-            : "";
-          const spreadShort = typeof s.spreadVsTasi === "number"
-            ? `<span class="mini-tag ${s.spreadVsTasi > 0 ? "ok" : ""}">فارق ${s.spreadVsTasi > 0 ? "+" : ""}${s.spreadVsTasi}</span>`
-            : "";
-          const tags = [patShort, secShort, spreadShort].filter(Boolean).join("") || `<span class="mini-tag">—</span>`;
+      tbody.innerHTML = list
+        .map((s) => {
+          const isSel = s.id === selectedStockId;
+          const chgClass = (s.changePct || 0) >= 0 ? "pos" : "neg";
+          const angleVal = Number(s.ascentAngleDeg || 0);
+          const angleClass = angleVal >= 60 ? "pos" : angleVal >= 30 ? "warn" : "";
+          const vb = fmtVolBehavior(s.volumeBehavior);
+          const spreadTxt =
+            s.spreadVsTasi === null || s.spreadVsTasi === undefined
+              ? "—"
+              : `${s.spreadVsTasi >= 0 ? "+" : ""}${fmtNum(s.spreadVsTasi, 2)}%`;
 
           return `
-            <tr data-id="${s.id}" class="${s.id === state.selectedId ? "selected" : ""}">
-              <td><button type="button" class="star-btn ${isStarred ? "pinned" : ""}" data-star-id="${s.id}" title="تثبيت في المفضلة">${isStarred ? "★" : "☆"}</button></td>
-              <td class="sym-cell"><strong>${s.symbol}</strong><span title="${s.name}">${s.name}</span></td>
-              <td><button type="button" class="price-trigger" data-chart-id="${s.id}" title="اضغط لفتح الشارت">${s.price.toFixed(2)}</button></td>
-              <td class="${chgClass}"><span class="ltr-num">${chgText}</span></td>
-              <td class="${rvolClass}"><span class="ltr-num">${s.rvol.toFixed(1)}×</span></td>
-              <td>${formatLiquidity(s.dollarVolM, s.market)}</td>
-              <td><span class="score-pill ${scoreClass}" title="${s.eval.quantDetail}">${s.quantScore}</span></td>
-              <td><div class="mini-tags">${tags}</div></td>
-              <td><span class="${badgeClass}">${s.eval.dynamicSignal}</span></td>
+            <tr class="stock-row ${isSel ? "selected" : ""}" data-id="${s.id}">
+              <td>
+                <strong>${s.name}</strong>
+                <div class="mono" style="font-size:11px;color:var(--muted);">${s.symbol} · ${s.market}</div>
+              </td>
+              <td class="mono">${fmtNum(s.price, 2)}</td>
+              <td class="mono ${chgClass}">${(s.changePct || 0) >= 0 ? "+" : ""}${fmtNum(s.changePct, 2)}%</td>
+              <td><span class="grade-badge ${gradeClass(s.turkiGrade)}">${s.turkiGrade || "C"} (${s.scannerScore || 0})</span></td>
+              <td class="mono ${angleClass}">${fmtNum(angleVal, 1)}°</td>
+              <td><span class="vtag ${vb.cls}">${vb.text}</span></td>
+              <td>${fmtPhase(s.momentumPhase)}</td>
+              <td class="mono ${(s.spreadVsTasi || 0) >= 0 ? "pos" : "neg"}">${spreadTxt}</td>
             </tr>
           `;
-        }).join("");
-      }
+        })
+        .join("");
 
-      radarTbody.querySelectorAll(".star-btn[data-star-id]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const id = btn.dataset.starId;
-          state.watchlist = state.watchlist.includes(id)
-            ? state.watchlist.filter((x) => x !== id)
-            : [...state.watchlist, id];
-          persistState();
-          renderRadar();
+      tbody.querySelectorAll("tr.stock-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          selectedStockId = row.getAttribute("data-id");
+          renderTable();
+          renderDetail();
         });
       });
-
-      radarTbody.querySelectorAll("tr[data-id]").forEach((tr) => {
-        tr.addEventListener("click", () => {
-          state.selectedId = tr.dataset.id;
-          renderRadar();
-          renderTradePlan();
-        });
-      });
-
-      radarTbody.querySelectorAll(".price-trigger[data-chart-id]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          state.selectedId = btn.dataset.chartId;
-          renderRadar();
-          renderTradePlan();
-          openStockModal(state.selectedId);
-        });
-      });
-
-      renderTradePlan();
     }
 
-    function renderTradePlan() {
-      const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId) || TURKI_CONFIG.stocks[0];
-      if (!stock) return;
-
-      const q = computeQuantBreakdown(stock);
-      const t = evaluateTechnicalSignals(stock);
-      const div = checkMarketDivergence(stock);
-
-      document.getElementById("plan-title").textContent = `معلومات وخطة ${stock.symbol} (${q.total} نقطة)`;
-      document.getElementById("plan-company").textContent = `${stock.name} • السيولة: ${formatLiquidity(q.dollarVolM, stock.market)}`;
-
-      document.getElementById("plan-divergence-box").innerHTML = div.isDivergent
-        ? `<div class="div-alert">${div.text}</div>`
-        : "";
-
-      const extraStrategyRow = `
-        <div class="mini-tags">
-          <span class="mini-tag ${stock.momentumPattern && stock.momentumPattern !== "NONE" ? "hi" : ""}">النمط: ${stock.momentumPattern || "NONE"}</span>
-          <span class="mini-tag ${stock.volumeSurge ? "ok" : ""}">حجم50: ${stock.volVsMa50Pct !== undefined ? `${stock.volVsMa50Pct > 0 ? "+" : ""}${stock.volVsMa50Pct}%` : "—"}</span>
-          ${typeof stock.spreadVsTasi === "number" ? `<span class="mini-tag ${stock.spreadVsTasi > 0 ? "ok" : ""}">فارق تاسي: ${stock.spreadVsTasi > 0 ? "+" : ""}${stock.spreadVsTasi}%</span>` : ""}
-          ${typeof stock.sectorBreadthPct === "number" ? `<span class="mini-tag ${stock.sectorBreadthPct >= 50 ? "ok" : ""}">قطاع ${stock.sectorKey}: ${stock.sectorBreadthPct}%</span>` : ""}
-        </div>
-      `;
-
-      document.getElementById("plan-tech-snapshot").innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <strong style="font-size:12px;">القراءة الفنية والكمّية</strong>
-          <span class="panel-sub">${q.detail}</span>
-        </div>
-        ${extraStrategyRow}
-        <div class="mini-tags">
-          <span class="mini-tag ${t.sma50Cross ? "ok" : ""}">SMA50: ${t.sma50.toFixed(2)} ${t.sma50Cross ? "✓" : ""}</span>
-          <span class="mini-tag ${t.goldenCross ? "ok" : ""}">SMA200: ${t.sma200.toFixed(2)} ${t.goldenCross ? "✓" : ""}</span>
-          <span class="mini-tag ${t.rsiAbove50 ? "ok" : ""}">RSI(14): ${t.rsi14.toFixed(1)} ${t.rsiAbove50 ? "✓" : ""}</span>
-          <span class="mini-tag ${t.macdBuy ? "ok" : ""}">MACD: ${t.macdHist >= 0 ? "+" : ""}${t.macdHist.toFixed(2)} ${t.macdBuy ? "✓" : ""}</span>
-        </div>
-      `;
-
-      const entry = stock.price;
-      const stop = Math.max(0.01, +(entry - stock.atr * 1.5).toFixed(2));
-      const target = +(stock.target || entry + stock.atr * 3.0).toFixed(2);
-      const riskPerShare = Math.max(0.01, entry - stop);
-      const rewardPerShare = Math.max(0.01, target - entry);
-      const rrRatio = (rewardPerShare / riskPerShare).toFixed(1);
-      const feePerShare = entry * (state.feePct / 100);
-      const totalRiskPerShare = riskPerShare + feePerShare;
-
-      const maxRiskDollar = state.capital * (state.riskPct / 100);
-      const qtyByRisk = Math.floor(maxRiskDollar / totalRiskPerShare);
-      const qtyByCap = Math.floor(state.capital / entry);
-      const qty = Math.max(0, Math.min(qtyByRisk, qtyByCap));
-      const limitReason = qty === 0 ? "رأس المال غير كافٍ" : qtyByRisk <= qtyByCap ? "نسبة المخاطرة" : "رأس المال";
-      const posValue = Math.round(qty * entry);
-      const stopLossDollar = Math.round(qty * totalRiskPerShare);
-
-      document.getElementById("plan-metrics").innerHTML = `
-        <div class="metric-item"><span>الدخول</span><strong>${entry.toFixed(2)}</strong></div>
-        <div class="metric-item"><span>الوقف (ATR × 1.5)</span><strong class="down">${stop.toFixed(2)} (-${((riskPerShare / entry) * 100).toFixed(1)}%)</strong></div>
-        <div class="metric-item"><span>الهدف / العائد:مخاطرة</span><strong class="up">${target.toFixed(2)} (1:${rrRatio})</strong></div>
-        <div class="metric-item"><span>الكمية</span><strong>${qty}</strong></div>
-        <div class="metric-item"><span>قيمة الصفقة</span><strong>${posValue.toLocaleString("en-US")}</strong></div>
-        <div class="metric-item"><span>ما يحد الكمية / الوقف</span><strong class="amber">${limitReason} (${stopLossDollar})</strong></div>
-      `;
-
-      const feeAdjust = +(state.feePct - 0.2).toFixed(2);
-      document.getElementById("plan-history").innerHTML = (stock.history || []).map((h) => {
-        const netRet = +(h.ret - feeAdjust).toFixed(1);
-        return `
-          <div class="hist-row">
-            <span class="panel-sub">${h.date}</span>
-            <span>${h.type}</span>
-            <strong class="${netRet >= 0 ? "up" : "down"}">${netRet >= 0 ? "+" : ""}${netRet.toFixed(1)}%</strong>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderLab() {
-      const feeAdjust = +(state.feePct - 0.2).toFixed(2);
-      const holdFactor = +(state.holdBars / 3).toFixed(2);
-      labTbody.innerHTML = TURKI_CONFIG.labStrategies.map((st) => {
-        const badge = st.pinned
-          ? `<span class="lab-badge pinned">مثبت</span>`
-          : `<span class="lab-badge unpinned">غير مثبت</span>`;
-        const avgNum = +(parseFloat(st.avgRet) * holdFactor - feeAdjust).toFixed(1);
-        const avgStr = `${avgNum >= 0 ? "+" : ""}${avgNum.toFixed(1)}%`;
-        return `
-          <tr>
-            <td><strong>${st.name}</strong><div class="panel-sub">${st.desc}</div></td>
-            <td>${badge}</td>
-            <td>${st.winRate}</td>
-            <td class="${avgNum >= 0 ? "up" : "down"}">${avgStr}</td>
-            <td class="down">${st.avgLoss}</td>
-            <td>${st.pf}</td>
-            <td>${st.maxStreak}</td>
-            <td>${st.trades}</td>
-            <td>${st.split}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    async function runFullScan() {
-      const btn = document.getElementById("rescan-btn");
-      const apiKey = (state.finnhubKey || TURKI_CONFIG.liveQuote?.finnhubApiKey || "").trim();
-
-      btn.disabled = true;
-      btn.textContent = "جاري الفحص...";
-
-      try {
-        let loadedFromSignals = false;
-        const customStocks = TURKI_CONFIG.stocks.filter((s) => s.isCustom);
-
-        try {
-          const sigRes = await fetch(`${TURKI_CONFIG.liveQuote.signalsJsonUrl}?t=${Date.now()}`);
-          if (sigRes.ok) {
-            const payload = await sigRes.json();
-            if (Array.isArray(payload.stocks) && payload.stocks.length > 0) {
-              TURKI_CONFIG.stocks = [...customStocks, ...payload.stocks];
-              if (payload.marketPulse?.US) Object.assign(pulseData.US, payload.marketPulse.US);
-              if (payload.marketPulse?.KSA) Object.assign(pulseData.KSA, payload.marketPulse.KSA);
-              state.dataSourceLabel = `مسح السوق الفعلي (${payload.updatedAt || "محدث"})`;
-              state.isLiveActive = true;
-              loadedFromSignals = true;
-            }
-          }
-        } catch (_) {}
-
-        if (apiKey) {
-          const usStocks = TURKI_CONFIG.stocks.filter((s) => s.market === "US");
-          let finnhubHits = 0;
-          await Promise.all(
-            usStocks.map(async (stock) => {
-              const res = await fetch(
-                `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(stock.tickerCode || stock.symbol)}&token=${encodeURIComponent(apiKey)}`
-              );
-              if (!res.ok) return;
-              const data = await res.json();
-              if (typeof data.c === "number" && data.c > 0) {
-                stock.price = +data.c.toFixed(2);
-                if (typeof data.pc === "number" && data.pc > 0) stock.prevClose = +data.pc.toFixed(2);
-                if (typeof data.h === "number" && data.h > 0) stock.high = +data.h.toFixed(2);
-                if (typeof data.l === "number" && data.l > 0) stock.low = +data.l.toFixed(2);
-                if (typeof data.dp === "number") stock.changePct = +data.dp.toFixed(2);
-                stock.dollarVolM = +(stock.price * stock.volumeM).toFixed(1);
-                if (Array.isArray(stock.candles) && stock.candles.length > 0) {
-                  stock.candles[stock.candles.length - 1] = stock.price;
-                }
-                finnhubHits++;
-              }
-            })
-          );
-          if (finnhubHits > 0) {
-            state.isLiveActive = true;
-            state.dataSourceLabel = loadedFromSignals ? "مسح فعلي + أسعار لحظية" : "أسعار Finnhub اللحظية";
-          }
-        }
-
-        if (!loadedFromSignals && !state.isLiveActive) {
-          state.dataSourceLabel = "بانتظار signals.json";
-        }
-
-        state.lastScanTime = new Date().toLocaleTimeString("ar-SA", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit"
-        });
-      } finally {
-        renderRadar();
-        renderLab();
-        btn.disabled = false;
-        btn.textContent = "فحص جديد";
-      }
-    }
-
-    function drawRadarCanvas(stock) {
-      modalChartArea.innerHTML = `<canvas id="radar-canvas"></canvas>`;
-      const canvas = document.getElementById("radar-canvas");
-      const rect = modalChartArea.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(300, rect.width * dpr);
-      canvas.height = Math.max(250, rect.height * dpr);
+    function drawPriceChart(stock) {
+      const canvas = document.getElementById("priceCanvas");
       const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
 
-      const w = rect.width;
-      const h = rect.height;
-      const pad = { top: 26, right: 72, bottom: 32, left: 20 };
-      const plotW = w - pad.left - pad.right;
-      const plotH = h - pad.top - pad.bottom;
+      const candles = Array.isArray(stock.candles) && stock.candles.length > 1 ? stock.candles : [stock.price || 100];
+      const minV = Math.min(...candles);
+      const maxV = Math.max(...candles);
+      const padX = 16;
+      const padY = 20;
+      const spanV = Math.max(0.01, maxV - minV);
 
-      const prices = stock.candles || [stock.price];
-      const stop = Math.max(0.01, +(stock.price - stock.atr * 1.5).toFixed(2));
-      const minV = Math.min(...prices, stop) * 0.92;
-      const maxV = Math.max(...prices, stock.target || stock.price * 1.1) * 1.05;
-      const toY = (v) => pad.top + ((maxV - v) / Math.max(0.01, maxV - minV)) * plotH;
-
-      ctx.strokeStyle = "#1b2538";
+      // شبكة أفقية خفيفة
+      ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
       ctx.lineWidth = 1;
-      for (let i = 0; i <= 5; i++) {
-        const y = pad.top + (plotH / 5) * i;
+      for (let i = 0; i <= 4; i++) {
+        const gy = padY + ((h - padY * 2) * i) / 4;
         ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
+        ctx.moveTo(padX, gy);
+        ctx.lineTo(w - padX, gy);
         ctx.stroke();
-
-        const val = maxV - ((maxV - minV) / 5) * i;
-        ctx.fillStyle = "#8b9bb4";
-        ctx.font = "11px sans-serif";
-        ctx.fillText(val.toFixed(2), w - pad.right + 8, y + 4);
       }
 
-      const drawLevel = (val, color, label) => {
-        const y = toY(val);
-        ctx.save();
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = color;
-        ctx.font = "bold 11px sans-serif";
-        ctx.fillText(`${label} ${val.toFixed(2)}`, pad.left + 6, y - 5);
-      };
-      drawLevel(stock.target || stock.price * 1.1, "#f59e0b", "هدف");
-      drawLevel(stock.price, "#38bdf8", "دخول");
-      drawLevel(stop, "#ef4444", "وقف");
-
-      const step = plotW / Math.max(1, prices.length);
-      prices.forEach((close, idx) => {
-        const prev = idx === 0 ? close * 1.03 : prices[idx - 1];
-        const isUp = close >= prev;
-        const x = pad.left + idx * step + step * 0.5;
-        const yOpen = toY(prev);
-        const yClose = toY(close);
-        const top = Math.min(yOpen, yClose);
-        const bodyH = Math.max(4, Math.abs(yClose - yOpen));
-
-        ctx.strokeStyle = isUp ? "#22c55e" : "#ef4444";
-        ctx.fillStyle = isUp ? "#22c55e" : "#ef4444";
-        ctx.beginPath();
-        ctx.moveTo(x, top - 6);
-        ctx.lineTo(x, top + bodyH + 6);
-        ctx.stroke();
-        ctx.fillRect(x - Math.max(3, step * 0.25), top, Math.max(6, step * 0.5), bodyH);
-
-        if (idx === prices.length - 1) {
-          ctx.beginPath();
-          ctx.arc(x, yClose - 12, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = stock.eval?.dynamicState === "green" ? "#22c55e" : "#f59e0b";
-          ctx.fill();
-        }
+      // خط السعر
+      const isUp = candles[candles.length - 1] >= candles[0];
+      ctx.strokeStyle = isUp ? "#10b981" : "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      candles.forEach((val, idx) => {
+        const x = padX + (idx / Math.max(1, candles.length - 1)) * (w - padX * 2);
+        const y = h - padY - ((val - minV) / spanV) * (h - padY * 2);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       });
+      ctx.stroke();
+
+      // نقطة الإغلاق الأخيرة
+      const lastX = w - padX;
+      const lastY = h - padY - ((candles[candles.length - 1] - minV) / spanV) * (h - padY * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // تسمية زاوية الصعود والوسم داخل الشارت
+      ctx.fillStyle = "#e6eefc";
+      ctx.font = "700 12px Tajawal, sans-serif";
+      ctx.fillText(`زاوية الصعود: ${fmtNum(stock.ascentAngleDeg, 1)}° | ${stock.scannerTag || ""}`, padX + 4, 14);
     }
 
-    function openStockModal(id) {
-      const stock = TURKI_CONFIG.stocks.find((s) => s.id === id);
+    function renderDetail() {
+      const stock = allStocks.find((x) => x.id === selectedStockId) || allStocks[0];
       if (!stock) return;
-      stock.eval = evaluateStock(stock);
-      chartModal.classList.add("open");
 
-      const stop = Math.max(0.01, +(stock.price - stock.atr * 1.5).toFixed(2));
-      document.getElementById("modal-ticker").textContent = `${stock.symbol} ${stock.price.toFixed(2)}`;
-      const chgEl = document.getElementById("modal-chg");
-      chgEl.textContent = `${stock.changePct >= 0 ? "+" : ""}${stock.changePct.toFixed(1)}%`;
-      chgEl.className = stock.changePct >= 0 ? "up" : "down";
-      document.getElementById("modal-name").textContent = stock.name;
-      document.getElementById("modal-tv-link").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(stock.tvSymbol)}`;
+      document.getElementById("detailTitle").textContent = `${stock.name} (${stock.symbol})`;
+      const gBadge = document.getElementById("detailGrade");
+      gBadge.textContent = `${stock.turkiGrade || "C"} · ${stock.scannerScore || 0}/100`;
+      gBadge.className = `grade-badge ${gradeClass(stock.turkiGrade)}`;
 
-      document.getElementById("modal-legend").innerHTML = `
-        <span><i class="dot" style="background:#38bdf8;"></i>المرجع ${stock.price.toFixed(2)}</span>
-        <span><i class="dot" style="background:#ef4444;"></i>الوقف ${stop.toFixed(2)}</span>
-        <span><i class="dot" style="background:#f59e0b;"></i>هدف محتمل استراتيجي ${(stock.target || stock.price * 1.1).toFixed(2)}</span>
-        <span><i class="dot" style="background:#22c55e;"></i>نقاط الزخم: ${stock.eval.quantScore}/100</span>
+      const tagsEl = document.getElementById("chartOverlayTags");
+      const angle = Number(stock.ascentAngleDeg || 0);
+      const vb = fmtVolBehavior(stock.volumeBehavior);
+      tagsEl.innerHTML = `
+        <span class="vtag ok">${stock.turkiStrategyType || "متابعة"}</span>
+        <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}° ${angle >= 60 ? "(صعود قوي ≥60°)" : ""}</span>
+        <span class="vtag ${vb.cls}">الحجم: ${vb.text}</span>
+        <span class="vtag ${stock.initialMomentumOk ? "ok" : "mid"}">زخم أولي: ${stock.initialMomentumOk ? "نعم" : "لا"}</span>
+        <span class="vtag ${stock.noSupplyTestOk || stock.singlePullbackOk ? "ok" : "mid"}">اختبار/تراجع: ${stock.noSupplyTestOk ? "No Supply" : stock.singlePullbackOk ? "تراجع فردي" : "—"}</span>
       `;
 
-      document.getElementById("modal-signal-note").innerHTML = `
-        <strong>${stock.eval.dynamicSignal} (${stock.eval.quantScore}/100) — ${stock.scannerTag || stock.strategyName}:</strong> ${stock.eval.quantDetail}. يعرض «الشارت اللحظي» حركة السعر المباشرة من TradingView.
+      drawPriceChart(stock);
+
+      const dpoPos = Math.max(0, Math.min(100, Number(stock.dpoRangePosPct ?? 50)));
+      document.getElementById("dpoRangeBar").style.width = `${dpoPos}%`;
+      document.getElementById("dpoPosLabel").textContent = `موقع DPO: ${fmtNum(dpoPos, 1)}% (Sum: ${fmtNum(stock.dpoSum, 2)})`;
+
+      document.getElementById("metricsGrid").innerHTML = `
+        <div class="metric-box"><span>السعر الحالي</span><strong class="mono">${fmtNum(stock.price, 2)}</strong></div>
+        <div class="metric-box"><span>متوسط المدى (ADR / ATR)</span><strong class="mono">${fmtNum(stock.adrPct, 2)}% / ${fmtNum(stock.atr, 2)}</strong></div>
+        <div class="metric-box"><span>RVOL / تفوق على MA50</span><strong class="mono">${fmtNum(stock.rvol, 2)}x / ${fmtNum(stock.volVsMa50Pct, 1)}%</strong></div>
+        <div class="metric-box"><span>RSI (14) / اتساع القطاع</span><strong class="mono">${fmtNum(stock.rsi14, 1)} / ${stock.sectorBreadthPct !== null && stock.sectorBreadthPct !== undefined ? fmtNum(stock.sectorBreadthPct, 1) + "%" : "—"}</strong></div>
       `;
 
-      renderModalChartContent(stock);
+      updateRiskCalc(stock);
     }
 
-    function renderModalChartContent(stock) {
-      document.getElementById("mode-live-chart").classList.toggle("active", state.modalMode === "live");
-      document.getElementById("mode-radar-chart").classList.toggle("active", state.modalMode === "radar");
+    function updateRiskCalc(stock) {
+      const cap = Math.max(100, Number(document.getElementById("capitalInput").value || 100000));
+      const riskPct = Math.max(0.1, Number(document.getElementById("riskPctInput").value || 1.5));
+      const mult = Math.max(0.25, Number(document.getElementById("stopMultInput").value || 1.5));
 
-      if (state.modalMode === "radar") {
-        drawRadarCanvas(stock);
-      } else {
-        const params = new URLSearchParams({
-          symbol: stock.tvSymbol,
-          interval: "5",
-          theme: "dark",
-          style: "1",
-          locale: "ar",
-          allow_symbol_change: "true"
-        });
-        modalChartArea.innerHTML = `<iframe src="https://s.tradingview.com/widgetembed/?${params.toString()}" allowfullscreen></iframe>`;
+      const entry = Number(stock.price || 10);
+      const atr = Math.max(0.05, Number(stock.atr || entry * 0.02));
+      const stop = Math.max(0.01, entry - atr * mult);
+      const riskPerShare = Math.max(0.01, entry - stop);
+      const maxRiskAmt = cap * (riskPct / 100.0);
+      const shares = Math.max(1, Math.floor(maxRiskAmt / riskPerShare));
+      const target1 = entry + riskPerShare * 2.0;
+
+      document.getElementById("calcResults").innerHTML = `
+        <div class="metric-box"><span>الوقف المقترح</span><strong class="mono neg">${fmtNum(stop, 2)}</strong></div>
+        <div class="metric-box"><span>الكمية المقدرة</span><strong class="mono">${shares.toLocaleString("en-US")}</strong></div>
+        <div class="metric-box"><span>الهدف (1:2)</span><strong class="mono pos">${fmtNum(target1, 2)}</strong></div>
+      `;
+    }
+
+    async function loadSignals() {
+      try {
+        const res = await fetch("signals.json?t=" + Date.now());
+        const data = await res.json();
+        allStocks = Array.isArray(data.stocks) ? data.stocks : [];
+        marketPulse = data.marketPulse || null;
+        document.getElementById("updatedAtText").textContent =
+          `آخر تحديث للبيانات: ${data.updatedAt || "غير محدد"} · الاستراتيجية: ${data.strategyMeta?.name || "TURKI_STRATEGY"}`;
+        renderPulse();
+        renderTable();
+        renderDetail();
+      } catch (err) {
+        document.getElementById("updatedAtText").textContent = "تعذر تحميل signals.json — شغّل scanner.py أولاً";
       }
     }
 
-    function downloadRadarSummaryImage() {
-      const list = getFilteredStocks();
-      const canvas = document.createElement("canvas");
-      const width = 980;
-      const height = 110 + Math.max(1, list.length) * 44;
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-
-      ctx.fillStyle = "#080c14";
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = "#f97316";
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillText(`TURKI QUANT RADAR (${state.market} | ${state.quantMode}) — ${state.lastScanTime}`, 24, 38);
-
-      ctx.fillStyle = "#8b9bb4";
-      ctx.font = "13px sans-serif";
-      ctx.fillText("Symbol | Price | Change % | RVOL | Score | Signal", 24, 66);
-
-      list.forEach((s, i) => {
-        const y = 102 + i * 44;
-        ctx.fillStyle = "#141d2e";
-        ctx.fillRect(20, y - 24, width - 40, 34);
-
-        ctx.fillStyle = "#f1f5f9";
-        ctx.font = "bold 14px sans-serif";
-        ctx.fillText(s.symbol, 32, y - 2);
-        ctx.fillText(s.price.toFixed(2), 180, y - 2);
-
-        ctx.fillStyle = s.changePct >= 0 ? "#22c55e" : "#ef4444";
-        ctx.fillText(`${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(1)}%`, 300, y - 2);
-
-        ctx.fillStyle = "#f59e0b";
-        ctx.fillText(`${s.rvol.toFixed(1)}x`, 430, y - 2);
-
-        ctx.fillStyle = s.quantScore >= 65 ? "#22c55e" : "#f59e0b";
-        ctx.fillText(`${s.quantScore}/100`, 540, y - 2);
-
-        ctx.fillStyle = s.eval.dynamicState === "green" ? "#22c55e" : "#f97316";
-        ctx.fillText(s.eval.dynamicSignal, 680, y - 2);
-      });
-
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `turki-radar-${state.market.toLowerCase()}.png`;
-      a.click();
-    }
-
-    document.getElementById("font-dec-btn").addEventListener("click", () => applyUiScale(state.uiScale - 0.08));
-    document.getElementById("font-inc-btn").addEventListener("click", () => applyUiScale(state.uiScale + 0.08));
-
-    document.getElementById("edit-market-btn").addEventListener("click", openMarketEditor);
-    document.getElementById("save-market-pulse-btn").addEventListener("click", () => {
-      if (state.market === "US") {
-        pulseData.US.spyChg = Number(document.getElementById("ed-spy-chg").value) || 0;
-        pulseData.US.qqqChg = Number(document.getElementById("ed-qqq-chg").value) || 0;
-        pulseData.US.iwmChg = Number(document.getElementById("ed-iwm-chg").value) || 0;
-        pulseData.US.vix = Number(document.getElementById("ed-vix").value) || 15;
-        pulseData.US.liquidityText = document.getElementById("ed-us-liq").value.trim() || "$180B سيولة";
-      } else {
-        pulseData.KSA.tasiLevel = Number(document.getElementById("ed-tasi-lvl").value) || 12000;
-        pulseData.KSA.tasiChg = Number(document.getElementById("ed-tasi-chg").value) || 0;
-        pulseData.KSA.liquiditySarB = Number(document.getElementById("ed-ksa-liq").value) || 6.0;
-        pulseData.KSA.advancingCount = Number(document.getElementById("ed-ksa-adv").value) || 100;
-        pulseData.KSA.decliningCount = Number(document.getElementById("ed-ksa-dec").value) || 100;
-      }
-      persistState();
-      document.getElementById("market-drawer").classList.remove("open");
-      renderRadar();
-    });
-
-    document.querySelectorAll(".seg-btn[data-market]").forEach((btn) => {
+    document.querySelectorAll("#marketButtons button").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.market = btn.dataset.market;
-        document.getElementById("market-drawer").classList.remove("open");
-        persistState();
-        syncInputsFromState();
-        renderRadar();
-        renderLab();
+        document.querySelectorAll("#marketButtons button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMarket = btn.getAttribute("data-market");
+        renderTable();
+        renderDetail();
       });
     });
 
-    document.querySelectorAll(".seg-btn[data-mode]").forEach((btn) => {
+    document.querySelectorAll("#strategyFilterButtons button").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.quantMode = btn.dataset.mode;
-        persistState();
-        syncInputsFromState();
-        renderRadar();
+        document.querySelectorAll("#strategyFilterButtons button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.getAttribute("data-filter");
+        renderTable();
+        renderDetail();
       });
     });
 
-    document.querySelectorAll(".tech-chip input[data-tech]").forEach((chk) => {
-      chk.addEventListener("change", () => {
-        state.techFilters[chk.dataset.tech] = chk.checked;
-        chk.closest(".tech-chip")?.classList.toggle("active", chk.checked);
-        persistState();
-        renderRadar();
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderTable();
+      renderDetail();
+    });
+
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      sortBy = e.target.value;
+      renderTable();
+      renderDetail();
+    });
+
+    ["capitalInput", "riskPctInput", "stopMultInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        const current = allStocks.find((x) => x.id === selectedStockId) || allStocks[0];
+        if (current) updateRiskCalc(current);
       });
     });
 
-    document.getElementById("tech-logic-mode").addEventListener("change", (e) => {
-      state.techLogic = e.target.value;
-      persistState();
-      renderRadar();
-    });
-
-    document.getElementById("reset-tech-btn").addEventListener("click", () => {
-      state.techFilters = { sma50Cross: false, goldenCross: false, rsiAbove50: false, macdBuy: false };
-      persistState();
-      syncInputsFromState();
-      renderRadar();
-    });
-
-    document.querySelectorAll("th[data-sort]").forEach((th) => {
-      th.addEventListener("click", () => {
-        const key = th.dataset.sort;
-        if (state.sortKey === key) {
-          state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
-        } else {
-          state.sortKey = key;
-          state.sortDir = "desc";
-        }
-        document.querySelectorAll("th[data-sort] .sort-ind").forEach((el) => (el.textContent = ""));
-        const ind = th.querySelector(".sort-ind");
-        if (ind) ind.textContent = state.sortDir === "desc" ? "▼" : "▲";
-        renderRadar();
-      });
-    });
-
-    document.getElementById("watchlist-only-chk").addEventListener("change", (e) => {
-      state.watchlistOnly = e.target.checked;
-      persistState();
-      renderRadar();
-    });
-
-    document.getElementById("matched-only-chk").addEventListener("change", (e) => {
-      state.matchedOnly = e.target.checked;
-      persistState();
-      renderRadar();
-    });
-
-    document.getElementById("hold-bars").addEventListener("input", (e) => {
-      state.holdBars = Math.max(1, Number(e.target.value) || 3);
-      persistState();
-      renderRadar();
-      renderLab();
-    });
-
-    document.getElementById("min-price").addEventListener("input", (e) => {
-      state.minPrice = Math.max(0, Number(e.target.value) || 0);
-      persistState();
-      renderRadar();
-    });
-
-    document.getElementById("min-change").addEventListener("input", (e) => {
-      const v = Number(e.target.value);
-      state.minChange = Number.isNaN(v) ? -50 : v;
-      persistState();
-      renderRadar();
-    });
-
-    document.getElementById("min-dollar-vol").addEventListener("input", (e) => {
-      state.minDollarVol = Math.max(0, Number(e.target.value) || 0);
-      persistState();
-      renderRadar();
-    });
-
-    document.getElementById("min-score").addEventListener("input", (e) => {
-      state.minScore = Math.min(100, Math.max(0, Number(e.target.value) || 0));
-      persistState();
-      renderRadar();
-    });
-
-    document.getElementById("fee-pct").addEventListener("input", (e) => {
-      state.feePct = Math.max(0, Number(e.target.value) || 0);
-      persistState();
-      renderRadar();
-      renderLab();
-    });
-
-    document.getElementById("capital-input").addEventListener("input", (e) => {
-      state.capital = Math.max(100, Number(e.target.value) || 10000);
-      persistState();
-      renderTradePlan();
-    });
-
-    document.getElementById("risk-input").addEventListener("input", (e) => {
-      state.riskPct = Math.max(0.1, Number(e.target.value) || 1);
-      persistState();
-      renderTradePlan();
-    });
-
-    document.getElementById("open-selected-chart-btn").addEventListener("click", () => {
-      if (state.selectedId) openStockModal(state.selectedId);
-    });
-
-    document.getElementById("add-symbol-btn").addEventListener("click", () => {
-      const raw = document.getElementById("new-symbol-input").value.trim().toUpperCase();
-      if (!raw) return;
-      const customPriceRaw = parseFloat(document.getElementById("new-price-input").value);
-      const isKsa = /^\d{4}$/.test(raw);
-      const initialPrice = !Number.isNaN(customPriceRaw) && customPriceRaw > 0
-        ? +customPriceRaw.toFixed(2)
-        : (isKsa ? 35.0 : 5.40);
-
-      const existing = TURKI_CONFIG.stocks.find((s) => s.symbol === raw);
-      if (!existing) {
-        TURKI_CONFIG.stocks.unshift({
-          id: raw,
-          isCustom: true,
-          market: isKsa ? "KSA" : "US",
-          tvSymbol: isKsa ? `TADAWUL:${raw}` : raw,
-          tickerCode: raw,
-          symbol: raw,
-          name: isKsa ? `سهم تاسي ${raw}` : `${raw} Equity`,
-          price: initialPrice,
-          prevClose: +(initialPrice * 0.96).toFixed(2),
-          high: +(initialPrice * 1.04).toFixed(2),
-          low: +(initialPrice * 0.96).toFixed(2),
-          sma50: +(initialPrice * 0.97).toFixed(2),
-          sma200: +(initialPrice * 0.91).toFixed(2),
-          rsi14: 56.0,
-          prevRsi14: 48.5,
-          macdHist: 0.06,
-          prevMacdHist: -0.02,
-          changePct: 3.4,
-          rvol: 2.5,
-          volumeM: 11.2,
-          dollarVolM: +(initialPrice * 11.2).toFixed(1),
-          atr: +(initialPrice * 0.08).toFixed(2),
-          target: +(initialPrice * 1.25).toFixed(2),
-          signal: "صعود",
-          signalState: "green",
-          strategyName: "اختراق صحيح +3",
-          history: [{ date: "2026-12-12", type: "صعود", ret: 4.5 }],
-          candles: [
-            +(initialPrice * 0.88).toFixed(2),
-            +(initialPrice * 0.92).toFixed(2),
-            +(initialPrice * 0.96).toFixed(2),
-            initialPrice
-          ]
-        });
-      } else if (!Number.isNaN(customPriceRaw) && customPriceRaw > 0) {
-        existing.price = initialPrice;
-        existing.high = +(initialPrice * 1.04).toFixed(2);
-        existing.low = +(initialPrice * 0.96).toFixed(2);
-        existing.dollarVolM = +(initialPrice * (existing.volumeM || 1)).toFixed(1);
-        if (Array.isArray(existing.candles) && existing.candles.length > 0) {
-          existing.candles[existing.candles.length - 1] = initialPrice;
-        }
-      }
-
-      state.market = isKsa ? "KSA" : "US";
-      state.selectedId = raw;
-      document.getElementById("new-symbol-input").value = "";
-      document.getElementById("new-price-input").value = "";
-      persistState();
-      syncInputsFromState();
-      renderRadar();
-    });
-
-    document.getElementById("api-key-btn").addEventListener("click", () => {
-      document.getElementById("api-drawer").classList.toggle("open");
-    });
-
-    document.getElementById("save-api-key-btn").addEventListener("click", () => {
-      state.finnhubKey = document.getElementById("finnhub-key-input").value.trim();
-      persistState();
-      document.getElementById("api-drawer").classList.remove("open");
-      runFullScan();
-    });
-
-    document.getElementById("clear-api-key-btn").addEventListener("click", () => {
-      state.finnhubKey = "";
-      document.getElementById("finnhub-key-input").value = "";
-      persistState();
-      runFullScan();
-    });
-
-    document.getElementById("close-modal-btn").addEventListener("click", () => {
-      chartModal.classList.remove("open");
-    });
-
-    chartModal.addEventListener("click", (e) => {
-      if (e.target === chartModal) chartModal.classList.remove("open");
-    });
-
-    document.getElementById("mode-live-chart").addEventListener("click", () => {
-      state.modalMode = "live";
-      const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId);
-      if (stock) renderModalChartContent(stock);
-    });
-
-    document.getElementById("mode-radar-chart").addEventListener("click", () => {
-      state.modalMode = "radar";
-      const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId);
-      if (stock) renderModalChartContent(stock);
-    });
-
-    document.getElementById("rescan-btn").addEventListener("click", runFullScan);
-    document.getElementById("snap-page-btn").addEventListener("click", downloadRadarSummaryImage);
-
-    document.getElementById("modal-snap-btn").addEventListener("click", () => {
-      const stock = TURKI_CONFIG.stocks.find((s) => s.id === state.selectedId);
-      if (stock) {
-        state.modalMode = "radar";
-        renderModalChartContent(stock);
-        setTimeout(() => {
-          const canvas = document.getElementById("radar-canvas");
-          if (canvas) {
-            const a = document.createElement("a");
-            a.href = canvas.toDataURL("image/png");
-            a.download = `${stock.symbol}-radar.png`;
-            a.click();
-          }
-        }, 60);
-      }
-    });
-
-    applyUiScale(state.uiScale);
-    syncInputsFromState();
-    runFullScan();
+    loadSignals();
   </script>
 </body>
 </html>
