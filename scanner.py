@@ -209,7 +209,7 @@ def calc_dpo_summation_metrics(closes: list[float], last_idx: int) -> dict:
     }
 
 
-def evaluate_visual_momentum_rules(bars: list[dict], idx: int, atr: float, rvol: float) -> dict:
+def evaluate_visual_momentum_rules(bars: list[dict], idx: int, atr: float, rvol: float, sma50: float, dpo_range_pos_pct: float) -> dict:
     curr = bars[idx]
     prev = bars[idx - 1]
     prev2 = bars[idx - 2] if idx >= 2 else prev
@@ -304,8 +304,18 @@ def evaluate_visual_momentum_rules(bars: list[dict], idx: int, atr: float, rvol:
         and (curr["low"] >= min(b["low"] for b in bars[max(0, idx - 3):idx]))
     )
 
+    # --- طبقة التمدد (Extension / Overextended): تمدد السعر والموجة والزخم ---
+    dist_from_sma50_pct = round(((curr["close"] - sma50) / sma50) * 100.0, 2) if sma50 > 0 else 0.0
+    sw5_span_pct = ((max5 - min5) / min5) * 100.0 if min5 > 0 else 0.0
+    adr_extension_ratio = round(sw5_span_pct / max(0.5, adr_pct), 2)
+    is_overextended = bool(
+        dist_from_sma50_pct >= 12.0
+        or adr_extension_ratio >= 2.6
+        or dpo_range_pos_pct >= 88.0
+    )
+
     if breakout_valid or follow_through_ok or impulse_wave_ok or initial_momentum_ok:
-        momentum_phase = "BREAKOUT_EXPANSION"
+        momentum_phase = "EXTENDED_EXPANSION" if is_overextended else "BREAKOUT_EXPANSION"
     elif single_pullback_ok or no_supply_test_ok:
         momentum_phase = "PULLBACK_CONTINUATION"
     elif sideways_tight and rvol >= 1.2:
@@ -327,6 +337,9 @@ def evaluate_visual_momentum_rules(bars: list[dict], idx: int, atr: float, rvol:
         "steepAscentOk": steep_ascent_ok,
         "initialMomentumOk": initial_momentum_ok,
         "noSupplyTestOk": no_supply_test_ok,
+        "distFromSma50Pct": dist_from_sma50_pct,
+        "adrExtensionRatio": adr_extension_ratio,
+        "isOverextended": is_overextended,
         "momentumPhase": momentum_phase
     }
 
@@ -598,7 +611,7 @@ def build_stock_record(
     )
 
     dpo_metrics = calc_dpo_summation_metrics(closes_list, last_idx)
-    vis_rules = evaluate_visual_momentum_rules(bars, last_idx, atr, rvol)
+    vis_rules = evaluate_visual_momentum_rules(bars, last_idx, atr, rvol, sma50, dpo_metrics["dpoRangePosPct"])
 
     sector_key = find_sector_for_symbol(display_symbol) if market == "KSA" else "US"
     sector_info = sector_breadth_map.get(sector_key)
@@ -669,6 +682,9 @@ def build_stock_record(
         scanner_score += 10
     if vis_rules["steepAscentOk"] or vis_rules["closeUpperPct"] >= 70.0:
         scanner_score += 12
+    # تخفيف طفيف لنقاط المطاردة إذا كان السهم متمدداً بشدة لتجنب الدخول المتأخر
+    if vis_rules["isOverextended"] and not vis_rules["singlePullbackOk"] and not vis_rules["noSupplyTestOk"]:
+        scanner_score = max(0, scanner_score - 8)
     scanner_score = min(100, scanner_score)
 
     turki_grade = (
@@ -679,7 +695,8 @@ def build_stock_record(
     )
 
     scanner_tag = (
-        "انفجار زخم وحجم" if (momentum_pattern != "NONE" and volume_surge)
+        "موجة متمددة — احذر المطاردة" if vis_rules["isOverextended"]
+        else "انفجار زخم وحجم" if (momentum_pattern != "NONE" and volume_surge)
         else "زخم أولي وزاوية حادة" if (vis_rules["initialMomentumOk"] and vis_rules["steepAscentOk"])
         else "موجة دفع وزاوية حادة" if (vis_rules["impulseWaveOk"] and vis_rules["steepAscentOk"])
         else "اختراق ADR واستمرارية" if (vis_rules["breakoutValid"] or vis_rules["followThroughOk"])
@@ -770,6 +787,9 @@ def build_stock_record(
         "steepAscentOk": vis_rules["steepAscentOk"],
         "initialMomentumOk": vis_rules["initialMomentumOk"],
         "noSupplyTestOk": vis_rules["noSupplyTestOk"],
+        "distFromSma50Pct": vis_rules["distFromSma50Pct"],
+        "adrExtensionRatio": vis_rules["adrExtensionRatio"],
+        "isOverextended": vis_rules["isOverextended"],
         "momentumPhase": vis_rules["momentumPhase"],
         "turkiStrategyType": turki_strategy_type,
         "turkiGrade": turki_grade,
