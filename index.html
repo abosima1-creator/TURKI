@@ -169,7 +169,13 @@
       font-weight: 600;
     }
 
-    /* تخطيط مقسوم: الجدول يمين والشارت الثابت يسار (واضح ومواجه دون تشتيت) */
+    .chip-btn.scalp-chip.on {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--amber);
+      color: #fde68a;
+      font-weight: 700;
+    }
+
     .workspace-grid {
       display: grid;
       grid-template-columns: 1.25fr 1fr;
@@ -194,7 +200,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 860px;
+      min-width: 920px;
     }
 
     th, td {
@@ -216,6 +222,10 @@
 
     tr:hover td {
       background: rgba(56, 189, 248, 0.05);
+    }
+
+    tr.scalp-highlight td {
+      background: rgba(245, 158, 11, 0.05);
     }
 
     .docked-chart-panel {
@@ -323,6 +333,7 @@
     .pos { color: var(--green); font-weight: 700; }
     .neg { color: var(--red); font-weight: 700; }
     .warn { color: var(--amber); font-weight: 700; }
+    .hot-liq { color: #facc15; font-weight: 800; }
 
     .badge {
       display: inline-block;
@@ -342,6 +353,24 @@
       background: rgba(245, 158, 11, 0.15);
       color: #fbbf24;
       border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-liq {
+      background: rgba(250, 204, 21, 0.2);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.5);
+    }
+
+    .badge-scalp {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .badge-calm {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
 
     .cond-dots {
@@ -494,7 +523,7 @@
         <div class="stat-sub" id="avgRvolVal">متوسط RVOL: 0.00x</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">أعلى زخم توسّع / سكالبينج</div>
+        <div class="stat-label">أعلى سكالب وسيولة لحظية</div>
         <div class="stat-value" id="topScalpVal">—</div>
         <div class="stat-sub" id="topScalpSub">—</div>
       </div>
@@ -502,6 +531,7 @@
 
     <div class="filters-panel">
       <div class="cond-toggles">
+        <button id="btnScalpFilter" class="chip-btn scalp-chip" onclick="toggleScalpFilter()">إشارات السكالب والسيولة</button>
         <button id="btnFullMatch" class="chip-btn" onclick="toggleFullMatch()">تطابق كامل فقط</button>
         <button id="cond-ma50_breakout" class="chip-btn" onclick="toggleCond('ma50_breakout')">اختراق MA50</button>
         <button id="cond-ma_cross" class="chip-btn" onclick="toggleCond('ma_cross')">MA50 &gt; MA200</button>
@@ -513,17 +543,17 @@
       <div class="controls-bar">
         <input type="text" id="searchInput" placeholder="بحث بالرمز..." oninput="renderAll()" />
         <select id="sortSelect" onchange="changeSort(this.value)">
+          <option value="scalp_liquidity_score">ترتيب: السكالب والسيولة</option>
           <option value="momentum_score">ترتيب: نقاط الزخم</option>
-          <option value="expansion_score">ترتيب: زخم التوسع / سكالب</option>
-          <option value="rel_strength">ترتيب: القوة النسبية (RS)</option>
+          <option value="expansion_score">ترتيب: زخم التوسع</option>
           <option value="rvol">ترتيب: حجم التداول (RVOL)</option>
+          <option value="rel_strength">ترتيب: القوة النسبية (RS)</option>
           <option value="weighted_roc">ترتيب: ROC الموزون</option>
           <option value="change_pct">ترتيب: التغير اليومي %</option>
         </select>
       </div>
     </div>
 
-    <!-- تخطيط مقسوم: الجدول بجانب الشارت الثابت مباشرة -->
     <div class="workspace-grid">
       <div class="table-wrap">
         <table>
@@ -532,11 +562,11 @@
               <th>الرمز</th>
               <th>السعر</th>
               <th>التغير %</th>
-              <th>الزخم</th>
-              <th>سكالب</th>
-              <th>ROC</th>
-              <th>DPO %</th>
+              <th>سكالب/سيولة</th>
+              <th>إشارة السكالب</th>
               <th>RVOL</th>
+              <th>الزخم</th>
+              <th>ROC</th>
               <th>RS</th>
               <th>RSI</th>
               <th>الشروط</th>
@@ -573,7 +603,6 @@
     </div>
   </div>
 
-  <!-- نافذة تفاصيل السهم عند الضغط على الرمز -->
   <div class="modal-backdrop" id="infoModal" onclick="closeBackdrop(event, 'infoModal')">
     <div class="modal-card">
       <div class="modal-head">
@@ -588,7 +617,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "TURKI_RADAR_STATE_V3";
+    const STORAGE_KEY = "TURKI_RADAR_STATE_V4";
     let payloadData = null;
     let dockedChartInstance = null;
 
@@ -596,7 +625,8 @@
       market: "US",
       fontScale: 1,
       fullMatchOnly: false,
-      sortBy: "momentum_score",
+      scalpOnly: false,
+      sortBy: "scalp_liquidity_score",
       search: "",
       notes: "",
       pinnedChart: null,
@@ -666,6 +696,13 @@
       renderAll();
     }
 
+    function toggleScalpFilter() {
+      state.scalpOnly = !state.scalpOnly;
+      saveState();
+      syncControlsUI();
+      renderAll();
+    }
+
     function toggleFullMatch() {
       state.fullMatchOnly = !state.fullMatchOnly;
       saveState();
@@ -695,6 +732,7 @@
     function syncControlsUI() {
       document.getElementById("tabUS").classList.toggle("active", state.market === "US");
       document.getElementById("tabSA").classList.toggle("active", state.market === "SA");
+      document.getElementById("btnScalpFilter").classList.toggle("on", state.scalpOnly);
       document.getElementById("btnFullMatch").classList.toggle("on", state.fullMatchOnly);
       document.getElementById("sortSelect").value = state.sortBy;
       document.getElementById("searchInput").value = state.search || "";
@@ -748,6 +786,7 @@
 
       const filtered = rawItems.filter((item) => {
         if (q && !item.symbol.toUpperCase().includes(q)) return false;
+        if (state.scalpOnly && item.scalp_tag === "هادئ") return false;
         if (state.fullMatchOnly && !item.full_match) return false;
 
         for (const [condKey, active] of Object.entries(state.conditions)) {
@@ -783,8 +822,9 @@
 
       const totalCount = mObj?.count ?? items.length;
       const matchCount = items.filter((i) => i.full_match).length;
+      const scalpCount = items.filter((i) => i.scalp_tag && i.scalp_tag !== "هادئ").length;
       document.getElementById("scannedCount").textContent = `${items.length} / ${totalCount}`;
-      document.getElementById("matchCountSub").textContent = `تطابق كامل في القائمة: ${matchCount}`;
+      document.getElementById("matchCountSub").textContent = `تطابق كامل: ${matchCount} | سكالب/سيولة: ${scalpCount}`;
 
       if (items.length > 0) {
         const avgScore = items.reduce((acc, x) => acc + (x.momentum_score || 0), 0) / items.length;
@@ -792,15 +832,25 @@
         document.getElementById("avgScoreVal").textContent = avgScore.toFixed(1);
         document.getElementById("avgRvolVal").textContent = `متوسط RVOL: ${avgRvol.toFixed(2)}x`;
 
-        const topScalp = [...items].sort((a, b) => (b.expansion_score || 0) - (a.expansion_score || 0))[0];
+        const topScalp = [...items].sort((a, b) => (b.scalp_liquidity_score || 0) - (a.scalp_liquidity_score || 0))[0];
         document.getElementById("topScalpVal").textContent = topScalp.symbol;
-        document.getElementById("topScalpSub").textContent = `توسّع: ${topScalp.expansion_score} | سكالب: ${topScalp.scalp_momentum}%`;
+        document.getElementById("topScalpSub").textContent = `${topScalp.scalp_liquidity_score ?? topScalp.expansion_score} | RVOL: ${(topScalp.volume_info?.rvol ?? 1).toFixed(2)}x`;
       } else {
         document.getElementById("avgScoreVal").textContent = "0.0";
         document.getElementById("avgRvolVal").textContent = "متوسط RVOL: 0.00x";
         document.getElementById("topScalpVal").textContent = "—";
         document.getElementById("topScalpSub").textContent = "لا توجد نتائج مطابقة";
       }
+    }
+
+    function renderScalpBadge(tag) {
+      if (tag === "انفجار سيولة") {
+        return `<span class="badge badge-liq">انفجار سيولة</span>`;
+      }
+      if (tag === "زخم سكالب") {
+        return `<span class="badge badge-scalp">زخم سكالب</span>`;
+      }
+      return `<span class="badge badge-calm">هادئ</span>`;
     }
 
     function renderTable(items) {
@@ -819,8 +869,12 @@
         const rsCls = item.rel_strength >= 0 ? "pos" : "neg";
         const rsSign = item.rel_strength >= 0 ? "+" : "";
         const rvol = item.volume_info?.rvol ?? 1;
-        const dpoPct = item.dpo?.dpo_sum_pct ?? 0;
+        const scalpScore = item.scalp_liquidity_score ?? item.expansion_score ?? 0;
+        const scalpTag = item.scalp_tag || "هادئ";
         const isPinned = pinnedSym === item.symbol && pinnedMkt === state.market;
+        const rowCls = scalpTag !== "هادئ" ? "scalp-highlight" : "";
+
+        const rvolCls = rvol >= 1.5 ? "hot-liq" : (rvol >= 1.2 ? "warn" : "");
 
         const c = item.conditions || {};
         const dots = [
@@ -836,15 +890,15 @@
           : `<span class="badge badge-partial">جزئي</span>`;
 
         return `
-          <tr>
+          <tr class="${rowCls}">
             <td><button class="sym-btn" onclick="openStockInfo('${state.market}', ${idx})">${item.symbol}</button></td>
             <td><button class="price-btn ${isPinned ? "pinned-price" : ""}" onclick="selectPriceChart('${state.market}', '${item.symbol}')" title="اضغط لعرض الشارت">${item.price}</button></td>
             <td class="${chgCls}">${chgSign}${item.change_pct}%</td>
-            <td><strong>${item.momentum_score}</strong></td>
-            <td>${item.expansion_score} <span style="color:var(--muted);">(${item.scalp_momentum}%)</span></td>
+            <td><strong>${scalpScore}</strong></td>
+            <td>${renderScalpBadge(scalpTag)}</td>
+            <td class="${rvolCls}">${rvol.toFixed(2)}x</td>
+            <td>${item.momentum_score}</td>
             <td class="${item.weighted_roc >= 0 ? "pos" : "neg"}">${item.weighted_roc}%</td>
-            <td class="${dpoPct >= 0 ? "pos" : "neg"}">${dpoPct}%</td>
-            <td class="${rvol >= 1.2 ? "warn" : ""}">${rvol.toFixed(2)}x</td>
             <td class="${rsCls}">${rsSign}${item.rel_strength}%</td>
             <td>${item.rsi14}</td>
             <td><div class="cond-dots">${dots}</div></td>
@@ -884,8 +938,9 @@
 
       const rawCandles = item.candles || [];
       const sign = item.change_pct >= 0 ? "+" : "";
-      titleEl.textContent = `${item.symbol} (${market}) — السعر: ${item.price} (${sign}${item.change_pct}%) [${rawCandles.length} شمعة]`;
-      statsEl.textContent = `زخم: ${item.momentum_score} | توسّع: ${item.expansion_score} | RVOL: ${(item.volume_info?.rvol ?? 1).toFixed(2)}x | RSI: ${item.rsi14}`;
+      const rvol = (item.volume_info?.rvol ?? 1).toFixed(2);
+      titleEl.textContent = `${item.symbol} (${market}) — السعر: ${item.price} (${sign}${item.change_pct}%) [${item.scalp_tag || "هادئ"}]`;
+      statsEl.textContent = `سكالب/سيولة: ${item.scalp_liquidity_score ?? item.expansion_score} | RVOL: ${rvol}x | زخم: ${item.momentum_score} | RSI: ${item.rsi14}`;
 
       const candles = rawCandles.map((c) => ({
         time: c.time,
@@ -903,7 +958,6 @@
         .filter((c) => typeof c.ma200 === "number" && c.ma200 > 0)
         .map((c) => ({ time: c.time, value: c.ma200 }));
 
-      // علامات الزخم والانفجار السعري على الشموع وفق شروط الاستراتيجية
       const markers = rawCandles
         .filter((c) => (c.sig ?? 0) > 0)
         .map((c) => ({
@@ -914,8 +968,7 @@
           text: c.sig === 2 ? "انفجار" : "زخم"
         }));
 
-      // في حال كانت الشمعة الأخيرة تحقق شروط الزخم الحالية ولم تُوسم بعد
-      if (candles.length > 0 && item.full_match) {
+      if (candles.length > 0 && (item.full_match || item.volume_info?.liquidity_spike)) {
         const lastTime = candles[candles.length - 1].time;
         if (!markers.some((m) => m.time === lastTime)) {
           markers.push({
@@ -923,7 +976,7 @@
             position: "belowBar",
             color: "#facc15",
             shape: "arrowUp",
-            text: "تطابق"
+            text: item.volume_info?.liquidity_spike ? "سيولة" : "تطابق"
           });
         }
       }
@@ -987,7 +1040,6 @@
           ma200Series.setData(ma200Data);
         }
 
-        // عرض أكبر عدد ممكن من الشموع دفعة واحدة
         dockedChartInstance.timeScale().fitContent();
 
         if (notify) showToast(`تم عرض شارت ${item.symbol} (${candles.length} شمعة)`);
@@ -1008,13 +1060,13 @@
 
       const cards = [
         ["السعر الحالي", `${item.price} (${item.change_pct >= 0 ? "+" : ""}${item.change_pct}%)`],
+        ["سكالب / سيولة", `${item.scalp_liquidity_score ?? item.expansion_score} / 100 (${item.scalp_tag || "هادئ"})`],
         ["نقاط الزخم الكمي", `${item.momentum_score} / 100`],
-        ["زخم التوسع / السكالب", `${item.expansion_score} / 100 (${item.scalp_momentum}%)`],
         ["ROC الموزون", `${item.weighted_roc}%`],
         ["القوة النسبية (RS)", `${item.rel_strength >= 0 ? "+" : ""}${item.rel_strength}%`],
         ["DPO Summation %", `${dpo.dpo_sum_pct ?? 0}% (${dpo.dpo_rising ? "صاعد" : "غير صاعد"})`],
         ["المدى السعري (144)", `قاع: ${dpo.range_low ?? "—"} | قمة: ${dpo.range_high ?? "—"} (${dpo.range_pos_pct ?? 50}%)`],
-        ["حجم التداول RVOL", `${vol.rvol ?? 1}x | فوق 50: ${vol.above_vol_ma50 ? "نعم" : "لا"}`]
+        ["حجم التداول RVOL", `${vol.rvol ?? 1}x | مقابل السابق: ${vol.vol_vs_prev ?? 1}x`]
       ];
 
       document.getElementById("infoGrid").innerHTML = cards.map(([k, v]) => `
