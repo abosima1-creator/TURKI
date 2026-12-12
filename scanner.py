@@ -12,9 +12,9 @@ import pandas as pd
 import yfinance as yf
 
 
-MAX_US_SYMBOLS = 600
-MAX_SA_SYMBOLS = 400
-BATCH_SIZE = 50
+MAX_US_SYMBOLS = 250
+MAX_SA_SYMBOLS = 250
+BATCH_SIZE = 25
 CHART_CANDLES_COUNT = 180
 
 DPO_PERIODS: List[int] = [144, 89, 55, 34, 21, 13, 8, 5]
@@ -67,7 +67,7 @@ FALLBACK_US_SYMBOLS: List[str] = [
 ]
 
 
-def _fetch_text_url(url: str, timeout: int = 20) -> str:
+def _fetch_text_url(url: str, timeout: int = 15) -> str:
     req = urllib.request.Request(
         url,
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -84,7 +84,7 @@ def get_all_sa_symbols() -> List[str]:
     ]
     for url in urls:
         try:
-            raw = _fetch_text_url(url, timeout=12)
+            raw = _fetch_text_url(url, timeout=10)
             if url.endswith(".json"):
                 data = json.loads(raw)
                 if isinstance(data, list):
@@ -112,7 +112,7 @@ def get_all_sa_symbols() -> List[str]:
 def get_all_us_symbols() -> List[str]:
     extracted: List[str] = []
     try:
-        nasdaq_txt = _fetch_text_url("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", timeout=20)
+        nasdaq_txt = _fetch_text_url("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", timeout=15)
         for line in nasdaq_txt.splitlines()[1:]:
             parts = line.split("|")
             if len(parts) >= 7:
@@ -125,7 +125,7 @@ def get_all_us_symbols() -> List[str]:
         pass
 
     try:
-        other_txt = _fetch_text_url("https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", timeout=20)
+        other_txt = _fetch_text_url("https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", timeout=15)
         for line in other_txt.splitlines()[1:]:
             parts = line.split("|")
             if len(parts) >= 7:
@@ -341,7 +341,7 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     above_vol_ma50 = bool(cur_vol > vol_ma50 and cur_vol > 0)
 
     candle_span = max(1e-9, cur_high - cur_low)
-    close_strength = (cur_close - cur_low) / candle_span  # قريب من 1 يعني إغلاق قوي قرب القمة
+    close_strength = (cur_close - cur_low) / candle_span
     bar_green = bool(cur_close >= cur_open)
     prev_green = bool(prev_close >= prev_open)
     price_up_1d = bool(cur_close > prev_close)
@@ -361,7 +361,6 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     close_boost = 8.0 if close_strength >= 0.7 else (4.0 if close_strength >= 0.5 else 0.0)
     expansion_score = round(min(100.0, max(0.0, 42.0 + scalp_momentum * 4.2 + vol_boost + close_boost)), 1)
 
-    # نقاط سكالب وسيولة مركبة لإبراز فرص السكالب اللحظي
     scalp_liquidity_score = round(
         min(100.0, max(0.0, expansion_score * 0.55 + min(100.0, rvol * 32.0) * 0.45)),
         1,
@@ -407,23 +406,34 @@ def _fetch_market_data_batched(symbols: List[str], period: str = "1y") -> Dict[s
 
     for i in range(0, len(symbols), BATCH_SIZE):
         chunk = symbols[i:i + BATCH_SIZE]
-        try:
-            raw = yf.download(
-                tickers=" ".join(chunk),
-                period=period,
-                interval="1d",
-                group_by="ticker",
-                auto_adjust=True,
-                threads=True,
-                progress=False,
-            )
-            for sym in chunk:
-                extracted = _extract_ohlcv(raw, sym)
-                if not extracted.empty and len(extracted) >= 15:
-                    result[sym] = extracted
-        except Exception:
-            pass
-        time.sleep(0.4)
+        fetched_chunk = False
+        for attempt in range(2):
+            try:
+                raw = yf.download(
+                    tickers=" ".join(chunk),
+                    period=period,
+                    interval="1d",
+                    group_by="ticker",
+                    auto_adjust=True,
+                    threads=False,
+                    progress=False,
+                )
+                found_in_chunk = 0
+                for sym in chunk:
+                    extracted = _extract_ohlcv(raw, sym)
+                    if not extracted.empty and len(extracted) >= 10:
+                        result[sym] = extracted
+                        found_in_chunk += 1
+                if found_in_chunk > 0:
+                    fetched_chunk = True
+                    break
+            except Exception:
+                pass
+            time.sleep(1.0)
+        if not fetched_chunk:
+            time.sleep(1.2)
+        else:
+            time.sleep(0.5)
 
     return result
 
@@ -607,7 +617,22 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
     }
 
 
-def run_scanner() -> Dict[str, Any]:
+def _load_existing_payload(out_path: str) -> Dict[str, Any]:
+    if os.path.exists(out_path):
+        try:
+            with open(out_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict) and "markets" in data:
+                    return data
+        except Exception:
+            pass
+    return {}
+
+
+def run_scanner(out_path: str) -> Dict[str, Any]:
+    prev_payload = _load_existing_payload(out_path)
+    prev_markets = prev_payload.get("markets", {})
+
     us_symbols = get_all_us_symbols()
     sa_symbols = get_all_sa_symbols()
     print(f"Discovered symbols -> US: {len(us_symbols)} | SA: {len(sa_symbols)}")
@@ -622,8 +647,7 @@ def run_scanner() -> Dict[str, Any]:
     for sym in us_symbols:
         if sym in us_data:
             price_now = _safe_float(us_data[sym]["Close"].iloc[-1], 0.0)
-            vol_now = _safe_float(us_data[sym]["Volume"].iloc[-1], 0.0)
-            if price_now >= 1.0 and vol_now >= 100_000:
+            if price_now > 0.0:
                 us_items.append(_analyze_stock(sym, "US", us_data[sym], us_bench["roc21"]))
 
     sa_items: List[Dict[str, Any]] = []
@@ -633,8 +657,19 @@ def run_scanner() -> Dict[str, Any]:
             if price_now > 0.0:
                 sa_items.append(_analyze_stock(sym, "SA", sa_data[sym], sa_bench["roc21"]))
 
-    us_items.sort(key=lambda x: x["momentum_score"], reverse=True)
-    sa_items.sort(key=lambda x: x["momentum_score"], reverse=True)
+    # حماية: إذا جاءت قائمة سوق فارغة بالكامل بسبب حجب مؤقت، نبقي القائمة السابقة إن وُجدت
+    if not us_items and prev_markets.get("US", {}).get("items"):
+        us_items = prev_markets["US"]["items"]
+        if not us_bench.get("available") and prev_markets["US"].get("benchmark"):
+            us_bench = prev_markets["US"]["benchmark"]
+
+    if not sa_items and prev_markets.get("SA", {}).get("items"):
+        sa_items = prev_markets["SA"]["items"]
+        if not sa_bench.get("available") and prev_markets["SA"].get("benchmark"):
+            sa_bench = prev_markets["SA"]["benchmark"]
+
+    us_items.sort(key=lambda x: x["scalp_liquidity_score"], reverse=True)
+    sa_items.sort(key=lambda x: x["scalp_liquidity_score"], reverse=True)
 
     return {
         "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -643,16 +678,16 @@ def run_scanner() -> Dict[str, Any]:
                 "label": "السوق الأمريكي (US)",
                 "benchmark": us_bench,
                 "count": len(us_items),
-                "full_match_count": sum(1 for item in us_items if item["full_match"]),
-                "scalp_active_count": sum(1 for item in us_items if item["conditions"].get("scalp_active")),
+                "full_match_count": sum(1 for item in us_items if item.get("full_match")),
+                "scalp_active_count": sum(1 for item in us_items if item.get("conditions", {}).get("scalp_active")),
                 "items": us_items,
             },
             "SA": {
                 "label": "السوق السعودي (SA)",
                 "benchmark": sa_bench,
                 "count": len(sa_items),
-                "full_match_count": sum(1 for item in sa_items if item["full_match"]),
-                "scalp_active_count": sum(1 for item in sa_items if item["conditions"].get("scalp_active")),
+                "full_match_count": sum(1 for item in sa_items if item.get("full_match")),
+                "scalp_active_count": sum(1 for item in sa_items if item.get("conditions", {}).get("scalp_active")),
                 "items": sa_items,
             },
         },
@@ -660,8 +695,8 @@ def run_scanner() -> Dict[str, Any]:
 
 
 def main() -> None:
-    payload = run_scanner()
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "signals.json")
+    payload = run_scanner(out_path)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     print(
