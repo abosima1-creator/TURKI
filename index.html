@@ -573,13 +573,13 @@
           <input
             type="text"
             id="instantSymbolInput"
-            placeholder="اكتب الرمز مثل NVDA أو TSLA أو 1120..."
+            placeholder="اكتب الرمز مثل NVDA أو TSLA أو 1120 أو 3003..."
             onkeydown="if(event.key==='Enter'){analyzeSymbolNow();}"
           />
           <button class="primary-btn" onclick="analyzeSymbolNow()">تحليل السهم</button>
           <button onclick="clearInstantAnalysis()">إخفاء</button>
         </div>
-        <span style="color:var(--muted); font-size:0.82rem;">يدعم الأسهم المسجلة والجلب المباشر لأي رمز إضافي</span>
+        <span style="color:var(--muted); font-size:0.82rem;">يدعم الأسهم المسجلة والجلب المباشر لأي رمز إضافي (US & SA)</span>
       </div>
 
       <div class="instant-result" id="instantResultBox">
@@ -706,7 +706,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "TURKI_RADAR_STATE_V5";
+    const STORAGE_KEY = "TURKI_RADAR_STATE_V6";
     const FINNHUB_TOKEN = "d43b709r01qm763d12m0d43b709r01qm763d12mg";
     let payloadData = null;
     let dockedChartInstance = null;
@@ -906,11 +906,57 @@
       return out;
     }
 
-    async function fetchAdhocSymbol(symbol, market) {
-      if (market === "SA") {
-        throw new Error("الأسهم السعودية اللحظية غير متاحة عبر Finnhub المباشر بدون تحديث signals.json");
-      }
+    async function fetchYahooCandlesBrowser(symbol) {
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`;
+      const proxies = [
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+      ];
 
+      let lastErr = null;
+      for (const proxyUrl of proxies) {
+        try {
+          const res = await fetch(proxyUrl, { cache: "no-store" });
+          if (!res.ok) continue;
+          const json = await res.json();
+          const result = json?.chart?.result?.[0];
+          const quote = result?.indicators?.quote?.[0];
+          const timestamps = result?.timestamp;
+
+          if (!result || !quote || !Array.isArray(timestamps) || timestamps.length < 10) {
+            continue;
+          }
+
+          const closes = [];
+          const opens = [];
+          const highs = [];
+          const lows = [];
+          const vols = [];
+          const times = [];
+
+          for (let i = 0; i < timestamps.length; i++) {
+            const c = quote.close?.[i];
+            if (typeof c === "number" && !Number.isNaN(c) && c > 0) {
+              closes.push(c);
+              opens.push(typeof quote.open?.[i] === "number" ? quote.open[i] : c);
+              highs.push(typeof quote.high?.[i] === "number" ? quote.high[i] : c);
+              lows.push(typeof quote.low?.[i] === "number" ? quote.low[i] : c);
+              vols.push(typeof quote.volume?.[i] === "number" ? quote.volume[i] : 0);
+              times.push(timestamps[i]);
+            }
+          }
+
+          if (closes.length >= 10) {
+            return { closes, opens, highs, lows, vols, times, sourceLabel: "جلب مباشر (Yahoo SA)" };
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("تعذر جلب بيانات السهم من المصدر البديل");
+    }
+
+    async function fetchFinnhubCandlesBrowser(symbol) {
       const nowSec = Math.floor(Date.now() / 1000);
       const fromSec = nowSec - 60 * 60 * 24 * 365;
       const url = `https://finnhub.io/api/v1/stock/candle?symbol=${encodeURIComponent(symbol)}&resolution=D&from=${fromSec}&to=${nowSec}&token=${FINNHUB_TOKEN}`;
@@ -922,13 +968,30 @@
         throw new Error("لم يتم العثور على بيانات كافية للرمز");
       }
 
-      const closes = data.c;
-      const opens = data.o || closes;
-      const highs = data.h || closes;
-      const lows = data.l || closes;
-      const vols = data.v || closes.map(() => 0);
-      const times = data.t || closes.map((_, i) => i);
+      return {
+        closes: data.c,
+        opens: data.o || data.c,
+        highs: data.h || data.c,
+        lows: data.l || data.c,
+        vols: data.v || data.c.map(() => 0),
+        times: data.t || data.c.map((_, i) => i),
+        sourceLabel: "جلب مباشر (Finnhub)"
+      };
+    }
 
+    async function fetchAdhocSymbol(symbol, market) {
+      let rawSeries;
+      if (market === "SA" || symbol.endsWith(".SR")) {
+        rawSeries = await fetchYahooCandlesBrowser(symbol);
+      } else {
+        try {
+          rawSeries = await fetchFinnhubCandlesBrowser(symbol);
+        } catch {
+          rawSeries = await fetchYahooCandlesBrowser(symbol);
+        }
+      }
+
+      const { closes, opens, highs, lows, vols, times, sourceLabel } = rawSeries;
       const n = closes.length;
       const price = closes[n - 1];
       const prevClose = n >= 2 ? closes[n - 2] : price;
@@ -967,8 +1030,12 @@
       const roc21Base = n > 21 ? closes[n - 22] : closes[0];
       const weightedRoc = roc21Base > 0 ? Number((((price - roc21Base) / roc21Base) * 100).toFixed(2)) : 0;
 
-      const scalpLiquidityScore = Number(Math.min(100, Math.max(0, momentumScore * 0.6 + Math.min(100, rvol * 30) * 0.4)).toFixed(1));
-      const scalpTag = (rvol >= 1.5 && changePct > 0) ? "انفجار سيولة" : ((rvol >= 1.2 && changePct > 0) ? "زخم سكالب" : "هادئ");
+      const scalpLiquidityScore = Number(
+        Math.min(100, Math.max(0, momentumScore * 0.6 + Math.min(100, rvol * 30) * 0.4)).toFixed(1)
+      );
+      const scalpTag = (rvol >= 1.5 && changePct > 0)
+        ? "انفجار سيولة"
+        : ((rvol >= 1.2 && changePct > 0) ? "زخم سكالب" : "هادئ");
 
       const candles = [];
       const startIdx = Math.max(0, n - 180);
@@ -1022,7 +1089,8 @@
         roc_breakdown: { roc260: 0, roc130: 0, roc65: 0, roc21: weightedRoc },
         volume_info: { rvol, vol_vs_prev: 1, liquidity_spike: scalpTag === "انفجار سيولة" },
         candles,
-        _isAdhoc: true
+        _isAdhoc: true,
+        _sourceLabel: sourceLabel
       };
 
       adhocStockCache[`${market}:${symbol}`] = item;
@@ -1042,7 +1110,7 @@
       titleEl.textContent = `${item.symbol} (${item.market}) — السعر: ${item.price} (${sign}${item.change_pct}%)`;
 
       srcBadge.innerHTML = item._isAdhoc
-        ? `<span class="badge badge-partial">جلب مباشر Finnhub</span>`
+        ? `<span class="badge badge-partial">${item._sourceLabel || "جلب مباشر"}</span>`
         : `<span class="badge badge-match">من رادار signals.json</span>`;
 
       const condCount = [
