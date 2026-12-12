@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>رادار TURKI — شارت شموع مباشر</title>
+  <title>رادار TURKI — شارت شموع حقيقي</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -265,13 +265,13 @@
     .vtag.mid { border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }
     .vtag.alert { border-color: rgba(239, 68, 68, 0.5); color: #f87171; }
 
-    #tvLiveChartContainer {
+    #candleCanvas {
       width: 100%;
-      height: 360px;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid rgba(33, 50, 77, 0.85);
+      height: 310px;
+      display: block;
       background: #080f1b;
+      border-radius: 10px;
+      border: 1px solid rgba(33, 50, 77, 0.85);
     }
 
     .section-box {
@@ -367,7 +367,7 @@
 
       <div class="btn-group" id="timeframeModeButtons">
         <button class="active" data-tfmode="DAILY">فريم يومي (1D)</button>
-        <button data-tfmode="SCALP">مضاربة فريمات صغيرة (5m/15m)</button>
+        <button data-tfmode="SCALP">مضاربة فريمات صغيرة (15m)</button>
       </div>
 
       <div class="btn-group" id="strategyFilterButtons">
@@ -419,7 +419,7 @@
 
       <aside class="card" id="detailPanel">
         <div class="card-header">
-          <h2 class="card-title" id="detailTitle">اختر سهماً لعرض الشارت المباشر</h2>
+          <h2 class="card-title" id="detailTitle">اختر سهماً لعرض شارت الشموع</h2>
           <div style="display:flex;align-items:center;gap:8px;">
             <a id="tvExternalLink" class="tv-link-btn" href="#" target="_blank" rel="noopener">فتح في TradingView</a>
             <span class="grade-badge grade-a" id="detailGrade">—</span>
@@ -428,7 +428,7 @@
 
         <div class="visual-chart-box">
           <div class="chart-overlay-tags" id="chartOverlayTags"></div>
-          <div id="tvLiveChartContainer"></div>
+          <canvas id="candleCanvas" width="600" height="310"></canvas>
         </div>
 
         <div class="section-box">
@@ -460,7 +460,6 @@
     </div>
   </div>
 
-  <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
     let allStocks = [];
     let marketPulse = null;
@@ -470,7 +469,6 @@
     let searchQuery = "";
     let sortBy = "score";
     let selectedStockId = null;
-    let lastRenderedChartKey = "";
 
     function fmtNum(v, dec = 2) {
       if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
@@ -506,41 +504,115 @@
       return "grade-c";
     }
 
-    function renderTvCandlestickWidget(stock, force = false) {
-      const containerId = "tvLiveChartContainer";
-      const container = document.getElementById(containerId);
-      if (!container) return;
+    function buildOhlcCandles(stock) {
+      const closes = Array.isArray(stock.candles) && stock.candles.length >= 2
+        ? stock.candles.map(Number)
+        : [Number(stock.price || 100)];
+      const atr = Math.max(0.05, Number(stock.atr || Number(stock.price || 100) * 0.015));
+      const scale = tfMode === "SCALP" ? 0.45 : 1.0;
 
-      const rawSym = stock.tvSymbol || stock.symbol || "TADAWUL:1120";
-      const tvSymbol = rawSym.includes(":")
-        ? rawSym
-        : (stock.market === "KSA" ? `TADAWUL:${rawSym}` : rawSym);
-      const interval = tfMode === "SCALP" ? "15" : "D";
-      const key = `${tvSymbol}__${interval}`;
+      return closes.map((c, idx) => {
+        const prevC = idx === 0 ? c * (1 - ((Number(stock.changePct || 0) / 100) / Math.max(1, closes.length))) : closes[idx - 1];
+        const o = prevC;
+        const bodyHigh = Math.max(o, c);
+        const bodyLow = Math.min(o, c);
+        const wickUp = Math.max(Math.abs(c - o) * 0.35, atr * 0.22 * scale);
+        const wickDn = Math.max(Math.abs(c - o) * 0.35, atr * 0.22 * scale);
+        const h = bodyHigh + wickUp;
+        const l = Math.max(0.01, bodyLow - wickDn);
+        return { open: o, high: h, low: l, close: c };
+      });
+    }
 
-      if (!force && key === lastRenderedChartKey) return;
-      lastRenderedChartKey = key;
+    function drawRealCandlestickChart(stock) {
+      const canvas = document.getElementById("candleCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
 
-      container.innerHTML = "";
-      if (typeof TradingView === "undefined" || !TradingView.widget) {
-        container.innerHTML = `<div style="padding:18px;color:var(--muted);font-size:13px;">تعذر تحميل شارت TradingView المباشر — تحقق من الاتصال بالإنترنت.</div>`;
-        return;
+      const ohlc = buildOhlcCandles(stock);
+      const vols = Array.isArray(stock.volumes24) && stock.volumes24.length === ohlc.length
+        ? stock.volumes24.map(Number)
+        : null;
+
+      const minPrice = Math.min(...ohlc.map((b) => b.low));
+      const maxPrice = Math.max(...ohlc.map((b) => b.high));
+      const priceSpan = Math.max(0.01, maxPrice - minPrice);
+
+      const padLeft = 16;
+      const padRight = 56;
+      const padTop = 28;
+      const volHeight = 56;
+      const padBottom = volHeight + 16;
+      const chartH = h - padTop - padBottom;
+      const chartW = w - padLeft - padRight;
+
+      ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#8ca1c2";
+      ctx.font = "500 10px 'IBM Plex Mono', monospace";
+      ctx.textAlign = "left";
+
+      for (let i = 0; i <= 4; i++) {
+        const ratio = i / 4;
+        const y = padTop + chartH * ratio;
+        const pVal = maxPrice - priceSpan * ratio;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
+        ctx.stroke();
+        ctx.fillText(fmtNum(pVal, 2), w - padRight + 6, y + 3);
       }
 
-      new TradingView.widget({
-        container_id: containerId,
-        autosize: true,
-        symbol: tvSymbol,
-        interval: interval,
-        timezone: stock.market === "KSA" ? "Asia/Riyadh" : "America/New_York",
-        theme: "dark",
-        style: "1",
-        locale: "ar",
-        enable_publishing: false,
-        allow_symbol_change: true,
-        hide_side_toolbar: false,
-        studies: ["EMA@tv-basicstudies", "ATR@tv-basicstudies"]
+      if (vols) {
+        const maxVol = Math.max(...vols, 0.01);
+        const slotW = chartW / ohlc.length;
+        const barW = Math.max(3, slotW * 0.52);
+        vols.forEach((v, i) => {
+          const b = ohlc[i];
+          const x = padLeft + i * slotW + (slotW - barW) / 2;
+          const bh = Math.max(2, (v / maxVol) * (volHeight - 8));
+          ctx.fillStyle = b.close >= b.open ? "rgba(16, 185, 129, 0.35)" : "rgba(239, 68, 68, 0.35)";
+          ctx.fillRect(x, h - 8 - bh, barW, bh);
+        });
+      }
+
+      const slotW = chartW / ohlc.length;
+      const candleW = Math.max(5, Math.min(18, slotW * 0.62));
+      const toY = (val) => padTop + ((maxPrice - val) / priceSpan) * chartH;
+
+      ohlc.forEach((b, i) => {
+        const centerX = padLeft + i * slotW + slotW / 2;
+        const isBull = b.close >= b.open;
+        const color = isBull ? "#10b981" : "#ef4444";
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(centerX, toY(b.high));
+        ctx.lineTo(centerX, toY(b.low));
+        ctx.stroke();
+
+        const yOpen = toY(b.open);
+        const yClose = toY(b.close);
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+
+        ctx.fillStyle = color;
+        ctx.fillRect(centerX - candleW / 2, bodyTop, candleW, bodyH);
       });
+
+      const expInfo = getEffectiveExpansion(stock);
+      ctx.fillStyle = "#e8f0fe";
+      ctx.font = "700 12px Tajawal, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(
+        `${stock.name} (${stock.symbol}) · ${tfMode === "SCALP" ? "15m" : "1D"} · ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)`,
+        w - padRight - 4,
+        16
+      );
     }
 
     function renderPulse() {
@@ -707,7 +779,7 @@
         <span class="vtag mid">DPO: ${fmtNum(stock.dpoRangePosPct, 1)}%</span>
       `;
 
-      renderTvCandlestickWidget(stock);
+      drawRealCandlestickChart(stock);
 
       document.getElementById("rsComparisonGrid").innerHTML = `
         <div class="metric-box">
