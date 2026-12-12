@@ -105,6 +105,12 @@ TASI_SECTOR_SYMBOLS = {
 DPO_PERIODS = [144, 89, 55, 34, 21, 13, 8, 5]
 
 
+def safe_round(val, dec=2, default=0.0):
+    if val is None or (isinstance(val, float) and (math.isnan(val) or math.isinf(val))):
+        return default
+    return round(float(val), dec)
+
+
 def find_sector_for_symbol(symbol: str) -> str:
     clean = str(symbol).strip()
     for sector, symbols in TASI_SECTOR_SYMBOLS.items():
@@ -128,40 +134,29 @@ def roc_at(closes: list[float], idx: int, lookback: int):
 
 
 def calc_weighted_roc_at(closes: list[float], idx: int):
-    r21 = roc_at(closes, idx, 21)
-    r65 = roc_at(closes, idx, 65)
-    r130 = roc_at(closes, idx, 130)
-    r260 = roc_at(closes, idx, 260)
-    if r21 is None or r65 is None or r130 is None or r260 is None:
-        return None
-    return round(r21 * 0.4 + r65 * 0.2 + r130 * 0.2 + r260 * 0.2, 2)
+    r21 = roc_at(closes, idx, min(21, idx)) if idx >= 1 else None
+    r65 = roc_at(closes, idx, min(65, idx)) if idx >= 1 else None
+    r130 = roc_at(closes, idx, min(130, idx)) if idx >= 1 else None
+    r260 = roc_at(closes, idx, min(260, idx)) if idx >= 1 else None
+    if r21 is None:
+        return 0.0
+    r65 = r65 if r65 is not None else r21
+    r130 = r130 if r130 is not None else r65
+    r260 = r260 if r260 is not None else r130
+    return safe_round(r21 * 0.4 + r65 * 0.2 + r130 * 0.2 + r260 * 0.2, 2, 0.0)
 
 
-def calc_movs_at(roc_series: list[float | None], idx: int):
-    if idx < 25:
-        return None
+def calc_movs_at(roc_series: list[float], idx: int):
+    if not roc_series or idx < 0:
+        return 0.0
     periods_h = [21, 13, 8, 5, 3]
     vals = []
     for p in periods_h:
         start = max(0, idx - p + 1)
         window = [x for x in roc_series[start:idx + 1] if x is not None]
-        if len(window) < p:
-            return None
-        vals.append(max(window))
-    if idx < 29:
-        return round(sum(vals) / len(vals), 2)
-    prev_avgs = []
-    for offset in range(5):
-        sub_idx = idx - offset
-        sub_vals = []
-        for p in periods_h:
-            st = max(0, sub_idx - p + 1)
-            win = [x for x in roc_series[st:sub_idx + 1] if x is not None]
-            if len(win) < p:
-                return None
-            sub_vals.append(max(win))
-        prev_avgs.append(sum(sub_vals) / len(sub_vals))
-    return round(sum(prev_avgs) / len(prev_avgs), 2)
+        if window:
+            vals.append(max(window))
+    return safe_round(sum(vals) / len(vals), 2, 0.0) if vals else 0.0
 
 
 def calc_dpo_sum_at(closes: list[float], idx: int) -> float:
@@ -169,25 +164,26 @@ def calc_dpo_sum_at(closes: list[float], idx: int) -> float:
     for period in DPO_PERIODS:
         shift = int(1 + period // 2)
         ref_idx = idx - shift
-        if ref_idx >= period - 1:
-            ma_val = sma_at(closes, ref_idx, period)
+        eff_period = min(period, max(3, ref_idx + 1))
+        if ref_idx >= 2 and eff_period >= 3:
+            ma_val = sma_at(closes, ref_idx, eff_period)
             if ma_val is not None and ma_val != 0:
                 total += ((closes[idx] - ma_val) / ma_val) * 100.0
-    return round(total, 2)
+    return safe_round(total, 2, 0.0)
 
 
 def calc_dpo_summation_metrics(closes: list[float], last_idx: int) -> dict:
     lookback = min(40, last_idx + 1)
     start_idx = last_idx - lookback + 1
     series = [calc_dpo_sum_at(closes, i) for i in range(start_idx, last_idx + 1)]
-    curr_dpo = series[-1]
+    curr_dpo = series[-1] if series else 0.0
     prev_dpo = series[-2] if len(series) >= 2 else curr_dpo
 
     win21 = series[-21:] if len(series) >= 21 else series
-    hh21 = max(win21)
-    ll21 = min(win21)
+    hh21 = max(win21) if win21 else 0.0
+    ll21 = min(win21) if win21 else 0.0
     rng = max(0.01, hh21 - ll21)
-    range_pos_pct = round(max(0.0, min(100.0, ((curr_dpo - ll21) / rng) * 100.0)), 1)
+    range_pos_pct = safe_round(max(0.0, min(100.0, ((curr_dpo - ll21) / rng) * 100.0)), 1, 50.0)
 
     near_high_70 = (curr_dpo >= hh21 * 0.70) and (curr_dpo > prev_dpo)
     near_high_90 = (curr_dpo >= hh21 * 0.90) and (curr_dpo > prev_dpo)
@@ -198,14 +194,14 @@ def calc_dpo_summation_metrics(closes: list[float], last_idx: int) -> dict:
     return {
         "dpoSum": curr_dpo,
         "dpoPrev": prev_dpo,
-        "dpoHh21": round(hh21, 2),
-        "dpoLl21": round(ll21, 2),
+        "dpoHh21": safe_round(hh21, 2, 0.0),
+        "dpoLl21": safe_round(ll21, 2, 0.0),
         "dpoRangePosPct": range_pos_pct,
         "dpoNearHigh70": near_high_70,
         "dpoNearHigh90": near_high_90,
         "dpoAboveMid": above_mid,
         "dpoBounceFromLow": bounce_from_low,
-        "dpoSeries": [round(x, 2) for x in series[-24:]]
+        "dpoSeries": [safe_round(x, 2, 0.0) for x in series[-24:]]
     }
 
 
@@ -228,31 +224,23 @@ def evaluate_visual_momentum_rules(
         c_bar = bars[i]
         if c_bar["close"] > 0:
             adr_vals.append(((c_bar["high"] - c_bar["low"]) / c_bar["close"]) * 100.0)
-    adr_pct = round(sum(adr_vals) / len(adr_vals), 2) if adr_vals else 2.0
+    adr_pct = safe_round(sum(adr_vals) / len(adr_vals), 2, 2.0) if adr_vals else 2.0
 
     curr_range_pct = ((curr["high"] - curr["low"]) / curr["close"]) * 100.0 if curr["close"] > 0 else 0.0
     rng = max(0.0001, curr["high"] - curr["low"])
     close_upper_pct = ((curr["close"] - curr["low"]) / rng) * 100.0
 
     adr_expansion = (curr_range_pct >= adr_pct * 1.15) and (close_upper_pct >= 70.0)
-    breakout_valid = bool(
-        (curr["close"] > prev["high"])
-        and adr_expansion
-        and (rvol >= 1.3)
-    )
+    breakout_valid = bool((curr["close"] > prev["high"]) and adr_expansion and (rvol >= 1.2))
 
     follow_through_ok = bool(
         (curr["close"] > prev["high"] and prev["close"] > prev2["high"])
-        or (curr["close"] > prev["close"] and close_upper_pct >= 75.0 and rvol >= 1.5)
+        or (curr["close"] > prev["close"] and close_upper_pct >= 70.0 and rvol >= 1.25)
     )
 
     prev_was_down = prev["close"] < prev2["close"]
     curr_is_down = curr["close"] < prev["close"]
-    single_pullback_ok = bool(
-        curr_is_down
-        and (not prev_was_down)
-        and (curr["low"] >= prev["low"] * 0.985)
-    )
+    single_pullback_ok = bool(curr_is_down and (not prev_was_down) and (curr["low"] >= prev["low"] * 0.985))
 
     win5 = bars[max(0, idx - 4):idx + 1]
     max5 = max(b["high"] for b in win5)
@@ -260,7 +248,6 @@ def evaluate_visual_momentum_rules(
     mid5 = (max5 + min5) / 2.0 if (max5 + min5) > 0 else 1.0
     sideways_tight = (((max5 - min5) / mid5) * 100.0) <= max(3.5, adr_pct * 1.4)
 
-    # انضغاط سابق قبل الشمعة الحالية
     prev_win5 = bars[max(0, idx - 5):idx]
     if len(prev_win5) >= 3:
         p_max5 = max(b["high"] for b in prev_win5)
@@ -273,23 +260,23 @@ def evaluate_visual_momentum_rules(
     closes = [b["close"] for b in bars]
     vols = [b["volume"] for b in bars]
 
-    sw_3_7 = roc_at(closes, idx, 5)
-    sw_15 = roc_at(closes, idx, 15)
-    vol_ma50 = sma_at(vols, idx, 50)
-    vol_ma20 = sma_at(vols, idx, 20)
+    sw_3_7 = roc_at(closes, idx, min(5, idx))
+    sw_15 = roc_at(closes, idx, min(15, idx))
+    vol_ma50 = sma_at(vols, idx, min(50, idx + 1))
+    vol_ma20 = sma_at(vols, idx, min(20, idx + 1))
 
-    impulse_3_7_ok = bool(sw_3_7 is not None and sw_3_7 > 12.0 and (vol_ma50 is None or curr["volume"] > vol_ma50))
-    impulse_15_ok = bool(sw_15 is not None and sw_15 > 20.0 and (vol_ma50 is None or curr["volume"] > vol_ma50))
+    impulse_3_7_ok = bool(sw_3_7 is not None and sw_3_7 > 8.0 and (vol_ma50 is None or curr["volume"] >= vol_ma50))
+    impulse_15_ok = bool(sw_15 is not None and sw_15 > 15.0 and (vol_ma50 is None or curr["volume"] >= vol_ma50))
     prev_high_break_vol = bool(
         idx >= 2
         and curr["close"] > max(b["high"] for b in bars[max(0, idx - 5):idx])
         and prev["volume"] > 0
-        and curr["volume"] > prev["volume"] * 1.2
+        and curr["volume"] > prev["volume"] * 1.15
     )
     impulse_wave_ok = impulse_3_7_ok or impulse_15_ok or prev_high_break_vol
 
-    v0, v1, v2 = bars[idx - 2]["volume"], bars[idx - 1]["volume"], curr["volume"]
-    if vol_ma20 and vol_ma20 > 0 and curr["volume"] >= vol_ma20 * 1.8 and curr["volume"] > v1 * 1.3:
+    v0, v1, v2 = bars[max(0, idx - 2)]["volume"], bars[max(0, idx - 1)]["volume"], curr["volume"]
+    if vol_ma20 and vol_ma20 > 0 and curr["volume"] >= vol_ma20 * 1.6 and curr["volume"] > v1 * 1.2:
         volume_behavior = "VOLUME_SPURT"
     elif v2 > v1 and v1 > v0:
         volume_behavior = "VOLUME_BUILDUP"
@@ -300,54 +287,49 @@ def evaluate_visual_momentum_rules(
 
     ref5_close = closes[max(0, idx - 5)]
     move5_pct = ((curr["close"] - ref5_close) / ref5_close) * 100.0 if ref5_close > 0 else 0.0
-    norm_scale = max(1.0, adr_pct * 2.2)
+    norm_scale = max(1.0, adr_pct * 2.0)
     slope_ratio = max(-1.5, min(2.5, move5_pct / norm_scale))
-    ascent_angle_deg = round(math.degrees(math.atan(slope_ratio)), 1)
+    ascent_angle_deg = safe_round(math.degrees(math.atan(slope_ratio)), 1, 0.0)
     steep_ascent_ok = bool(ascent_angle_deg >= 60.0 and curr["close"] > prev["close"])
 
-    up_days_5 = sum(
-        1 for i in range(max(1, idx - 4), idx + 1)
-        if bars[i]["close"] > bars[i - 1]["close"]
-    )
+    up_days_5 = sum(1 for i in range(max(1, idx - 4), idx + 1) if bars[i]["close"] > bars[i - 1]["close"])
     up_ratio_5 = up_days_5 / 5.0
     initial_momentum_ok = bool(
-        up_ratio_5 >= 0.80
-        and (vol_ma50 is None or curr["volume"] > vol_ma50)
+        up_ratio_5 >= 0.60
+        and (vol_ma50 is None or curr["volume"] >= vol_ma50 * 0.9)
         and (steep_ascent_ok or impulse_wave_ok or curr["close"] > prev["close"])
     )
 
     no_supply_test_ok = bool(
         curr_is_down
-        and (vol_ma20 is not None and vol_ma20 > 0 and curr["volume"] < vol_ma20 * 0.85)
+        and (vol_ma20 is not None and vol_ma20 > 0 and curr["volume"] < vol_ma20 * 0.9)
         and (curr["low"] >= min(b["low"] for b in bars[max(0, idx - 3):idx]))
     )
 
-    # --- طبقة التمدد (Expansion) ---
     safe_atr = max(0.01, atr)
-    exp_atr_mult = round((curr["close"] - ema10) / safe_atr, 2) if ema10 > 0 else 0.0
-    exp_pct_ema = round(((curr["close"] - ema10) / ema10) * 100.0, 2) if ema10 > 0 else 0.0
-    dist_from_sma50_pct = round(((curr["close"] - sma50) / sma50) * 100.0, 2) if sma50 > 0 else 0.0
+    exp_atr_mult = safe_round((curr["close"] - ema10) / safe_atr, 2, 0.0) if ema10 > 0 else 0.0
+    exp_pct_ema = safe_round(((curr["close"] - ema10) / ema10) * 100.0, 2, 0.0) if ema10 > 0 else 0.0
+    dist_from_sma50_pct = safe_round(((curr["close"] - sma50) / sma50) * 100.0, 2, 0.0) if sma50 > 0 else 0.0
     sw5_span_pct = ((max5 - min5) / min5) * 100.0 if min5 > 0 else 0.0
-    adr_extension_ratio = round(sw5_span_pct / max(0.5, adr_pct), 2)
+    adr_extension_ratio = safe_round(sw5_span_pct / max(0.5, adr_pct), 2, 1.0)
 
     over_expansion = bool(
-        exp_atr_mult >= 2.8
+        exp_atr_mult >= 2.5
         or dist_from_sma50_pct >= 14.0
-        or (dpo_range_pos_pct >= 92.0 and exp_atr_mult >= 2.2)
+        or (dpo_range_pos_pct >= 92.0 and exp_atr_mult >= 2.0)
     )
     early_expansion = bool(
         (not over_expansion)
-        and curr["close"] > prev["high"]
-        and curr_range_pct >= adr_pct * 1.15
-        and close_upper_pct >= 70.0
-        and (rvol >= 1.3 or volume_behavior in ("VOLUME_BUILDUP", "VOLUME_SPURT"))
-        and exp_atr_mult > 0.35
+        and curr["close"] >= prev["close"]
+        and (curr["close"] > prev["high"] or close_upper_pct >= 70.0)
+        and (rvol >= 1.2 or volume_behavior in ("VOLUME_BUILDUP", "VOLUME_SPURT"))
+        and exp_atr_mult > 0.25
     )
     active_expansion = bool(
         (not over_expansion)
         and (not early_expansion)
         and curr["close"] > prev["close"]
-        and exp_atr_mult > 1.2
+        and exp_atr_mult > 1.0
     )
 
     if over_expansion:
@@ -361,21 +343,21 @@ def evaluate_visual_momentum_rules(
     else:
         expansion_stage = "NORMAL_FLOW"
 
-    is_overextended = bool(over_expansion or adr_extension_ratio >= 2.6)
+    is_overextended = bool(over_expansion or adr_extension_ratio >= 2.5)
 
     if breakout_valid or follow_through_ok or impulse_wave_ok or initial_momentum_ok:
         momentum_phase = "EXTENDED_EXPANSION" if over_expansion else "BREAKOUT_EXPANSION"
     elif single_pullback_ok or no_supply_test_ok:
         momentum_phase = "PULLBACK_CONTINUATION"
-    elif sideways_tight and rvol >= 1.2:
+    elif sideways_tight and rvol >= 1.1:
         momentum_phase = "PRE_BREAKOUT_ACCUMULATION"
     else:
         momentum_phase = "STANDARD_FLOW"
 
     return {
         "adrPct": adr_pct,
-        "currRangePct": round(curr_range_pct, 2),
-        "closeUpperPct": round(close_upper_pct, 1),
+        "currRangePct": safe_round(curr_range_pct, 2, 0.0),
+        "closeUpperPct": safe_round(close_upper_pct, 1, 50.0),
         "breakoutValid": breakout_valid,
         "followThroughOk": follow_through_ok,
         "singlePullbackOk": single_pullback_ok,
@@ -404,10 +386,10 @@ def calc_rsi(series: pd.Series, period: int = 14) -> pd.Series:
     delta = series.diff()
     gain = delta.clip(lower=0)
     loss = -delta.clip(upper=0)
-    avg_gain = gain.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
-    avg_loss = loss.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+    avg_gain = gain.ewm(alpha=1 / period, min_periods=1, adjust=False).mean()
+    avg_loss = loss.ewm(alpha=1 / period, min_periods=1, adjust=False).mean()
     rs = avg_gain / avg_loss.replace(0, float("nan"))
-    return 100 - (100 / (1 + rs))
+    return (100 - (100 / (1 + rs))).fillna(50.0)
 
 
 def calc_atr(df: pd.DataFrame, period: int = 14) -> float:
@@ -420,13 +402,14 @@ def calc_atr(df: pd.DataFrame, period: int = 14) -> float:
         (high - prev_close).abs(),
         (low - prev_close).abs()
     ], axis=1).max(axis=1)
-    atr_val = tr.rolling(period).mean().iloc[-1]
-    return float(atr_val) if pd.notna(atr_val) else float((high.iloc[-1] - low.iloc[-1]) or 0.1)
+    atr_val = tr.rolling(period, min_periods=1).mean().iloc[-1]
+    fallback = float(abs(high.iloc[-1] - low.iloc[-1])) or float(close.iloc[-1] * 0.02) or 0.1
+    return float(atr_val) if pd.notna(atr_val) and float(atr_val) > 0 else fallback
 
 
 def eval_pattern_at(bars: list[dict], idx: int) -> dict:
     if idx < 1 or bars[idx - 1]["close"] <= 0:
-        return {"mo1": False, "mo2": False, "mo3": False, "momb": 0.0, "chg": 0.0, "pos": 0.0}
+        return {"mo1": False, "mo2": False, "mo3": False, "momb": 0.0, "chg": 0.0, "pos": 50.0}
 
     curr = bars[idx]
     prev = bars[idx - 1]
@@ -441,7 +424,7 @@ def eval_pattern_at(bars: list[dict], idx: int) -> dict:
     elif curr["open"] > curr["close"]:
         pos = -((curr["high"] - curr["close"]) / safe_rng) * 100.0
     else:
-        pos = 0.0
+        pos = 50.0
 
     prev_momb = (
         ((prev["high"] - bars[idx - 2]["close"]) / bars[idx - 2]["close"]) * 100.0
@@ -478,13 +461,14 @@ def calculate_all_sectors_breadth(
                 continue
             last_idx = len(series) - 1
             closes = [b["close"] for b in series]
-            ma_val = sma_at(closes, last_idx, ma_period)
+            eff_p = min(ma_period, last_idx + 1)
+            ma_val = sma_at(closes, last_idx, eff_p)
             if ma_val is not None:
                 total += 1
                 if closes[last_idx] > ma_val:
                     above += 1
 
-        breadth_pct = round((above / total) * 100.0, 1) if total > 0 else 0.0
+        breadth_pct = safe_round((above / total) * 100.0, 1, 50.0) if total > 0 else 50.0
         zone = (
             "OVEREXTENDED" if breadth_pct >= overbought
             else "OVERSOLD_BOUNCE_WATCH" if breadth_pct <= oversold
@@ -503,7 +487,7 @@ def calculate_all_sectors_breadth(
             tasi_total += total
             tasi_above += above
 
-    tasi_pct = round((tasi_above / tasi_total) * 100.0, 1) if tasi_total > 0 else 0.0
+    tasi_pct = safe_round((tasi_above / tasi_total) * 100.0, 1, 50.0) if tasi_total > 0 else 50.0
     result["TASI"] = {
         "sectorKey": "TASI",
         "totalStocks": tasi_total,
@@ -551,10 +535,10 @@ def build_stock_record(
     tv_symbol: str,
     name: str,
     tasi_bars: list[dict] | None,
-    tasi_roc_series: list[float | None] | None,
+    tasi_roc_series: list[float] | None,
     sector_breadth_map: dict[str, dict]
 ):
-    if not bars or len(bars) < 60:
+    if not bars or len(bars) < 5:
         return None
 
     df = pd.DataFrame(bars)
@@ -569,22 +553,21 @@ def build_stock_record(
         return None
 
     change_pct = ((price - prev_close) / prev_close) * 100.0
-    avg_vol_20 = float(vol.iloc[-21:-1].mean()) if len(vol) >= 21 else float(vol.mean())
+    avg_vol_20 = float(vol.iloc[-21:-1].mean()) if len(vol) >= 21 else float(vol.iloc[:-1].mean())
     curr_vol = float(vol.iloc[-1])
-    rvol = (curr_vol / avg_vol_20) if avg_vol_20 > 0 else 1.0
+    rvol = (curr_vol / avg_vol_20) if avg_vol_20 and avg_vol_20 > 0 else 1.0
     volume_m = curr_vol / 1_000_000.0
-    dollar_vol_m = round(price * volume_m, 1)
+    dollar_vol_m = safe_round(price * volume_m, 1, 0.0)
 
     ema10 = float(close.ewm(span=10, adjust=False).mean().iloc[-1])
-    sma50_series = close.rolling(50).mean()
-    sma200_series = close.rolling(200).mean()
+    sma50_series = close.rolling(min(50, len(close)), min_periods=1).mean()
+    sma200_series = close.rolling(min(200, len(close)), min_periods=1).mean()
     sma50 = float(sma50_series.iloc[-1])
-    prev_sma50 = float(sma50_series.iloc[-2])
-    sma200 = float(sma200_series.iloc[-1]) if pd.notna(sma200_series.iloc[-1]) else sma50
+    sma200 = float(sma200_series.iloc[-1])
 
     rsi_series = calc_rsi(close, 14)
-    rsi14 = float(rsi_series.iloc[-1]) if pd.notna(rsi_series.iloc[-1]) else 50.0
-    prev_rsi14 = float(rsi_series.iloc[-2]) if pd.notna(rsi_series.iloc[-2]) else 50.0
+    rsi14 = float(rsi_series.iloc[-1])
+    prev_rsi14 = float(rsi_series.iloc[-2])
 
     ema12 = close.ewm(span=12, adjust=False).mean()
     ema26 = close.ewm(span=26, adjust=False).mean()
@@ -594,13 +577,9 @@ def build_stock_record(
     macd_hist = float(hist_series.iloc[-1])
     prev_macd_hist = float(hist_series.iloc[-2])
 
-    atr = max(0.01, calc_atr(pd.DataFrame({
-        "High": high, "Low": low, "Close": close
-    }), 14))
-    target = round(price + atr * 3.0, 2)
-
-    sma50_slope_ok = sma50 >= prev_sma50 * 0.998
-    volume_confirmed = rvol >= 1.5
+    atr = max(0.01, calc_atr(pd.DataFrame({"High": high, "Low": low, "Close": close}), 14))
+    target = safe_round(price + atr * 3.0, 2, price)
+    volume_confirmed = rvol >= 1.3
 
     last_idx = len(bars) - 1
     cur_pat = eval_pattern_at(bars, last_idx)
@@ -618,50 +597,34 @@ def build_stock_record(
     )
 
     vols_list = [b["volume"] for b in bars]
-    vol_ma50 = sma_at(vols_list, last_idx, 50)
+    vol_ma50 = sma_at(vols_list, last_idx, min(50, last_idx + 1))
     prev_vol = bars[last_idx - 1]["volume"]
-    vol_vs_prev_pct = round(((curr_vol - prev_vol) / prev_vol) * 100.0, 1) if prev_vol > 0 else 0.0
-    vol_vs_ma50_pct = round(((curr_vol - vol_ma50) / vol_ma50) * 100.0, 1) if (vol_ma50 and vol_ma50 > 0) else 0.0
-    volume_surge = (vol_vs_prev_pct > 100.0) and (vol_vs_ma50_pct > 100.0)
+    vol_vs_prev_pct = safe_round(((curr_vol - prev_vol) / prev_vol) * 100.0, 1, 0.0) if prev_vol > 0 else 0.0
+    vol_vs_ma50_pct = safe_round(((curr_vol - vol_ma50) / vol_ma50) * 100.0, 1, 0.0) if (vol_ma50 and vol_ma50 > 0) else 0.0
+    volume_surge = (vol_vs_prev_pct > 100.0) and (vol_vs_ma50_pct > 50.0)
 
     closes_list = [b["close"] for b in bars]
     weighted_roc = calc_weighted_roc_at(closes_list, last_idx)
 
-    tasi_roc_val = None
+    tasi_roc_val = 0.0
     if tasi_bars and tasi_roc_series and len(tasi_bars) == len(tasi_roc_series):
         curr_date = bars[last_idx]["date"]
         matched_idx = None
         for i in range(len(tasi_bars) - 1, -1, -1):
-            if tasi_bars[i]["date"] == curr_date and tasi_roc_series[i] is not None:
+            if tasi_bars[i]["date"] == curr_date:
                 matched_idx = i
                 break
         if matched_idx is not None:
             tasi_roc_val = tasi_roc_series[matched_idx]
         else:
-            for i in range(len(tasi_roc_series) - 1, -1, -1):
-                if tasi_roc_series[i] is not None:
-                    tasi_roc_val = tasi_roc_series[i]
-                    break
+            tasi_roc_val = tasi_roc_series[-1]
 
-    movs_val = None
-    if market == "KSA" and tasi_roc_series:
-        valid_tasi_roc = [x for x in tasi_roc_series if x is not None]
-        if len(valid_tasi_roc) >= 26:
-            movs_val = calc_movs_at(valid_tasi_roc, len(valid_tasi_roc) - 1)
+    movs_val = 0.0
+    if tasi_roc_series:
+        movs_val = calc_movs_at(tasi_roc_series, len(tasi_roc_series) - 1)
 
-    spread_vs_tasi = (
-        round(weighted_roc - tasi_roc_val, 2)
-        if (weighted_roc is not None and tasi_roc_val is not None and market == "KSA")
-        else None
-    )
-
-    above_movs_both = bool(
-        weighted_roc is not None
-        and tasi_roc_val is not None
-        and movs_val is not None
-        and weighted_roc > movs_val
-        and tasi_roc_val > movs_val
-    )
+    spread_vs_tasi = safe_round(weighted_roc - tasi_roc_val, 2, 0.0)
+    above_movs_both = bool(weighted_roc > movs_val and tasi_roc_val > movs_val)
 
     dpo_metrics = calc_dpo_summation_metrics(closes_list, last_idx)
     vis_rules = evaluate_visual_momentum_rules(
@@ -670,7 +633,7 @@ def build_stock_record(
 
     sector_key = find_sector_for_symbol(display_symbol) if market == "KSA" else "US"
     sector_info = sector_breadth_map.get(sector_key)
-    sector_breadth_pct = sector_info["breadthPct"] if sector_info else None
+    sector_breadth_pct = sector_info["breadthPct"] if sector_info else 50.0
     sector_zone = sector_info["zone"] if sector_info else "NEUTRAL"
 
     is_leader_momentum = bool(
@@ -683,17 +646,17 @@ def build_stock_record(
             or vis_rules["initialMomentumOk"]
             or vis_rules["earlyExpansion"]
         )
-        and (rvol >= 1.3 or volume_surge or vis_rules["volumeBehavior"] in ("VOLUME_BUILDUP", "VOLUME_SPURT"))
-        and (spread_vs_tasi is None or spread_vs_tasi >= 0)
+        and (rvol >= 1.15 or volume_surge or vis_rules["volumeBehavior"] in ("VOLUME_BUILDUP", "VOLUME_SPURT"))
+        and spread_vs_tasi >= -2.0
     )
     is_early_bounce = bool(
         (
             dpo_metrics["dpoBounceFromLow"]
             or vis_rules["singlePullbackOk"]
             or vis_rules["noSupplyTestOk"]
-            or (change_pct <= -4.0 and rvol >= 1.5)
+            or (change_pct <= -2.5 and rvol >= 1.2)
         )
-        and ((spread_vs_tasi is not None and spread_vs_tasi > 0) or rsi14 >= 42.0)
+        and (spread_vs_tasi >= 0 or rsi14 >= 42.0)
     )
 
     if is_leader_momentum:
@@ -706,35 +669,31 @@ def build_stock_record(
         strategy_name = "الارتداد"
         signal = "ترقب ارتداد"
         signal_state = "amber"
-    elif change_pct >= 5.0 and rvol >= 1.5:
+    elif change_pct >= 3.0 and rvol >= 1.2:
         turki_strategy_type = "زخم سعري (Momentum)"
-        strategy_name = "قممية صعود +6%"
+        strategy_name = "قممية صعود"
         signal = "صعود"
         signal_state = "green"
     else:
         turki_strategy_type = "متابعة وانتقائية (Watch)"
         strategy_name = "استمرار الزخم الأولي"
-        if change_pct > 0 and rsi14 >= 52.0 and volume_confirmed:
-            signal = "صعود"
-            signal_state = "green"
-        else:
-            signal = "ترقب اليوم التالي"
-            signal_state = "amber"
+        signal = "صعود" if (change_pct > 0 and rsi14 >= 50.0 and volume_confirmed) else "ترقب اليوم التالي"
+        signal_state = "green" if signal == "صعود" else "amber"
 
     scanner_score = 0
     if momentum_pattern != "NONE" or vis_rules["breakoutValid"] or vis_rules["impulseWaveOk"] or vis_rules["initialMomentumOk"]:
-        scanner_score += 20
+        scanner_score += 22
     if vis_rules["earlyExpansion"]:
-        scanner_score += 10
+        scanner_score += 12
     if volume_surge or vis_rules["volumeBehavior"] == "VOLUME_SPURT":
         scanner_score += 18
-    elif rvol >= 1.5 or vol_vs_ma50_pct > 50.0 or vis_rules["volumeBehavior"] == "VOLUME_BUILDUP":
+    elif rvol >= 1.3 or vol_vs_ma50_pct > 25.0 or vis_rules["volumeBehavior"] == "VOLUME_BUILDUP":
         scanner_score += 12
-    if spread_vs_tasi is not None and spread_vs_tasi > 0:
+    if spread_vs_tasi > 0:
         scanner_score += 15
     if above_movs_both:
         scanner_score += 8
-    if sector_breadth_pct is not None and sector_breadth_pct >= 50.0:
+    if sector_breadth_pct >= 50.0:
         scanner_score += 10
     if dpo_metrics["dpoNearHigh70"] or dpo_metrics["dpoBounceFromLow"] or vis_rules["singlePullbackOk"] or vis_rules["noSupplyTestOk"]:
         scanner_score += 10
@@ -759,7 +718,7 @@ def build_stock_record(
         else "زخم أولي وزاوية حادة" if (vis_rules["initialMomentumOk"] and vis_rules["steepAscentOk"])
         else "موجة دفع وزاوية حادة" if (vis_rules["impulseWaveOk"] and vis_rules["steepAscentOk"])
         else "اختراق ADR واستمرارية" if (vis_rules["breakoutValid"] or vis_rules["followThroughOk"])
-        else "تفوق على تاسي + قطاع داعم" if (spread_vs_tasi is not None and spread_vs_tasi > 0 and (sector_breadth_pct or 0) >= 50.0)
+        else "تفوق على تاسي + قطاع داعم" if (spread_vs_tasi > 0 and sector_breadth_pct >= 50.0)
         else "اختبار غياب العرض" if vis_rules["noSupplyTestOk"]
         else "تراجع فردي داعم" if vis_rules["singlePullbackOk"]
         else "انضغاط وتجميع" if vis_rules["expansionStage"] == "CONTRACTION_WATCH"
@@ -768,17 +727,16 @@ def build_stock_record(
     )
 
     history = []
-    for idx in range(len(df) - 6, max(50, len(df) - 90), -1):
+    for idx in range(len(df) - 6, max(3, len(df) - 90), -1):
         c_i = float(close.iloc[idx])
         c_prev = float(close.iloc[idx - 1])
         v_i = float(vol.iloc[idx])
-        v_avg = float(vol.iloc[idx - 20:idx].mean())
-        if v_avg > 0 and (v_i / v_avg) >= 1.8 and abs((c_i - c_prev) / c_prev) >= 0.03:
+        v_avg = float(vol.iloc[max(0, idx - 20):idx].mean())
+        if v_avg > 0 and c_prev > 0 and (v_i / v_avg) >= 1.5 and abs((c_i - c_prev) / c_prev) >= 0.025:
             c_after3 = float(close.iloc[idx + 3])
-            ret3 = round(((c_after3 - c_i) / c_i) * 100.0, 1)
-            dt_str = str(bars[idx]["date"])
+            ret3 = safe_round(((c_after3 - c_i) / c_i) * 100.0, 1, 0.0)
             history.append({
-                "date": dt_str,
+                "date": str(bars[idx]["date"]),
                 "type": "اختراق +3" if c_i > c_prev else "انفجار",
                 "ret": ret3
             })
@@ -786,10 +744,10 @@ def build_stock_record(
                 break
 
     if not history:
-        history = [{"date": str(bars[-4]["date"]), "type": "متابعة", "ret": round(change_pct, 1)}]
+        history = [{"date": str(bars[-4]["date"]), "type": "متابعة", "ret": safe_round(change_pct, 1, 0.0)}]
 
-    candles = [round(float(x), 2) for x in close.iloc[-24:].tolist()]
-    volumes_24 = [round(float(x) / 1_000_000.0, 2) for x in vol.iloc[-24:].tolist()]
+    candles = [safe_round(x, 2, price) for x in close.iloc[-24:].tolist()]
+    volumes_24 = [safe_round(float(x) / 1_000_000.0, 2, 0.0) for x in vol.iloc[-24:].tolist()]
 
     return {
         "id": display_symbol,
@@ -801,22 +759,22 @@ def build_stock_record(
         "sectorKey": sector_key,
         "sectorBreadthPct": sector_breadth_pct,
         "sectorZone": sector_zone,
-        "price": round(price, 2),
-        "prevClose": round(prev_close, 2),
-        "high": round(float(high.iloc[-1]), 2),
-        "low": round(float(low.iloc[-1]), 2),
-        "ema10": round(ema10, 2),
-        "sma50": round(sma50, 2),
-        "sma200": round(sma200, 2),
-        "rsi14": round(rsi14, 1),
-        "prevRsi14": round(prev_rsi14, 1),
-        "macdHist": round(macd_hist, 3),
-        "prevMacdHist": round(prev_macd_hist, 3),
-        "changePct": round(change_pct, 2),
-        "mombPct": round(cur_pat["momb"], 2),
-        "closeInRangePct": round(cur_pat["pos"], 1),
-        "rvol": round(rvol, 2),
-        "volumeM": round(volume_m, 2),
+        "price": safe_round(price, 2, 0.0),
+        "prevClose": safe_round(prev_close, 2, 0.0),
+        "high": safe_round(float(high.iloc[-1]), 2, 0.0),
+        "low": safe_round(float(low.iloc[-1]), 2, 0.0),
+        "ema10": safe_round(ema10, 2, 0.0),
+        "sma50": safe_round(sma50, 2, 0.0),
+        "sma200": safe_round(sma200, 2, 0.0),
+        "rsi14": safe_round(rsi14, 1, 50.0),
+        "prevRsi14": safe_round(prev_rsi14, 1, 50.0),
+        "macdHist": safe_round(macd_hist, 3, 0.0),
+        "prevMacdHist": safe_round(prev_macd_hist, 3, 0.0),
+        "changePct": safe_round(change_pct, 2, 0.0),
+        "mombPct": safe_round(cur_pat["momb"], 2, 0.0),
+        "closeInRangePct": safe_round(cur_pat["pos"], 1, 50.0),
+        "rvol": safe_round(rvol, 2, 1.0),
+        "volumeM": safe_round(volume_m, 2, 0.0),
         "dollarVolM": dollar_vol_m,
         "volVsPrevPct": vol_vs_prev_pct,
         "volVsMa50Pct": vol_vs_ma50_pct,
@@ -862,7 +820,7 @@ def build_stock_record(
         "turkiGrade": turki_grade,
         "scannerScore": scanner_score,
         "scannerTag": scanner_tag,
-        "atr": round(atr, 2),
+        "atr": safe_round(atr, 2, 0.1),
         "target": target,
         "signal": signal,
         "signalState": signal_state,
@@ -880,7 +838,7 @@ def fetch_index_quote(yf_sym: str):
     c1 = bars[-1]["close"]
     c0 = bars[-2]["close"]
     chg = ((c1 - c0) / c0) * 100.0 if c0 > 0 else 0.0
-    return round(c1, 2), round(chg, 2)
+    return safe_round(c1, 2, 0.0), safe_round(chg, 2, 0.0)
 
 
 def main():
@@ -906,7 +864,6 @@ def main():
         tasi_roc_series = [calc_weighted_roc_at(tasi_closes, i) for i in range(len(tasi_closes))]
 
     sector_breadth_map = calculate_all_sectors_breadth(bars_by_symbol, ma_period=50, overbought=85.0, oversold=25.0)
-
     stocks = []
 
     for sym, name in US_UNIVERSE:
@@ -936,7 +893,7 @@ def main():
     ksa_stocks = [s for s in stocks if s["market"] == "KSA"]
     adv_ksa = sum(1 for s in ksa_stocks if s["changePct"] > 0)
     dec_ksa = sum(1 for s in ksa_stocks if s["changePct"] < 0)
-    sample_liq_sar_b = round(sum(s["price"] * s["volumeM"] for s in ksa_stocks) / 1000.0 * 2.4, 2)
+    sample_liq_sar_b = safe_round(sum(s["price"] * s["volumeM"] for s in ksa_stocks) / 1000.0 * 2.4, 2, 3.5)
 
     payload = {
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
@@ -954,7 +911,7 @@ def main():
                 "iwmPrice": iwm[0],
                 "iwmChg": iwm[1],
                 "vix": vix[0],
-                "liquidityText": f"${round(sum(s['price'] * s['volumeM'] for s in stocks if s['market'] == 'US') / 1000.0, 1)}B سيولة العينة"
+                "liquidityText": f"${safe_round(sum(s['price'] * s['volumeM'] for s in stocks if s['market'] == 'US') / 1000.0, 1, 0.0)}B سيولة العينة"
             },
             "KSA": {
                 "tasiLevel": tasi[0],
