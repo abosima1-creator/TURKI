@@ -34,11 +34,11 @@
       color: var(--text);
       font-size: calc(14px * var(--font-scale));
       line-height: 1.5;
-      padding: 16px;
+      padding: 14px;
     }
 
     .container {
-      max-width: 1440px;
+      max-width: 1680px;
       margin: 0 auto;
     }
 
@@ -51,18 +51,18 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px 18px;
-      margin-bottom: 14px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
     }
 
     .brand h1 {
-      font-size: calc(1.35rem * var(--font-scale));
+      font-size: calc(1.3rem * var(--font-scale));
       color: var(--accent);
     }
 
     .brand p {
       color: var(--muted);
-      font-size: calc(0.85rem * var(--font-scale));
+      font-size: calc(0.82rem * var(--font-scale));
     }
 
     .controls-bar {
@@ -77,8 +77,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 12px;
-      font-size: calc(0.88rem * var(--font-scale));
+      padding: 6px 11px;
+      font-size: calc(0.86rem * var(--font-scale));
       cursor: pointer;
       transition: 0.15s ease;
     }
@@ -97,7 +97,7 @@
 
     input[type="text"] {
       cursor: text;
-      min-width: 170px;
+      min-width: 150px;
     }
 
     .market-tabs {
@@ -107,87 +107,41 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
     .stat-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 15px;
+      padding: 10px 14px;
     }
 
     .stat-label {
       color: var(--muted);
-      font-size: calc(0.82rem * var(--font-scale));
-      margin-bottom: 4px;
+      font-size: calc(0.8rem * var(--font-scale));
+      margin-bottom: 3px;
     }
 
     .stat-value {
-      font-size: calc(1.25rem * var(--font-scale));
+      font-size: calc(1.2rem * var(--font-scale));
       font-weight: 700;
     }
 
     .stat-sub {
-      font-size: calc(0.8rem * var(--font-scale));
+      font-size: calc(0.78rem * var(--font-scale));
       color: var(--muted);
       margin-top: 2px;
-    }
-
-    .docked-chart-panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
-    }
-
-    .docked-chart-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .docked-chart-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .docked-chart-title {
-      font-size: calc(1.05rem * var(--font-scale));
-      font-weight: 700;
-      color: var(--accent);
-    }
-
-    .docked-chart-hint {
-      font-size: calc(0.8rem * var(--font-scale));
-      color: var(--muted);
-    }
-
-    #dockedChartContainer {
-      width: 100%;
-      height: 340px;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #0b1120;
-      border: 1px solid var(--border);
     }
 
     .filters-panel {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 15px;
-      margin-bottom: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
@@ -215,21 +169,36 @@
       font-weight: 600;
     }
 
+    /* تخطيط مقسوم: الجدول يمين والشارت الثابت يسار (واضح ومواجه دون تشتيت) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .table-wrap {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      overflow-x: auto;
+      overflow: auto;
+      max-height: 680px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 1080px;
+      min-width: 860px;
     }
 
     th, td {
-      padding: 10px 12px;
+      padding: 9px 10px;
       border-bottom: 1px solid var(--border);
       text-align: right;
       white-space: nowrap;
@@ -238,14 +207,82 @@
     th {
       background: var(--bg-card-2);
       color: var(--muted);
-      font-size: calc(0.82rem * var(--font-scale));
+      font-size: calc(0.8rem * var(--font-scale));
       font-weight: 700;
       position: sticky;
       top: 0;
+      z-index: 2;
     }
 
     tr:hover td {
       background: rgba(56, 189, 248, 0.05);
+    }
+
+    .docked-chart-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      position: sticky;
+      top: 12px;
+    }
+
+    .docked-chart-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .docked-chart-toprow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .docked-chart-title {
+      font-size: calc(1.02rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .docked-chart-hint {
+      font-size: calc(0.8rem * var(--font-scale));
+      color: var(--muted);
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: calc(0.76rem * var(--font-scale));
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 3px;
+      display: inline-block;
+      border-radius: 2px;
+    }
+
+    #dockedChartContainer {
+      width: 100%;
+      height: 540px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b1120;
+      border: 1px solid var(--border);
     }
 
     .sym-btn {
@@ -253,7 +290,7 @@
       border: none;
       color: var(--accent);
       font-weight: 700;
-      font-size: calc(0.95rem * var(--font-scale));
+      font-size: calc(0.92rem * var(--font-scale));
       padding: 2px 4px;
       text-decoration: underline;
       text-underline-offset: 3px;
@@ -278,7 +315,7 @@
     }
 
     .price-btn.pinned-price {
-      background: rgba(34, 197, 94, 0.2);
+      background: rgba(34, 197, 94, 0.22);
       border-color: var(--green);
       color: #86efac;
     }
@@ -291,7 +328,7 @@
       display: inline-block;
       padding: 2px 7px;
       border-radius: 6px;
-      font-size: calc(0.75rem * var(--font-scale));
+      font-size: calc(0.74rem * var(--font-scale));
       font-weight: 700;
     }
 
@@ -313,8 +350,8 @@
     }
 
     .dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       display: inline-block;
       background: #334155;
@@ -334,7 +371,7 @@
 
     .notes-box textarea {
       width: 100%;
-      min-height: 70px;
+      min-height: 65px;
       margin-top: 8px;
       background: var(--bg-card-2);
       color: var(--text);
@@ -463,20 +500,6 @@
       </div>
     </div>
 
-    <!-- لوحة الشارت الثابتة المباشرة على نفس الصفحة: لا تتغير إلا بالضغط على السعر -->
-    <section class="docked-chart-panel" id="dockedChartPanel">
-      <div class="docked-chart-head">
-        <div class="docked-chart-meta">
-          <span class="docked-chart-title" id="dockedChartTitle">الشارت المباشر: اختر سعراً من الجدول لعرضه</span>
-          <span class="docked-chart-hint" id="dockedChartStats">ثابت — يتغير فقط عند الضغط على سعر سهم</span>
-        </div>
-        <div class="controls-bar">
-          <button id="toggleChartHeightBtn" onclick="toggleChartHeight()">توسيع الشارت</button>
-        </div>
-      </div>
-      <div id="dockedChartContainer"></div>
-    </section>
-
     <div class="filters-panel">
       <div class="cond-toggles">
         <button id="btnFullMatch" class="chip-btn" onclick="toggleFullMatch()">تطابق كامل فقط</button>
@@ -500,28 +523,48 @@
       </div>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>الرمز</th>
-            <th>السعر</th>
-            <th>التغير %</th>
-            <th>نقاط الزخم</th>
-            <th>توسّع / سكالب</th>
-            <th>ROC موزون</th>
-            <th>DPO Sum %</th>
-            <th>RVOL</th>
-            <th>القوة النسبية</th>
-            <th>RSI</th>
-            <th>الشروط</th>
-            <th>الحالة</th>
-          </tr>
-        </thead>
-        <tbody id="signalsBody">
-          <tr><td colspan="12" style="text-align:center; padding:24px;">جاري تحميل البيانات...</td></tr>
-        </tbody>
-      </table>
+    <!-- تخطيط مقسوم: الجدول بجانب الشارت الثابت مباشرة -->
+    <div class="workspace-grid">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الرمز</th>
+              <th>السعر</th>
+              <th>التغير %</th>
+              <th>الزخم</th>
+              <th>سكالب</th>
+              <th>ROC</th>
+              <th>DPO %</th>
+              <th>RVOL</th>
+              <th>RS</th>
+              <th>RSI</th>
+              <th>الشروط</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="signalsBody">
+            <tr><td colspan="12" style="text-align:center; padding:24px;">جاري تحميل البيانات...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section class="docked-chart-panel" id="dockedChartPanel">
+        <div class="docked-chart-head">
+          <div class="docked-chart-toprow">
+            <span class="docked-chart-title" id="dockedChartTitle">الشارت المباشر: اختر سعراً من الجدول</span>
+            <button onclick="fitAllCandles()" title="إظهار جميع الشموع">كل الشموع</button>
+          </div>
+          <span class="docked-chart-hint" id="dockedChartStats">ثابت — لا يتغير إلا بالضغط على السعر</span>
+          <div class="legend-bar">
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8;"></span> MA50</span>
+            <span class="legend-item"><span class="swatch" style="background:#f59e0b;"></span> MA200</span>
+            <span class="legend-item" style="color:#4ade80;">▲ زخم = اختراق MA50 + RSI&gt;50 + MACD + سيولة</span>
+            <span class="legend-item" style="color:#facc15;">▲ انفجار = تطابق كامل + اندفاع حجم</span>
+          </div>
+        </div>
+        <div id="dockedChartContainer"></div>
+      </section>
     </div>
 
     <div class="notes-box">
@@ -530,7 +573,7 @@
     </div>
   </div>
 
-  <!-- نافذة تفاصيل السهم فقط عند الضغط على اسم الرمز -->
+  <!-- نافذة تفاصيل السهم عند الضغط على الرمز -->
   <div class="modal-backdrop" id="infoModal" onclick="closeBackdrop(event, 'infoModal')">
     <div class="modal-card">
       <div class="modal-head">
@@ -545,11 +588,9 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "TURKI_RADAR_STATE_V2";
+    const STORAGE_KEY = "TURKI_RADAR_STATE_V3";
     let payloadData = null;
     let dockedChartInstance = null;
-    let dockedCandleSeries = null;
-    let chartExpanded = false;
 
     const defaultState = {
       market: "US",
@@ -558,7 +599,7 @@
       sortBy: "momentum_score",
       search: "",
       notes: "",
-      pinnedChart: null, // { market, symbol } — لا يتغير إلا عند الضغط على السعر
+      pinnedChart: null,
       conditions: {
         ma50_breakout: false,
         ma_cross: false,
@@ -622,7 +663,7 @@
       state.market = m;
       saveState();
       syncControlsUI();
-      renderAll(); // يحدّث السوق والجدول فقط ولا يغير الشارت المثبّت
+      renderAll();
     }
 
     function toggleFullMatch() {
@@ -645,15 +686,8 @@
       renderAll();
     }
 
-    function toggleChartHeight() {
-      chartExpanded = !chartExpanded;
-      const container = document.getElementById("dockedChartContainer");
-      const btn = document.getElementById("toggleChartHeightBtn");
-      const newHeight = chartExpanded ? 500 : 340;
-      container.style.height = `${newHeight}px`;
-      btn.textContent = chartExpanded ? "تصغير الشارت" : "توسيع الشارت";
+    function fitAllCandles() {
       if (dockedChartInstance) {
-        dockedChartInstance.applyOptions({ height: newHeight });
         dockedChartInstance.timeScale().fitContent();
       }
     }
@@ -686,7 +720,6 @@
         const upd = payloadData.updated_at ? new Date(payloadData.updated_at).toLocaleString("ar-SA") : "غير محدد";
         document.getElementById("lastUpdatedText").textContent = `آخر تحديث للبيانات: ${upd}`;
 
-        // إذا لم يكن هناك سهم مثبت مسبقاً، نختار أول سهم في السوق النشط مرة واحدة فقط
         if (!state.pinnedChart) {
           const firstItem = payloadData?.markets?.[state.market]?.items?.[0];
           if (firstItem) {
@@ -696,7 +729,6 @@
         }
 
         renderAll();
-        // يحدّث بيانات الشارت المثبّت نفسه دون تغيير السهم المختار
         renderPinnedChart(false);
         if (showFeedback) showToast("تم تحديث البيانات بنجاح");
       } catch (err) {
@@ -806,7 +838,7 @@
         return `
           <tr>
             <td><button class="sym-btn" onclick="openStockInfo('${state.market}', ${idx})">${item.symbol}</button></td>
-            <td><button class="price-btn ${isPinned ? "pinned-price" : ""}" onclick="selectPriceChart('${state.market}', '${item.symbol}')" title="اضغط لعرض الشارت في اللوحة الثابتة">${item.price}</button></td>
+            <td><button class="price-btn ${isPinned ? "pinned-price" : ""}" onclick="selectPriceChart('${state.market}', '${item.symbol}')" title="اضغط لعرض الشارت">${item.price}</button></td>
             <td class="${chgCls}">${chgSign}${item.change_pct}%</td>
             <td><strong>${item.momentum_score}</strong></td>
             <td>${item.expansion_score} <span style="color:var(--muted);">(${item.scalp_momentum}%)</span></td>
@@ -822,7 +854,6 @@
       }).join("");
     }
 
-    // هذه الدالة تُستدعى فقط عند الضغط على زر السعر
     function selectPriceChart(market, symbol) {
       state.pinnedChart = { market, symbol };
       saveState();
@@ -836,8 +867,8 @@
       const statsEl = document.getElementById("dockedChartStats");
 
       if (!state.pinnedChart) {
-        titleEl.textContent = "الشارت المباشر: اضغط على سعر أي سهم في الجدول";
-        statsEl.textContent = "ثابت — لا يتغير تلقائياً";
+        titleEl.textContent = "الشارت المباشر: اضغط على سعر أي سهم";
+        statsEl.textContent = "ثابت — لا يتغير إلا بالضغط على السعر";
         container.innerHTML = `<div style="padding:24px; color:var(--muted);">اضغط على السعر لأي سهم لعرض شارت الشموع هنا.</div>`;
         return;
       }
@@ -851,11 +882,12 @@
         return;
       }
 
+      const rawCandles = item.candles || [];
       const sign = item.change_pct >= 0 ? "+" : "";
-      titleEl.textContent = `الشارت المباشر: ${item.symbol} (${market}) — السعر: ${item.price} (${sign}${item.change_pct}%)`;
+      titleEl.textContent = `${item.symbol} (${market}) — السعر: ${item.price} (${sign}${item.change_pct}%) [${rawCandles.length} شمعة]`;
       statsEl.textContent = `زخم: ${item.momentum_score} | توسّع: ${item.expansion_score} | RVOL: ${(item.volume_info?.rvol ?? 1).toFixed(2)}x | RSI: ${item.rsi14}`;
 
-      const candles = (item.candles || []).map((c) => ({
+      const candles = rawCandles.map((c) => ({
         time: c.time,
         open: c.open,
         high: c.high,
@@ -863,19 +895,50 @@
         close: c.close
       }));
 
-      const chartHeight = chartExpanded ? 500 : 340;
+      const ma50Data = rawCandles
+        .filter((c) => typeof c.ma50 === "number" && c.ma50 > 0)
+        .map((c) => ({ time: c.time, value: c.ma50 }));
+
+      const ma200Data = rawCandles
+        .filter((c) => typeof c.ma200 === "number" && c.ma200 > 0)
+        .map((c) => ({ time: c.time, value: c.ma200 }));
+
+      // علامات الزخم والانفجار السعري على الشموع وفق شروط الاستراتيجية
+      const markers = rawCandles
+        .filter((c) => (c.sig ?? 0) > 0)
+        .map((c) => ({
+          time: c.time,
+          position: "belowBar",
+          color: c.sig === 2 ? "#facc15" : "#22c55e",
+          shape: "arrowUp",
+          text: c.sig === 2 ? "انفجار" : "زخم"
+        }));
+
+      // في حال كانت الشمعة الأخيرة تحقق شروط الزخم الحالية ولم تُوسم بعد
+      if (candles.length > 0 && item.full_match) {
+        const lastTime = candles[candles.length - 1].time;
+        if (!markers.some((m) => m.time === lastTime)) {
+          markers.push({
+            time: lastTime,
+            position: "belowBar",
+            color: "#facc15",
+            shape: "arrowUp",
+            text: "تطابق"
+          });
+        }
+      }
+
       container.innerHTML = "";
 
       if (window.LightweightCharts && candles.length > 0) {
         if (dockedChartInstance) {
           dockedChartInstance.remove();
           dockedChartInstance = null;
-          dockedCandleSeries = null;
         }
 
         dockedChartInstance = LightweightCharts.createChart(container, {
-          width: container.clientWidth || 900,
-          height: chartHeight,
+          width: container.clientWidth || 720,
+          height: 540,
           layout: {
             background: { color: "#0b1120" },
             textColor: "#cbd5e1"
@@ -885,10 +948,14 @@
             horzLines: { color: "#1e293b" }
           },
           rightPriceScale: { borderColor: "#334155" },
-          timeScale: { borderColor: "#334155" }
+          timeScale: {
+            borderColor: "#334155",
+            barSpacing: 6,
+            minBarSpacing: 2
+          }
         });
 
-        dockedCandleSeries = dockedChartInstance.addCandlestickSeries({
+        const candleSeries = dockedChartInstance.addCandlestickSeries({
           upColor: "#22c55e",
           downColor: "#ef4444",
           borderDownColor: "#ef4444",
@@ -896,10 +963,34 @@
           wickDownColor: "#ef4444",
           wickUpColor: "#22c55e"
         });
-        dockedCandleSeries.setData(candles);
+        candleSeries.setData(candles);
+
+        if (markers.length > 0) {
+          candleSeries.setMarkers(markers);
+        }
+
+        if (ma50Data.length > 0) {
+          const ma50Series = dockedChartInstance.addLineSeries({
+            color: "#38bdf8",
+            lineWidth: 2,
+            priceLineVisible: false
+          });
+          ma50Series.setData(ma50Data);
+        }
+
+        if (ma200Data.length > 0) {
+          const ma200Series = dockedChartInstance.addLineSeries({
+            color: "#f59e0b",
+            lineWidth: 2,
+            priceLineVisible: false
+          });
+          ma200Series.setData(ma200Data);
+        }
+
+        // عرض أكبر عدد ممكن من الشموع دفعة واحدة
         dockedChartInstance.timeScale().fitContent();
 
-        if (notify) showToast(`تم عرض شارت ${item.symbol} على اللوحة الثابتة`);
+        if (notify) showToast(`تم عرض شارت ${item.symbol} (${candles.length} شمعة)`);
       } else {
         container.innerHTML = `<div style="padding:24px; color:var(--muted);">لا توجد بيانات شموع كافية لعرض الشارت لـ ${item.symbol}.</div>`;
       }
@@ -974,7 +1065,7 @@
     window.addEventListener("resize", () => {
       if (dockedChartInstance) {
         const container = document.getElementById("dockedChartContainer");
-        dockedChartInstance.applyOptions({ width: container.clientWidth || 900 });
+        dockedChartInstance.applyOptions({ width: container.clientWidth || 720 });
       }
     });
 
