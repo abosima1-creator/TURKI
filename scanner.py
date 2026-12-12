@@ -57,7 +57,7 @@ FALLBACK_SA_SYMBOLS: List[str] = [
 ]
 
 FALLBACK_US_SYMBOLS: List[str] = [
-    "NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AMD", "AVGO", "PLTR",
+    "WFF", "NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AMD", "AVGO", "PLTR",
     "SMCI", "COIN", "MSTR", "MARA", "SOFI", "RIVN", "LCID", "ARM", "MU", "INTC",
     "LLY", "CRWD", "NFLX", "UBER", "SHOP", "SQ", "ROKU", "SNOW", "DDOG", "NET",
     "PANW", "ZS", "OKTA", "ABNB", "DASH", "RBLX", "U", "PATH", "AI", "SOUN",
@@ -451,10 +451,11 @@ def _fetch_market_data_batched(
         time.sleep(1.0 if not fetched_chunk else 0.4)
 
     if len(result) < 5 and fallback_symbols:
-        missing_core = [s for s in fallback_symbols[:35] if s not in result]
+        missing_core = [s for s in fallback_symbols[:40] if s not in result]
         result.update(_fetch_single_fallback(missing_core, period=period))
 
     return result
+
 
 def _get_benchmark_info(market: str) -> Dict[str, Any]:
     candidates = ["^GSPC", "SPY"] if market == "US" else ["^TASI", "^TADAWUL.SR"]
@@ -675,7 +676,6 @@ def run_scanner(out_path: str) -> Dict[str, Any]:
             if price_now > 0.0:
                 sa_items.append(_analyze_stock(sym, "SA", sa_data[sym], sa_bench["roc21"]))
 
-    # حماية: إذا جاءت قائمة سوق فارغة بالكامل بسبب حجب مؤقت، نبقي القائمة السابقة إن وُجدت
     if not us_items and prev_markets.get("US", {}).get("items"):
         us_items = prev_markets["US"]["items"]
         if not us_bench.get("available") and prev_markets["US"].get("benchmark"):
