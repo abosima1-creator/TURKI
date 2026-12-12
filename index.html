@@ -411,6 +411,7 @@
         <button data-filter="BOUNCE">ارتداد / تراجع فردي</button>
         <button data-filter="ANGLE60">زاوية صعود ≥ 60°</button>
         <button data-filter="VOL_SPURT">اندفاع / تراكم حجم</button>
+        <button data-filter="EXTENDED">موجات متمددة</button>
       </div>
 
       <div class="btn-group">
@@ -532,6 +533,7 @@
 
     function fmtPhase(p) {
       const map = {
+        "EXTENDED_EXPANSION": "موجة متمددة",
         "BREAKOUT_EXPANSION": "اختراق واندفاع",
         "PULLBACK_CONTINUATION": "تراجع واختبار",
         "PRE_BREAKOUT_ACCUMULATION": "تجميع جانبي",
@@ -598,6 +600,8 @@
               s.volumeBehavior === "VOLUME_SPURT" ||
               s.volumeBehavior === "VOLUME_BUILDUP";
             if (!ok) return false;
+          } else if (activeFilter === "EXTENDED") {
+            if (!Boolean(s.isOverextended)) return false;
           }
 
           if (searchQuery.trim()) {
@@ -686,7 +690,6 @@
       const padBottom = 38;
       const spanV = Math.max(0.01, maxV - minV);
 
-      // شبكة خلفية
       ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
       ctx.lineWidth = 1;
       for (let i = 0; i <= 3; i++) {
@@ -697,7 +700,6 @@
         ctx.stroke();
       }
 
-      // أعمدة الحجم السفلية
       if (vols && vols.length > 1) {
         const maxVol = Math.max(...vols, 0.01);
         const barW = Math.max(4, ((w - padX * 2) / vols.length) * 0.58);
@@ -709,7 +711,6 @@
         });
       }
 
-      // خط SMA50 مرجعي إن كان ضمن النطاق
       if (stock.sma50 && stock.sma50 >= minV && stock.sma50 <= maxV) {
         const smaY = h - padBottom - ((stock.sma50 - minV) / spanV) * (h - padTop - padBottom);
         ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
@@ -721,7 +722,6 @@
         ctx.setLineDash([]);
       }
 
-      // منحنى السعر
       const isUp = candles[candles.length - 1] >= candles[0];
       ctx.strokeStyle = isUp ? "#10b981" : "#38bdf8";
       ctx.lineWidth = 2.5;
@@ -734,7 +734,6 @@
       });
       ctx.stroke();
 
-      // نقطة الإغلاق الأخيرة
       const lastX = w - padX;
       const lastY = h - padBottom - ((candles[candles.length - 1] - minV) / spanV) * (h - padTop - padBottom);
       ctx.fillStyle = "#ffffff";
@@ -761,7 +760,6 @@
       const padX = 16;
       const padY = 14;
 
-      // خط الصفر
       const zeroY = h - padY - ((0 - minV) / spanV) * (h - padY * 2);
       ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
       ctx.setLineDash([3, 3]);
@@ -771,7 +769,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // خط DPO Summation2
       ctx.strokeStyle = (stock.dpoSum || 0) >= 0 ? "#10b981" : "#f59e0b";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -807,7 +804,7 @@
         <span class="vtag ok">${stock.turkiStrategyType || "متابعة"}</span>
         <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}° ${angle >= 60 ? "(≥60°)" : ""}</span>
         <span class="vtag ${vb.cls}">الحجم: ${vb.text}</span>
-        <span class="vtag ${stock.initialMomentumOk ? "ok" : "mid"}">زخم أولي: ${stock.initialMomentumOk ? "نعم" : "لا"}</span>
+        <span class="vtag ${stock.isOverextended ? "alert" : "mid"}">تمدد: ${fmtNum(stock.adrExtensionRatio, 2)}x ADR (${stock.isOverextended ? "ممتد" : "طبيعي"})</span>
         <span class="vtag ${stock.noSupplyTestOk || stock.singlePullbackOk ? "ok" : "mid"}">اختبار/تراجع: ${stock.noSupplyTestOk ? "No Supply" : stock.singlePullbackOk ? "تراجع فردي" : "—"}</span>
       `;
 
@@ -837,8 +834,8 @@
       `;
 
       document.getElementById("metricsGrid").innerHTML = `
-        <div class="metric-box"><span>السعر / SMA50</span><strong class="mono">${fmtNum(stock.price, 2)} / ${fmtNum(stock.sma50, 2)}</strong></div>
-        <div class="metric-box"><span>متوسط المدى (ADR / ATR)</span><strong class="mono">${fmtNum(stock.adrPct, 2)}% / ${fmtNum(stock.atr, 2)}</strong></div>
+        <div class="metric-box"><span>بعد السعر عن SMA50</span><strong class="mono ${(stock.distFromSma50Pct || 0) >= 0 ? "pos" : "neg"}">${(stock.distFromSma50Pct || 0) >= 0 ? "+" : ""}${fmtNum(stock.distFromSma50Pct, 2)}%</strong></div>
+        <div class="metric-box"><span>نسبة التمدد / ADR</span><strong class="mono">${fmtNum(stock.adrExtensionRatio, 2)}x / ${fmtNum(stock.adrPct, 2)}%</strong></div>
         <div class="metric-box"><span>RVOL / تفوق على MA50</span><strong class="mono">${fmtNum(stock.rvol, 2)}x / ${fmtNum(stock.volVsMa50Pct, 1)}%</strong></div>
         <div class="metric-box"><span>RSI (14) / اتساع القطاع</span><strong class="mono">${fmtNum(stock.rsi14, 1)} / ${stock.sectorBreadthPct !== null && stock.sectorBreadthPct !== undefined ? fmtNum(stock.sectorBreadthPct, 1) + "%" : "—"}</strong></div>
       `;
