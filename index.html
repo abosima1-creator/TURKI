@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>رادار TURKI — استراتيجية الزخم والارتداد النسبي</title>
+  <title>رادار TURKI — استراتيجية الزخم والتمدد والمضاربة</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -392,7 +392,7 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <h1>رادار TURKI — استراتيجية الزخم والارتداد النسبي</h1>
+        <h1>رادار TURKI — استراتيجية الزخم والتمدد والمضاربة</h1>
         <p id="updatedAtText">جاري تحميل بيانات الإشارات...</p>
       </div>
       <div class="pulse-strip" id="pulseStrip"></div>
@@ -403,6 +403,11 @@
         <button class="active" data-market="ALL">الكل</button>
         <button data-market="KSA">السوق السعودي (تاسي)</button>
         <button data-market="US">السوق الأمريكي</button>
+      </div>
+
+      <div class="btn-group" id="timeframeModeButtons">
+        <button class="active" data-tfmode="DAILY">فريم يومي (1D)</button>
+        <button data-tfmode="SCALP">مضاربة فريمات صغيرة (5m/15m)</button>
       </div>
 
       <div class="btn-group" id="strategyFilterButtons">
@@ -431,6 +436,7 @@
       <section class="card">
         <div class="card-header">
           <h2 class="card-title">قائمة الأسهم والمراقبة (<span id="visibleCount">0</span>)</h2>
+          <span id="activeTfBadge" class="vtag ok">الوضع الحالي: 1D (يومي)</span>
         </div>
         <div class="table-wrap">
           <table>
@@ -515,6 +521,7 @@
     let allStocks = [];
     let marketPulse = null;
     let activeMarket = "ALL";
+    let tfMode = "DAILY";
     let activeFilter = "ALL";
     let searchQuery = "";
     let sortBy = "score";
@@ -532,15 +539,19 @@
       return { text: "عادي", cls: "mid" };
     }
 
-    function fmtExpansionStage(stage) {
-      const map = {
-        "EARLY_EXPANSION": { text: "بداية تمدد", cls: "ok" },
-        "ACTIVE_EXPANSION": { text: "تمدد نشط", cls: "ok" },
-        "OVER_EXPANSION": { text: "ذروة تمدد", cls: "alert" },
-        "CONTRACTION_WATCH": { text: "انضغاط", cls: "mid" },
-        "NORMAL_FLOW": { text: "عادي", cls: "mid" }
-      };
-      return map[stage] || { text: stage || "—", cls: "mid" };
+    function getEffectiveExpansion(s) {
+      const expMult = Number(s.expAtrMult || 0);
+      const isScalp = tfMode === "SCALP";
+      const topThreshold = isScalp ? 2.5 : 2.8;
+      const isTop = expMult >= topThreshold || Boolean(s.overExpansion);
+      const isEarly = !isTop && (Boolean(s.earlyExpansion) || (isScalp && expMult > 0.25 && Number(s.rvol || 0) >= 1.3 && Number(s.changePct || 0) > 0));
+      const isActive = !isTop && !isEarly && (Boolean(s.activeExpansion) || expMult > 1.1);
+
+      if (isTop) return { stage: "OVER_EXPANSION", text: "ذروة تمدد", cls: "alert", isTop: true, isEarly: false };
+      if (isEarly) return { stage: "EARLY_EXPANSION", text: isScalp ? "بداية تمدد لحظي" : "بداية تمدد", cls: "ok", isTop: false, isEarly: true };
+      if (isActive) return { stage: "ACTIVE_EXPANSION", text: "تمدد نشط", cls: "ok", isTop: false, isEarly: false };
+      if (s.expansionStage === "CONTRACTION_WATCH") return { stage: "CONTRACTION_WATCH", text: "انضغاط", cls: "mid", isTop: false, isEarly: false };
+      return { stage: s.expansionStage || "NORMAL_FLOW", text: "عادي", cls: "mid", isTop: false, isEarly: false };
     }
 
     function gradeClass(g) {
@@ -579,6 +590,13 @@
       return allStocks
         .filter((s) => {
           if (activeMarket !== "ALL" && s.market !== activeMarket) return false;
+          const effExp = getEffectiveExpansion(s);
+
+          if (tfMode === "SCALP") {
+            const scalpReady = Number(s.rvol || 0) >= 1.2 || effExp.isEarly || Boolean(s.singlePullbackOk) || Boolean(s.noSupplyTestOk);
+            if (activeFilter === "ALL" && !scalpReady) return false;
+          }
+
           if (activeFilter === "LEADER") {
             const ok =
               String(s.turkiStrategyType || "").includes("قيادي") ||
@@ -587,7 +605,7 @@
               Boolean(s.breakoutValid);
             if (!ok) return false;
           } else if (activeFilter === "EARLY_EXP") {
-            if (!Boolean(s.earlyExpansion)) return false;
+            if (!effExp.isEarly) return false;
           } else if (activeFilter === "BOUNCE") {
             const ok =
               String(s.turkiStrategyType || "").includes("ارتداد") ||
@@ -604,7 +622,7 @@
               s.volumeBehavior === "VOLUME_BUILDUP";
             if (!ok) return false;
           } else if (activeFilter === "OVER_EXP") {
-            if (!Boolean(s.overExpansion)) return false;
+            if (!effExp.isTop) return false;
           }
 
           if (searchQuery.trim()) {
@@ -624,12 +642,16 @@
     }
 
     function renderTable() {
+      const badge = document.getElementById("activeTfBadge");
+      badge.textContent = tfMode === "SCALP" ? "الوضع الحالي: مضاربة فريمات صغيرة (5m/15m)" : "الوضع الحالي: 1D (يومي)";
+      badge.className = tfMode === "SCALP" ? "vtag mid" : "vtag ok";
+
       const list = getFilteredStocks();
       document.getElementById("visibleCount").textContent = String(list.length);
       const tbody = document.getElementById("stocksTableBody");
 
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">لا توجد أسهم مطابقة للفلتر الحالي</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">لا توجد أسهم مطابقة للفلتر أو الفريم الحالي</td></tr>`;
         return;
       }
 
@@ -643,7 +665,7 @@
           const chgClass = (s.changePct || 0) >= 0 ? "pos" : "neg";
           const angleVal = Number(s.ascentAngleDeg || 0);
           const angleClass = angleVal >= 60 ? "pos" : angleVal >= 30 ? "warn" : "";
-          const expStage = fmtExpansionStage(s.expansionStage);
+          const expInfo = getEffectiveExpansion(s);
           const vb = fmtVolBehavior(s.volumeBehavior);
           const spreadTxt =
             s.spreadVsTasi === null || s.spreadVsTasi === undefined
@@ -660,7 +682,7 @@
               <td class="mono ${chgClass}">${(s.changePct || 0) >= 0 ? "+" : ""}${fmtNum(s.changePct, 2)}%</td>
               <td><span class="grade-badge ${gradeClass(s.turkiGrade)}">${s.turkiGrade || "C"} (${s.scannerScore || 0})</span></td>
               <td class="mono ${angleClass}">${fmtNum(angleVal, 1)}°</td>
-              <td><span class="vtag ${expStage.cls}">${expStage.text} (${fmtNum(s.expAtrMult, 1)}x)</span></td>
+              <td><span class="vtag ${expInfo.cls}">${expInfo.text} (${fmtNum(s.expAtrMult, 1)}x)</span></td>
               <td><span class="vtag ${vb.cls}">${vb.text}</span></td>
               <td class="mono ${(s.spreadVsTasi || 0) >= 0 ? "pos" : "neg"}">${spreadTxt}</td>
             </tr>
@@ -745,9 +767,10 @@
       ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
       ctx.fill();
 
+      const expInfo = getEffectiveExpansion(stock);
       ctx.fillStyle = "#e8f0fe";
       ctx.font = "700 12px Tajawal, sans-serif";
-      ctx.fillText(`زاوية الصعود: ${fmtNum(stock.ascentAngleDeg, 1)}° | ${stock.scannerTag || ""}`, padX + 2, 15);
+      ctx.fillText(`زاوية: ${fmtNum(stock.ascentAngleDeg, 1)}° | ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)`, padX + 2, 15);
     }
 
     function drawDpoSubChart(stock) {
@@ -799,15 +822,17 @@
       gBadge.className = `grade-badge ${gradeClass(stock.turkiGrade)}`;
 
       const tvSym = stock.tvSymbol || stock.symbol;
-      document.getElementById("tvExternalLink").href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}`;
+      const tvInterval = tfMode === "SCALP" ? "15" : "D";
+      document.getElementById("tvExternalLink").href =
+        `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym)}&interval=${tvInterval}`;
 
       const tagsEl = document.getElementById("chartOverlayTags");
       const angle = Number(stock.ascentAngleDeg || 0);
       const vb = fmtVolBehavior(stock.volumeBehavior);
-      const expStage = fmtExpansionStage(stock.expansionStage);
+      const expInfo = getEffectiveExpansion(stock);
       tagsEl.innerHTML = `
         <span class="vtag ok">${stock.turkiStrategyType || "متابعة"}</span>
-        <span class="vtag ${expStage.cls}">التمدد: ${expStage.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)</span>
+        <span class="vtag ${expInfo.cls}">التمدد: ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)</span>
         <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}° ${angle >= 60 ? "(≥60°)" : ""}</span>
         <span class="vtag ${vb.cls}">الحجم: ${vb.text}</span>
         <span class="vtag ${stock.noSupplyTestOk || stock.singlePullbackOk ? "ok" : "mid"}">اختبار/تراجع: ${stock.noSupplyTestOk ? "No Supply" : stock.singlePullbackOk ? "تراجع فردي" : "—"}</span>
@@ -902,6 +927,16 @@
         document.querySelectorAll("#marketButtons button").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         activeMarket = btn.getAttribute("data-market");
+        renderTable();
+        renderDetail();
+      });
+    });
+
+    document.querySelectorAll("#timeframeModeButtons button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#timeframeModeButtons button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        tfMode = btn.getAttribute("data-tfmode");
         renderTable();
         renderDetail();
       });
