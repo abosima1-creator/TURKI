@@ -1,4 +1,5 @@
 import json
+import math
 from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
@@ -101,6 +102,8 @@ TASI_SECTOR_SYMBOLS = {
     "NOMU": ["9500", "9501", "9502", "9503", "9504", "9505", "9506", "9507", "9508", "9510"]
 }
 
+DPO_PERIODS = [144, 89, 55, 34, 21, 13, 8, 5]
+
 
 def find_sector_for_symbol(symbol: str) -> str:
     clean = str(symbol).strip()
@@ -124,7 +127,7 @@ def roc_at(closes: list[float], idx: int, lookback: int):
     return ((closes[idx] - closes[prev_idx]) / closes[prev_idx]) * 100.0
 
 
-def calc_weighted_roc(closes: list[float], idx: int):
+def calc_weighted_roc_at(closes: list[float], idx: int):
     r21 = roc_at(closes, idx, 21)
     r65 = roc_at(closes, idx, 65)
     r130 = roc_at(closes, idx, 130)
@@ -134,14 +137,198 @@ def calc_weighted_roc(closes: list[float], idx: int):
     return round(r21 * 0.4 + r65 * 0.2 + r130 * 0.2 + r260 * 0.2, 2)
 
 
-def calc_dpo_at(closes: list[float], idx: int, period: int):
-    shift = int(1 + period / 2)
-    if idx + shift >= len(closes):
+def calc_movs_at(roc_series: list[float | None], idx: int):
+    if idx < 25:
         return None
-    ma_val = sma_at(closes, idx, period)
-    if ma_val is None:
-        return None
-    return round(closes[idx] - ma_val, 2)
+    periods_h = [21, 13, 8, 5, 3]
+    vals = []
+    for p in periods_h:
+        start = max(0, idx - p + 1)
+        window = [x for x in roc_series[start:idx + 1] if x is not None]
+        if len(window) < p:
+            return None
+        vals.append(max(window))
+    if idx < 29:
+        return round(sum(vals) / len(vals), 2)
+    prev_avgs = []
+    for offset in range(5):
+        sub_idx = idx - offset
+        sub_vals = []
+        for p in periods_h:
+            st = max(0, sub_idx - p + 1)
+            win = [x for x in roc_series[st:sub_idx + 1] if x is not None]
+            if len(win) < p:
+                return None
+            sub_vals.append(max(win))
+        prev_avgs.append(sum(sub_vals) / len(sub_vals))
+    return round(sum(prev_avgs) / len(prev_avgs), 2)
+
+
+def calc_dpo_sum_at(closes: list[float], idx: int) -> float:
+    total = 0.0
+    for period in DPO_PERIODS:
+        shift = int(1 + period // 2)
+        ref_idx = idx - shift
+        if ref_idx >= period - 1:
+            ma_val = sma_at(closes, ref_idx, period)
+            if ma_val is not None and ma_val != 0:
+                total += ((closes[idx] - ma_val) / ma_val) * 100.0
+    return round(total, 2)
+
+
+def calc_dpo_summation_metrics(closes: list[float], last_idx: int) -> dict:
+    lookback = min(40, last_idx + 1)
+    start_idx = last_idx - lookback + 1
+    series = [calc_dpo_sum_at(closes, i) for i in range(start_idx, last_idx + 1)]
+    curr_dpo = series[-1]
+    prev_dpo = series[-2] if len(series) >= 2 else curr_dpo
+
+    win21 = series[-21:] if len(series) >= 21 else series
+    hh21 = max(win21)
+    ll21 = min(win21)
+    rng = max(0.01, hh21 - ll21)
+    range_pos_pct = round(max(0.0, min(100.0, ((curr_dpo - ll21) / rng) * 100.0)), 1)
+
+    near_high_70 = (curr_dpo >= hh21 * 0.70) and (curr_dpo > prev_dpo)
+    near_high_90 = (curr_dpo >= hh21 * 0.90) and (curr_dpo > prev_dpo)
+    mid_line = (hh21 + ll21) / 2.0
+    above_mid = (curr_dpo > mid_line) and (curr_dpo > prev_dpo)
+    bounce_from_low = (range_pos_pct <= 35.0) and (curr_dpo > prev_dpo)
+
+    return {
+        "dpoSum": curr_dpo,
+        "dpoPrev": prev_dpo,
+        "dpoHh21": round(hh21, 2),
+        "dpoLl21": round(ll21, 2),
+        "dpoRangePosPct": range_pos_pct,
+        "dpoNearHigh70": near_high_70,
+        "dpoNearHigh90": near_high_90,
+        "dpoAboveMid": above_mid,
+        "dpoBounceFromLow": bounce_from_low
+    }
+
+
+def evaluate_visual_momentum_rules(bars: list[dict], idx: int, atr: float, rvol: float) -> dict:
+    curr = bars[idx]
+    prev = bars[idx - 1]
+    prev2 = bars[idx - 2] if idx >= 2 else prev
+
+    start_adr = max(0, idx - 13)
+    adr_vals = []
+    for i in range(start_adr, idx + 1):
+        c_bar = bars[i]
+        if c_bar["close"] > 0:
+            adr_vals.append(((c_bar["high"] - c_bar["low"]) / c_bar["close"]) * 100.0)
+    adr_pct = round(sum(adr_vals) / len(adr_vals), 2) if adr_vals else 2.0
+
+    curr_range_pct = ((curr["high"] - curr["low"]) / curr["close"]) * 100.0 if curr["close"] > 0 else 0.0
+    rng = max(0.0001, curr["high"] - curr["low"])
+    close_upper_pct = ((curr["close"] - curr["low"]) / rng) * 100.0
+
+    adr_expansion = (curr_range_pct >= adr_pct * 1.15) and (close_upper_pct >= 70.0)
+    breakout_valid = bool(
+        (curr["close"] > prev["high"])
+        and adr_expansion
+        and (rvol >= 1.3)
+    )
+
+    follow_through_ok = bool(
+        (curr["close"] > prev["high"] and prev["close"] > prev2["high"])
+        or (curr["close"] > prev["close"] and close_upper_pct >= 75.0 and rvol >= 1.5)
+    )
+
+    prev_was_down = prev["close"] < prev2["close"]
+    curr_is_down = curr["close"] < prev["close"]
+    single_pullback_ok = bool(
+        curr_is_down
+        and (not prev_was_down)
+        and (curr["low"] >= prev["low"] * 0.985)
+    )
+
+    win5 = bars[max(0, idx - 4):idx + 1]
+    max5 = max(b["high"] for b in win5)
+    min5 = min(b["low"] for b in win5)
+    mid5 = (max5 + min5) / 2.0 if (max5 + min5) > 0 else 1.0
+    sideways_tight = (((max5 - min5) / mid5) * 100.0) <= max(3.5, adr_pct * 1.4)
+
+    closes = [b["close"] for b in bars]
+    vols = [b["volume"] for b in bars]
+
+    sw_3_7 = roc_at(closes, idx, 5)
+    sw_15 = roc_at(closes, idx, 15)
+    vol_ma50 = sma_at(vols, idx, 50)
+    vol_ma20 = sma_at(vols, idx, 20)
+
+    impulse_3_7_ok = bool(sw_3_7 is not None and sw_3_7 > 12.0 and (vol_ma50 is None or curr["volume"] > vol_ma50))
+    impulse_15_ok = bool(sw_15 is not None and sw_15 > 20.0 and (vol_ma50 is None or curr["volume"] > vol_ma50))
+    prev_high_break_vol = bool(
+        idx >= 2
+        and curr["close"] > max(b["high"] for b in bars[max(0, idx - 5):idx])
+        and prev["volume"] > 0
+        and curr["volume"] > prev["volume"] * 1.2
+    )
+    impulse_wave_ok = impulse_3_7_ok or impulse_15_ok or prev_high_break_vol
+
+    v0, v1, v2 = bars[idx - 2]["volume"], bars[idx - 1]["volume"], curr["volume"]
+    if vol_ma20 and vol_ma20 > 0 and curr["volume"] >= vol_ma20 * 1.8 and curr["volume"] > v1 * 1.3:
+        volume_behavior = "VOLUME_SPURT"
+    elif v2 > v1 and v1 > v0:
+        volume_behavior = "VOLUME_BUILDUP"
+    elif v2 < v1 and v1 < v0:
+        volume_behavior = "VOLUME_DRIES_UP"
+    else:
+        volume_behavior = "NORMAL_VOLUME"
+
+    ref5_close = closes[max(0, idx - 5)]
+    move5_pct = ((curr["close"] - ref5_close) / ref5_close) * 100.0 if ref5_close > 0 else 0.0
+    norm_scale = max(1.0, adr_pct * 2.2)
+    slope_ratio = max(-1.5, min(2.5, move5_pct / norm_scale))
+    ascent_angle_deg = round(math.degrees(math.atan(slope_ratio)), 1)
+    steep_ascent_ok = bool(ascent_angle_deg >= 60.0 and curr["close"] > prev["close"])
+
+    # --- قواعد المجموعة الثالثة: الزخم الأولي (نسبة أيام صاعدة > 80% + حجم > M50) واختبار غياب العرض (No Supply) ---
+    up_days_5 = sum(
+        1 for i in range(max(1, idx - 4), idx + 1)
+        if bars[i]["close"] > bars[i - 1]["close"]
+    )
+    up_ratio_5 = up_days_5 / 5.0
+    initial_momentum_ok = bool(
+        up_ratio_5 >= 0.80
+        and (vol_ma50 is None or curr["volume"] > vol_ma50)
+        and (steep_ascent_ok or impulse_wave_ok or curr["close"] > prev["close"])
+    )
+
+    no_supply_test_ok = bool(
+        curr_is_down
+        and (vol_ma20 is not None and vol_ma20 > 0 and curr["volume"] < vol_ma20 * 0.85)
+        and (curr["low"] >= min(b["low"] for b in bars[max(0, idx - 3):idx]))
+    )
+
+    if breakout_valid or follow_through_ok or impulse_wave_ok or initial_momentum_ok:
+        momentum_phase = "BREAKOUT_EXPANSION"
+    elif single_pullback_ok or no_supply_test_ok:
+        momentum_phase = "PULLBACK_CONTINUATION"
+    elif sideways_tight and rvol >= 1.2:
+        momentum_phase = "PRE_BREAKOUT_ACCUMULATION"
+    else:
+        momentum_phase = "STANDARD_FLOW"
+
+    return {
+        "adrPct": adr_pct,
+        "currRangePct": round(curr_range_pct, 2),
+        "closeUpperPct": round(close_upper_pct, 1),
+        "breakoutValid": breakout_valid,
+        "followThroughOk": follow_through_ok,
+        "singlePullbackOk": single_pullback_ok,
+        "sidewaysTight": sideways_tight,
+        "impulseWaveOk": impulse_wave_ok,
+        "volumeBehavior": volume_behavior,
+        "ascentAngleDeg": ascent_angle_deg,
+        "steepAscentOk": steep_ascent_ok,
+        "initialMomentumOk": initial_momentum_ok,
+        "noSupplyTestOk": no_supply_test_ok,
+        "momentumPhase": momentum_phase
+    }
 
 
 def calc_rsi(series: pd.Series, period: int = 14) -> pd.Series:
@@ -262,7 +449,7 @@ def calculate_all_sectors_breadth(
     return result
 
 
-def fetch_bars_list(yf_symbol: str, period: str = "1y") -> list[dict] | None:
+def fetch_bars_list(yf_symbol: str, period: str = "14mo") -> list[dict] | None:
     try:
         df = yf.download(yf_symbol, period=period, interval="1d", progress=False, auto_adjust=False)
         if df is None or len(df) < 3:
@@ -295,6 +482,7 @@ def build_stock_record(
     tv_symbol: str,
     name: str,
     tasi_bars: list[dict] | None,
+    tasi_roc_series: list[float | None] | None,
     sector_breadth_map: dict[str, dict]
 ):
     if not bars or len(bars) < 60:
@@ -348,28 +536,6 @@ def build_stock_record(
     macd_buy = (macd_hist > 0) and (macd_hist > prev_macd_hist)
     volume_confirmed = rvol >= 1.5
 
-    if sma50_cross and macd_buy and volume_confirmed:
-        strategy_name = "اختراق صحيح +3"
-        signal = "صعود مؤكد"
-        signal_state = "green"
-    elif change_pct <= -5.0 and rvol >= 1.8:
-        strategy_name = "الارتداد"
-        signal = "ترقب ارتداد"
-        signal_state = "amber"
-    elif change_pct >= 5.0 and rvol >= 1.5:
-        strategy_name = "قممية صعود +6%"
-        signal = "صعود"
-        signal_state = "green"
-    else:
-        strategy_name = "استمرار الزخم الأولي"
-        if change_pct > 0 and rsi14 >= 52.0 and volume_confirmed:
-            signal = "صعود"
-            signal_state = "green"
-        else:
-            signal = "ترقب اليوم التالي"
-            signal_state = "amber"
-
-    # --- حساب أنماط الزخم، الحجم، التفوق على تاسي واتساع القطاع ---
     last_idx = len(bars) - 1
     cur_pat = eval_pattern_at(bars, last_idx)
     prev_pat = eval_pattern_at(bars, last_idx - 1)
@@ -393,38 +559,134 @@ def build_stock_record(
     volume_surge = (vol_vs_prev_pct > 100.0) and (vol_vs_ma50_pct > 100.0)
 
     closes_list = [b["close"] for b in bars]
-    weighted_roc = calc_weighted_roc(closes_list, last_idx)
-    tasi_roc = calc_weighted_roc([b["close"] for b in tasi_bars], len(tasi_bars) - 1) if (tasi_bars and len(tasi_bars) > 0) else None
+    weighted_roc = calc_weighted_roc_at(closes_list, last_idx)
+
+    tasi_roc_val = None
+    if tasi_bars and tasi_roc_series and len(tasi_bars) == len(tasi_roc_series):
+        curr_date = bars[last_idx]["date"]
+        matched_idx = None
+        for i in range(len(tasi_bars) - 1, -1, -1):
+            if tasi_bars[i]["date"] == curr_date and tasi_roc_series[i] is not None:
+                matched_idx = i
+                break
+        if matched_idx is not None:
+            tasi_roc_val = tasi_roc_series[matched_idx]
+        else:
+            for i in range(len(tasi_roc_series) - 1, -1, -1):
+                if tasi_roc_series[i] is not None:
+                    tasi_roc_val = tasi_roc_series[i]
+                    break
+
+    movs_val = None
+    if market == "KSA" and tasi_roc_series:
+        valid_tasi_roc = [x for x in tasi_roc_series if x is not None]
+        if len(valid_tasi_roc) >= 26:
+            movs_val = calc_movs_at(valid_tasi_roc, len(valid_tasi_roc) - 1)
+
     spread_vs_tasi = (
-        round(weighted_roc - tasi_roc, 2)
-        if (weighted_roc is not None and tasi_roc is not None and market == "KSA")
+        round(weighted_roc - tasi_roc_val, 2)
+        if (weighted_roc is not None and tasi_roc_val is not None and market == "KSA")
         else None
     )
-    dpo21 = calc_dpo_at(closes_list, last_idx, 21)
+
+    above_movs_both = bool(
+        weighted_roc is not None
+        and tasi_roc_val is not None
+        and movs_val is not None
+        and weighted_roc > movs_val
+        and tasi_roc_val > movs_val
+    )
+
+    dpo_metrics = calc_dpo_summation_metrics(closes_list, last_idx)
+    vis_rules = evaluate_visual_momentum_rules(bars, last_idx, atr, rvol)
 
     sector_key = find_sector_for_symbol(display_symbol) if market == "KSA" else "US"
     sector_info = sector_breadth_map.get(sector_key)
     sector_breadth_pct = sector_info["breadthPct"] if sector_info else None
     sector_zone = sector_info["zone"] if sector_info else "NEUTRAL"
 
+    is_leader_momentum = bool(
+        (
+            momentum_pattern in ("MO1_BREAKOUT", "MO2_FOLLOW_THROUGH")
+            or vis_rules["breakoutValid"]
+            or vis_rules["followThroughOk"]
+            or vis_rules["impulseWaveOk"]
+            or vis_rules["steepAscentOk"]
+            or vis_rules["initialMomentumOk"]
+        )
+        and (rvol >= 1.3 or volume_surge or vis_rules["volumeBehavior"] in ("VOLUME_BUILDUP", "VOLUME_SPURT"))
+        and (spread_vs_tasi is None or spread_vs_tasi >= 0)
+    )
+    is_early_bounce = bool(
+        (
+            dpo_metrics["dpoBounceFromLow"]
+            or vis_rules["singlePullbackOk"]
+            or vis_rules["noSupplyTestOk"]
+            or (change_pct <= -4.0 and rvol >= 1.5)
+        )
+        and ((spread_vs_tasi is not None and spread_vs_tasi > 0) or rsi14 >= 42.0)
+    )
+
+    if is_leader_momentum:
+        turki_strategy_type = "زخم قيادي (Leader)"
+        strategy_name = "اختراق صحيح +3"
+        signal = "صعود مؤكد"
+        signal_state = "green"
+    elif is_early_bounce:
+        turki_strategy_type = "ارتداد مبكر (Bounce)"
+        strategy_name = "الارتداد"
+        signal = "ترقب ارتداد"
+        signal_state = "amber"
+    elif change_pct >= 5.0 and rvol >= 1.5:
+        turki_strategy_type = "زخم سعري (Momentum)"
+        strategy_name = "قممية صعود +6%"
+        signal = "صعود"
+        signal_state = "green"
+    else:
+        turki_strategy_type = "متابعة وانتقائية (Watch)"
+        strategy_name = "استمرار الزخم الأولي"
+        if change_pct > 0 and rsi14 >= 52.0 and volume_confirmed:
+            signal = "صعود"
+            signal_state = "green"
+        else:
+            signal = "ترقب اليوم التالي"
+            signal_state = "amber"
+
     scanner_score = 0
-    if momentum_pattern != "NONE":
-        scanner_score += 30
-    if volume_surge:
-        scanner_score += 25
-    elif vol_vs_ma50_pct > 50.0:
+    if momentum_pattern != "NONE" or vis_rules["breakoutValid"] or vis_rules["impulseWaveOk"] or vis_rules["initialMomentumOk"]:
+        scanner_score += 22
+    if volume_surge or vis_rules["volumeBehavior"] == "VOLUME_SPURT":
+        scanner_score += 18
+    elif rvol >= 1.5 or vol_vs_ma50_pct > 50.0 or vis_rules["volumeBehavior"] == "VOLUME_BUILDUP":
         scanner_score += 12
     if spread_vs_tasi is not None and spread_vs_tasi > 0:
-        scanner_score += 20
-    if sector_breadth_pct is not None and sector_breadth_pct >= 50.0:
         scanner_score += 15
-    if cur_pat["pos"] > 70.0:
+    if above_movs_both:
+        scanner_score += 8
+    if sector_breadth_pct is not None and sector_breadth_pct >= 50.0:
         scanner_score += 10
+    if dpo_metrics["dpoNearHigh70"] or dpo_metrics["dpoBounceFromLow"] or vis_rules["singlePullbackOk"] or vis_rules["noSupplyTestOk"]:
+        scanner_score += 10
+    if vis_rules["steepAscentOk"] or vis_rules["closeUpperPct"] >= 70.0:
+        scanner_score += 12
     scanner_score = min(100, scanner_score)
+
+    turki_grade = (
+        "A+" if scanner_score >= 80
+        else "A" if scanner_score >= 65
+        else "B" if scanner_score >= 45
+        else "C"
+    )
 
     scanner_tag = (
         "انفجار زخم وحجم" if (momentum_pattern != "NONE" and volume_surge)
+        else "زخم أولي وزاوية حادة" if (vis_rules["initialMomentumOk"] and vis_rules["steepAscentOk"])
+        else "موجة دفع وزاوية حادة" if (vis_rules["impulseWaveOk"] and vis_rules["steepAscentOk"])
+        else "اختراق ADR واستمرارية" if (vis_rules["breakoutValid"] or vis_rules["followThroughOk"])
         else "تفوق على تاسي + قطاع داعم" if (spread_vs_tasi is not None and spread_vs_tasi > 0 and (sector_breadth_pct or 0) >= 50.0)
+        else "اختبار غياب العرض" if vis_rules["noSupplyTestOk"]
+        else "تراجع فردي داعم" if vis_rules["singlePullbackOk"]
+        else "ارتداد نسبي داعم" if is_early_bounce
         else "صمود نسبي أمام تاسي" if (cur_pat["chg"] <= 0 and (spread_vs_tasi or 0) > 0)
         else "مراقبة"
     )
@@ -483,8 +745,32 @@ def build_stock_record(
         "volumeSurge": volume_surge,
         "momentumPattern": momentum_pattern,
         "weightedRoc": weighted_roc,
+        "tasiWeightedRoc": tasi_roc_val,
+        "movsBenchmark": movs_val,
+        "aboveMovsBoth": above_movs_both,
         "spreadVsTasi": spread_vs_tasi,
-        "dpo21": dpo21,
+        "dpoSum": dpo_metrics["dpoSum"],
+        "dpoRangePosPct": dpo_metrics["dpoRangePosPct"],
+        "dpoNearHigh70": dpo_metrics["dpoNearHigh70"],
+        "dpoNearHigh90": dpo_metrics["dpoNearHigh90"],
+        "dpoAboveMid": dpo_metrics["dpoAboveMid"],
+        "dpoBounceFromLow": dpo_metrics["dpoBounceFromLow"],
+        "adrPct": vis_rules["adrPct"],
+        "currRangePct": vis_rules["currRangePct"],
+        "closeUpperPct": vis_rules["closeUpperPct"],
+        "breakoutValid": vis_rules["breakoutValid"],
+        "followThroughOk": vis_rules["followThroughOk"],
+        "singlePullbackOk": vis_rules["singlePullbackOk"],
+        "sidewaysTight": vis_rules["sidewaysTight"],
+        "impulseWaveOk": vis_rules["impulseWaveOk"],
+        "volumeBehavior": vis_rules["volumeBehavior"],
+        "ascentAngleDeg": vis_rules["ascentAngleDeg"],
+        "steepAscentOk": vis_rules["steepAscentOk"],
+        "initialMomentumOk": vis_rules["initialMomentumOk"],
+        "noSupplyTestOk": vis_rules["noSupplyTestOk"],
+        "momentumPhase": vis_rules["momentumPhase"],
+        "turkiStrategyType": turki_strategy_type,
+        "turkiGrade": turki_grade,
         "scannerScore": scanner_score,
         "scannerTag": scanner_tag,
         "atr": round(atr, 2),
@@ -513,30 +799,41 @@ def main():
     ksa_bars_map: dict[str, list[dict]] = {}
 
     for sym, _ in US_UNIVERSE:
-        b = fetch_bars_list(sym, period="1y")
+        b = fetch_bars_list(sym, period="14mo")
         if b:
             us_bars_map[sym] = b
 
     for yf_sym, code, _ in KSA_UNIVERSE:
-        b = fetch_bars_list(yf_sym, period="1y")
+        b = fetch_bars_list(yf_sym, period="14mo")
         if b:
             ksa_bars_map[code] = b
             bars_by_symbol[code] = b
 
-    tasi_bars = fetch_bars_list("^TASI.SR", period="1y")
+    tasi_bars = fetch_bars_list("^TASI.SR", period="14mo")
+    tasi_roc_series = None
+    if tasi_bars and len(tasi_bars) > 0:
+        tasi_closes = [b["close"] for b in tasi_bars]
+        tasi_roc_series = [calc_weighted_roc_at(tasi_closes, i) for i in range(len(tasi_closes))]
+
     sector_breadth_map = calculate_all_sectors_breadth(bars_by_symbol, ma_period=50, overbought=85.0, oversold=25.0)
 
     stocks = []
 
     for sym, name in US_UNIVERSE:
         if sym in us_bars_map:
-            item = build_stock_record(us_bars_map[sym], "US", sym, sym, name, tasi_bars, sector_breadth_map)
+            item = build_stock_record(
+                us_bars_map[sym], "US", sym, sym, name,
+                tasi_bars, tasi_roc_series, sector_breadth_map
+            )
             if item:
                 stocks.append(item)
 
     for yf_sym, code, name in KSA_UNIVERSE:
         if code in ksa_bars_map:
-            item = build_stock_record(ksa_bars_map[code], "KSA", code, f"TADAWUL:{code}", name, tasi_bars, sector_breadth_map)
+            item = build_stock_record(
+                ksa_bars_map[code], "KSA", code, f"TADAWUL:{code}", name,
+                tasi_bars, tasi_roc_series, sector_breadth_map
+            )
             if item:
                 stocks.append(item)
 
@@ -553,6 +850,11 @@ def main():
 
     payload = {
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "strategyMeta": {
+            "name": "TURKI_STRATEGY",
+            "dpoPeriods": DPO_PERIODS,
+            "rocWeights": {"21": 0.4, "65": 0.2, "130": 0.2, "260": 0.2}
+        },
         "marketPulse": {
             "US": {
                 "spyPrice": spy[0],
