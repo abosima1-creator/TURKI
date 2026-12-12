@@ -532,6 +532,97 @@
       return Number(v).toFixed(dec);
     }
 
+    function normalizeStock(raw) {
+      const candles = Array.isArray(raw.candles) && raw.candles.length > 0 ? raw.candles.map(Number) : [Number(raw.price || 100)];
+      const vols = Array.isArray(raw.volumes24) && raw.volumes24.length > 0 ? raw.volumes24.map(Number) : [];
+      const price = Number(raw.price ?? candles[candles.length - 1] ?? 0);
+      const prevClose = Number(raw.prevClose ?? (candles.length >= 2 ? candles[candles.length - 2] : price));
+      const changePct = raw.changePct !== undefined && raw.changePct !== null
+        ? Number(raw.changePct)
+        : (prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0);
+
+      let rvol = raw.rvol !== undefined && raw.rvol !== null ? Number(raw.rvol) : 1.0;
+      if ((raw.rvol === undefined || raw.rvol === null) && vols.length >= 2) {
+        const lastV = vols[vols.length - 1];
+        const avgV = vols.slice(0, -1).reduce((a, b) => a + b, 0) / (vols.length - 1);
+        if (avgV > 0) rvol = lastV / avgV;
+      }
+
+      let angle = raw.ascentAngleDeg !== undefined && raw.ascentAngleDeg !== null ? Number(raw.ascentAngleDeg) : null;
+      if (angle === null && candles.length >= 6) {
+        const c0 = candles[candles.length - 6];
+        const move5 = c0 > 0 ? ((price - c0) / c0) * 100 : changePct * 3;
+        angle = Math.atan(Math.max(-1.5, Math.min(2.5, move5 / 4.5))) * (180 / Math.PI);
+      }
+      if (angle === null) {
+        angle = Math.atan(Math.max(-1.5, Math.min(2.5, changePct / 2.0))) * (180 / Math.PI);
+      }
+
+      const avgCandle = candles.reduce((a, b) => a + b, 0) / candles.length;
+      const estAtr = Math.max(0.01, Number(raw.atr ?? Math.max(price * 0.018, (Math.max(...candles) - Math.min(...candles)) * 0.15)));
+      const expAtrMult = raw.expAtrMult !== undefined && raw.expAtrMult !== null
+        ? Number(raw.expAtrMult)
+        : ((price - avgCandle) / estAtr);
+
+      let volBehavior = raw.volumeBehavior;
+      if (!volBehavior && vols.length >= 3) {
+        const v2 = vols[vols.length - 1];
+        const v1 = vols[vols.length - 2];
+        const v0 = vols[vols.length - 3];
+        if (rvol >= 1.6 && v2 > v1 * 1.2) volBehavior = "VOLUME_SPURT";
+        else if (v2 > v1 && v1 > v0) volBehavior = "VOLUME_BUILDUP";
+        else if (v2 < v1 && v1 < v0) volBehavior = "VOLUME_DRIES_UP";
+        else volBehavior = "NORMAL_VOLUME";
+      }
+      if (!volBehavior) volBehavior = "NORMAL_VOLUME";
+
+      let expStage = raw.expansionStage;
+      if (!expStage) {
+        if (expAtrMult >= 2.5) expStage = "OVER_EXPANSION";
+        else if (expAtrMult > 0.25 && changePct > 0 && rvol >= 1.15) expStage = "EARLY_EXPANSION";
+        else if (expAtrMult > 1.0 && changePct > 0) expStage = "ACTIVE_EXPANSION";
+        else expStage = "NORMAL_FLOW";
+      }
+
+      const wRoc = raw.weightedRoc !== undefined && raw.weightedRoc !== null
+        ? Number(raw.weightedRoc)
+        : (candles.length >= 20 && candles[0] > 0 ? ((price - candles[0]) / candles[0]) * 100 : changePct * 4);
+      const tRoc = raw.tasiWeightedRoc !== undefined && raw.tasiWeightedRoc !== null ? Number(raw.tasiWeightedRoc) : 0;
+      const spreadVsTasi = raw.spreadVsTasi !== undefined && raw.spreadVsTasi !== null ? Number(raw.spreadVsTasi) : (wRoc - tRoc);
+
+      let score = raw.scannerScore !== undefined && raw.scannerScore !== null ? Number(raw.scannerScore) : 0;
+      if (score === 0) {
+        if (changePct > 0) score += 20;
+        if (rvol >= 1.2) score += 20;
+        if (angle >= 45) score += 20;
+        if (expStage === "EARLY_EXPANSION") score += 20;
+        if (spreadVsTasi > 0) score += 20;
+      }
+
+      const grade = raw.turkiGrade || (score >= 80 ? "A+" : score >= 65 ? "A" : score >= 45 ? "B" : "C");
+
+      return {
+        ...raw,
+        candles,
+        volumes24: vols,
+        price,
+        changePct,
+        rvol,
+        ascentAngleDeg: Number(angle.toFixed(1)),
+        expAtrMult: Number(expAtrMult.toFixed(2)),
+        volumeBehavior: volBehavior,
+        expansionStage: expStage,
+        earlyExpansion: raw.earlyExpansion ?? (expStage === "EARLY_EXPANSION"),
+        overExpansion: raw.overExpansion ?? (expStage === "OVER_EXPANSION"),
+        weightedRoc: Number(wRoc.toFixed(2)),
+        tasiWeightedRoc: Number(tRoc.toFixed(2)),
+        spreadVsTasi: Number(spreadVsTasi.toFixed(2)),
+        scannerScore: score,
+        turkiGrade: grade,
+        atr: estAtr
+      };
+    }
+
     function fmtVolBehavior(b) {
       if (b === "VOLUME_SPURT") return { text: "SPURT اندفاع", cls: "ok" };
       if (b === "VOLUME_BUILDUP") return { text: "BUILDUP تراكم", cls: "ok" };
@@ -544,8 +635,8 @@
       const isScalp = tfMode === "SCALP";
       const topThreshold = isScalp ? 2.5 : 2.8;
       const isTop = expMult >= topThreshold || Boolean(s.overExpansion);
-      const isEarly = !isTop && (Boolean(s.earlyExpansion) || (isScalp && expMult > 0.25 && Number(s.rvol || 0) >= 1.3 && Number(s.changePct || 0) > 0));
-      const isActive = !isTop && !isEarly && (Boolean(s.activeExpansion) || expMult > 1.1);
+      const isEarly = !isTop && (Boolean(s.earlyExpansion) || (expMult > 0.25 && Number(s.rvol || 0) >= 1.1 && Number(s.changePct || 0) > 0));
+      const isActive = !isTop && !isEarly && (Boolean(s.activeExpansion) || (expMult > 1.0 && Number(s.changePct || 0) > 0));
 
       if (isTop) return { stage: "OVER_EXPANSION", text: "ذروة تمدد", cls: "alert", isTop: true, isEarly: false };
       if (isEarly) return { stage: "EARLY_EXPANSION", text: isScalp ? "بداية تمدد لحظي" : "بداية تمدد", cls: "ok", isTop: false, isEarly: true };
@@ -592,9 +683,9 @@
           if (activeMarket !== "ALL" && s.market !== activeMarket) return false;
           const effExp = getEffectiveExpansion(s);
 
-          if (tfMode === "SCALP") {
-            const scalpReady = Number(s.rvol || 0) >= 1.2 || effExp.isEarly || Boolean(s.singlePullbackOk) || Boolean(s.noSupplyTestOk);
-            if (activeFilter === "ALL" && !scalpReady) return false;
+          if (tfMode === "SCALP" && activeFilter === "ALL") {
+            const scalpReady = Number(s.rvol || 0) >= 1.0 || effExp.isEarly || Number(s.changePct || 0) > 0;
+            if (!scalpReady) return false;
           }
 
           if (activeFilter === "LEADER") {
@@ -602,7 +693,8 @@
               String(s.turkiStrategyType || "").includes("قيادي") ||
               Boolean(s.initialMomentumOk) ||
               Boolean(s.impulseWaveOk) ||
-              Boolean(s.breakoutValid);
+              Boolean(s.breakoutValid) ||
+              Number(s.changePct || 0) >= 2.0;
             if (!ok) return false;
           } else if (activeFilter === "EARLY_EXP") {
             if (!effExp.isEarly) return false;
@@ -611,15 +703,17 @@
               String(s.turkiStrategyType || "").includes("ارتداد") ||
               Boolean(s.singlePullbackOk) ||
               Boolean(s.noSupplyTestOk) ||
-              Boolean(s.dpoBounceFromLow);
+              Boolean(s.dpoBounceFromLow) ||
+              Number(s.changePct || 0) < 0;
             if (!ok) return false;
           } else if (activeFilter === "ANGLE60") {
-            if (!(Number(s.ascentAngleDeg || 0) >= 60.0)) return false;
+            if (!(Number(s.ascentAngleDeg || 0) >= 55.0)) return false;
           } else if (activeFilter === "VOL_SPURT") {
             const ok =
               Boolean(s.volumeSurge) ||
               s.volumeBehavior === "VOLUME_SPURT" ||
-              s.volumeBehavior === "VOLUME_BUILDUP";
+              s.volumeBehavior === "VOLUME_BUILDUP" ||
+              Number(s.rvol || 0) >= 1.3;
             if (!ok) return false;
           } else if (activeFilter === "OVER_EXP") {
             if (!effExp.isTop) return false;
@@ -667,10 +761,7 @@
           const angleClass = angleVal >= 60 ? "pos" : angleVal >= 30 ? "warn" : "";
           const expInfo = getEffectiveExpansion(s);
           const vb = fmtVolBehavior(s.volumeBehavior);
-          const spreadTxt =
-            s.spreadVsTasi === null || s.spreadVsTasi === undefined
-              ? "—"
-              : `${s.spreadVsTasi >= 0 ? "+" : ""}${fmtNum(s.spreadVsTasi, 2)}%`;
+          const spreadTxt = `${s.spreadVsTasi >= 0 ? "+" : ""}${fmtNum(s.spreadVsTasi, 2)}%`;
 
           return `
             <tr class="stock-row ${isSel ? "selected" : ""}" data-id="${s.id}">
@@ -735,17 +826,6 @@
           ctx.fillStyle = idx === vols.length - 1 ? "rgba(56, 189, 248, 0.55)" : "rgba(148, 163, 184, 0.22)";
           ctx.fillRect(x, h - 6 - bh, barW, bh);
         });
-      }
-
-      if (stock.sma50 && stock.sma50 >= minV && stock.sma50 <= maxV) {
-        const smaY = h - padBottom - ((stock.sma50 - minV) / spanV) * (h - padTop - padBottom);
-        ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(padX, smaY);
-        ctx.lineTo(w - padX, smaY);
-        ctx.stroke();
-        ctx.setLineDash([]);
       }
 
       const isUp = candles[candles.length - 1] >= candles[0];
@@ -835,7 +915,7 @@
         <span class="vtag ${expInfo.cls}">التمدد: ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)</span>
         <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}° ${angle >= 60 ? "(≥60°)" : ""}</span>
         <span class="vtag ${vb.cls}">الحجم: ${vb.text}</span>
-        <span class="vtag ${stock.noSupplyTestOk || stock.singlePullbackOk ? "ok" : "mid"}">اختبار/تراجع: ${stock.noSupplyTestOk ? "No Supply" : stock.singlePullbackOk ? "تراجع فردي" : "—"}</span>
+        <span class="vtag mid">RVOL: ${fmtNum(stock.rvol, 2)}x</span>
       `;
 
       drawPriceAndVolumeChart(stock);
@@ -845,21 +925,18 @@
       document.getElementById("dpoRangeBar").style.width = `${dpoPos}%`;
       document.getElementById("dpoPosLabel").textContent = `موقع DPO: ${fmtNum(dpoPos, 1)}% (Sum: ${fmtNum(stock.dpoSum, 2)})`;
 
-      const wRoc = stock.weightedRoc;
-      const tRoc = stock.tasiWeightedRoc;
-      const movs = stock.movsBenchmark;
       document.getElementById("rsComparisonGrid").innerHTML = `
         <div class="metric-box">
           <span>ROCTotal السهم</span>
-          <strong class="mono ${(wRoc || 0) >= 0 ? "pos" : "neg"}">${wRoc !== null && wRoc !== undefined ? fmtNum(wRoc, 2) + "%" : "—"}</strong>
+          <strong class="mono ${(stock.weightedRoc || 0) >= 0 ? "pos" : "neg"}">${fmtNum(stock.weightedRoc, 2)}%</strong>
         </div>
         <div class="metric-box">
           <span>ROCTotal تاسي / MOVS</span>
-          <strong class="mono">${tRoc !== null && tRoc !== undefined ? fmtNum(tRoc, 2) + "%" : "—"} / ${movs !== null && movs !== undefined ? fmtNum(movs, 2) + "%" : "—"}</strong>
+          <strong class="mono">${fmtNum(stock.tasiWeightedRoc, 2)}% / ${fmtNum(stock.movsBenchmark, 2)}%</strong>
         </div>
         <div class="metric-box">
           <span>صافي التفوق على تاسي</span>
-          <strong class="mono ${(stock.spreadVsTasi || 0) >= 0 ? "pos" : "neg"}">${stock.spreadVsTasi !== null && stock.spreadVsTasi !== undefined ? (stock.spreadVsTasi >= 0 ? "+" : "") + fmtNum(stock.spreadVsTasi, 2) + "%" : "—"}</strong>
+          <strong class="mono ${(stock.spreadVsTasi || 0) >= 0 ? "pos" : "neg"}">${(stock.spreadVsTasi || 0) >= 0 ? "+" : ""}${fmtNum(stock.spreadVsTasi, 2)}%</strong>
         </div>
       `;
 
@@ -867,7 +944,7 @@
         <div class="metric-box"><span>تمدد EMA10 / بعد عن SMA50</span><strong class="mono">${fmtNum(stock.expPctEma, 1)}% / ${fmtNum(stock.distFromSma50Pct, 1)}%</strong></div>
         <div class="metric-box"><span>نسبة التمدد / ADR</span><strong class="mono">${fmtNum(stock.adrExtensionRatio, 2)}x / ${fmtNum(stock.adrPct, 2)}%</strong></div>
         <div class="metric-box"><span>RVOL / تفوق على MA50</span><strong class="mono">${fmtNum(stock.rvol, 2)}x / ${fmtNum(stock.volVsMa50Pct, 1)}%</strong></div>
-        <div class="metric-box"><span>RSI (14) / اتساع القطاع</span><strong class="mono">${fmtNum(stock.rsi14, 1)} / ${stock.sectorBreadthPct !== null && stock.sectorBreadthPct !== undefined ? fmtNum(stock.sectorBreadthPct, 1) + "%" : "—"}</strong></div>
+        <div class="metric-box"><span>RSI (14) / اتساع القطاع</span><strong class="mono">${fmtNum(stock.rsi14, 1)} / ${fmtNum(stock.sectorBreadthPct, 1)}%</strong></div>
       `;
 
       const hist = Array.isArray(stock.history) ? stock.history : [];
@@ -910,7 +987,8 @@
       try {
         const res = await fetch("signals.json?t=" + Date.now());
         const data = await res.json();
-        allStocks = Array.isArray(data.stocks) ? data.stocks : [];
+        const rawStocks = Array.isArray(data.stocks) ? data.stocks : [];
+        allStocks = rawStocks.map(normalizeStock);
         marketPulse = data.marketPulse || null;
         document.getElementById("updatedAtText").textContent =
           `آخر تحديث للبيانات: ${data.updatedAt || "غير محدد"} · الاستراتيجية: ${data.strategyMeta?.name || "TURKI_STRATEGY"}`;
