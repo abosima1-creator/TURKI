@@ -658,8 +658,8 @@ def run_scanner(out_path: str) -> Dict[str, Any]:
     us_bench = _get_benchmark_info("US")
     sa_bench = _get_benchmark_info("SA")
 
-    us_data = _fetch_market_data_batched(us_symbols, period="1y")
-    sa_data = _fetch_market_data_batched(sa_symbols, period="1y")
+    us_data = _fetch_market_data_batched(us_symbols, FALLBACK_US_SYMBOLS, period="1y")
+    sa_data = _fetch_market_data_batched(sa_symbols, FALLBACK_SA_SYMBOLS, period="1y")
 
     us_items: List[Dict[str, Any]] = []
     for sym in us_symbols:
