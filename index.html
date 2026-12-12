@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>رادار TURKI — استراتيجية الزخم والتمدد والمضاربة</title>
+  <title>رادار TURKI — شارت شموع مباشر</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -139,7 +139,7 @@
 
     .main-grid {
       display: grid;
-      grid-template-columns: 1.48fr 1.05fr;
+      grid-template-columns: 1.38fr 1.15fr;
       gap: 16px;
       align-items: start;
     }
@@ -172,7 +172,7 @@
 
     .table-wrap {
       overflow-x: auto;
-      max-height: 760px;
+      max-height: 780px;
       overflow-y: auto;
     }
 
@@ -265,39 +265,13 @@
     .vtag.mid { border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }
     .vtag.alert { border-color: rgba(239, 68, 68, 0.5); color: #f87171; }
 
-    canvas {
+    #tvLiveChartContainer {
       width: 100%;
-      display: block;
-      background: #080f1b;
+      height: 360px;
       border-radius: 10px;
-      border: 1px solid rgba(33, 50, 77, 0.85);
-    }
-
-    #priceCanvas { height: 210px; margin-bottom: 8px; }
-    #dpoCanvas { height: 92px; }
-
-    .dpo-bar-wrap { margin-top: 10px; }
-
-    .dpo-bar-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .dpo-track {
-      position: relative;
-      height: 9px;
-      background: #080f1b;
-      border-radius: 999px;
-      border: 1px solid var(--border);
       overflow: hidden;
-    }
-
-    .dpo-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #f59e0b 0%, #38bdf8 55%, #10b981 100%);
+      border: 1px solid rgba(33, 50, 77, 0.85);
+      background: #080f1b;
     }
 
     .section-box {
@@ -346,20 +320,6 @@
       margin-bottom: 12px;
     }
 
-    .history-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .hist-pill {
-      font-size: 11px;
-      background: rgba(8, 15, 27, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 8px;
-    }
-
     .calc-inputs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -392,7 +352,7 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <h1>رادار TURKI — استراتيجية الزخم والتمدد والمضاربة</h1>
+        <h1>رادار TURKI — شارت شموع حقيقي ومباشر</h1>
         <p id="updatedAtText">جاري تحميل بيانات الإشارات...</p>
       </div>
       <div class="pulse-strip" id="pulseStrip"></div>
@@ -459,7 +419,7 @@
 
       <aside class="card" id="detailPanel">
         <div class="card-header">
-          <h2 class="card-title" id="detailTitle">اختر سهماً لعرض التحليل البصري</h2>
+          <h2 class="card-title" id="detailTitle">اختر سهماً لعرض الشارت المباشر</h2>
           <div style="display:flex;align-items:center;gap:8px;">
             <a id="tvExternalLink" class="tv-link-btn" href="#" target="_blank" rel="noopener">فتح في TradingView</a>
             <span class="grade-badge grade-a" id="detailGrade">—</span>
@@ -468,19 +428,7 @@
 
         <div class="visual-chart-box">
           <div class="chart-overlay-tags" id="chartOverlayTags"></div>
-          <canvas id="priceCanvas" width="540" height="210"></canvas>
-          <canvas id="dpoCanvas" width="540" height="92"></canvas>
-
-          <div class="dpo-bar-wrap">
-            <div class="dpo-bar-labels">
-              <span>قاع النطاق (BANA)</span>
-              <span id="dpoPosLabel">موقع DPO: —%</span>
-              <span>سقف النطاق (SAND)</span>
-            </div>
-            <div class="dpo-track">
-              <div class="dpo-fill" id="dpoRangeBar" style="width: 50%;"></div>
-            </div>
-          </div>
+          <div id="tvLiveChartContainer"></div>
         </div>
 
         <div class="section-box">
@@ -489,11 +437,6 @@
         </div>
 
         <div class="metrics-grid" id="metricsGrid"></div>
-
-        <div class="section-box">
-          <h3>سجل الاختراقات والانفجارات الحجمية السابقة (عائد 3 أيام)</h3>
-          <div class="history-list" id="historyList"></div>
-        </div>
 
         <div class="section-box" style="margin-bottom:0;">
           <h3>حاسبة المخاطرة وحجم الصفقة (ATR)</h3>
@@ -517,6 +460,7 @@
     </div>
   </div>
 
+  <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
     let allStocks = [];
     let marketPulse = null;
@@ -526,101 +470,11 @@
     let searchQuery = "";
     let sortBy = "score";
     let selectedStockId = null;
+    let lastRenderedChartKey = "";
 
     function fmtNum(v, dec = 2) {
       if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
       return Number(v).toFixed(dec);
-    }
-
-    function normalizeStock(raw) {
-      const candles = Array.isArray(raw.candles) && raw.candles.length > 0 ? raw.candles.map(Number) : [Number(raw.price || 100)];
-      const vols = Array.isArray(raw.volumes24) && raw.volumes24.length > 0 ? raw.volumes24.map(Number) : [];
-      const price = Number(raw.price ?? candles[candles.length - 1] ?? 0);
-      const prevClose = Number(raw.prevClose ?? (candles.length >= 2 ? candles[candles.length - 2] : price));
-      const changePct = raw.changePct !== undefined && raw.changePct !== null
-        ? Number(raw.changePct)
-        : (prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0);
-
-      let rvol = raw.rvol !== undefined && raw.rvol !== null ? Number(raw.rvol) : 1.0;
-      if ((raw.rvol === undefined || raw.rvol === null) && vols.length >= 2) {
-        const lastV = vols[vols.length - 1];
-        const avgV = vols.slice(0, -1).reduce((a, b) => a + b, 0) / (vols.length - 1);
-        if (avgV > 0) rvol = lastV / avgV;
-      }
-
-      let angle = raw.ascentAngleDeg !== undefined && raw.ascentAngleDeg !== null ? Number(raw.ascentAngleDeg) : null;
-      if (angle === null && candles.length >= 6) {
-        const c0 = candles[candles.length - 6];
-        const move5 = c0 > 0 ? ((price - c0) / c0) * 100 : changePct * 3;
-        angle = Math.atan(Math.max(-1.5, Math.min(2.5, move5 / 4.5))) * (180 / Math.PI);
-      }
-      if (angle === null) {
-        angle = Math.atan(Math.max(-1.5, Math.min(2.5, changePct / 2.0))) * (180 / Math.PI);
-      }
-
-      const avgCandle = candles.reduce((a, b) => a + b, 0) / candles.length;
-      const estAtr = Math.max(0.01, Number(raw.atr ?? Math.max(price * 0.018, (Math.max(...candles) - Math.min(...candles)) * 0.15)));
-      const expAtrMult = raw.expAtrMult !== undefined && raw.expAtrMult !== null
-        ? Number(raw.expAtrMult)
-        : ((price - avgCandle) / estAtr);
-
-      let volBehavior = raw.volumeBehavior;
-      if (!volBehavior && vols.length >= 3) {
-        const v2 = vols[vols.length - 1];
-        const v1 = vols[vols.length - 2];
-        const v0 = vols[vols.length - 3];
-        if (rvol >= 1.6 && v2 > v1 * 1.2) volBehavior = "VOLUME_SPURT";
-        else if (v2 > v1 && v1 > v0) volBehavior = "VOLUME_BUILDUP";
-        else if (v2 < v1 && v1 < v0) volBehavior = "VOLUME_DRIES_UP";
-        else volBehavior = "NORMAL_VOLUME";
-      }
-      if (!volBehavior) volBehavior = "NORMAL_VOLUME";
-
-      let expStage = raw.expansionStage;
-      if (!expStage) {
-        if (expAtrMult >= 2.5) expStage = "OVER_EXPANSION";
-        else if (expAtrMult > 0.25 && changePct > 0 && rvol >= 1.15) expStage = "EARLY_EXPANSION";
-        else if (expAtrMult > 1.0 && changePct > 0) expStage = "ACTIVE_EXPANSION";
-        else expStage = "NORMAL_FLOW";
-      }
-
-      const wRoc = raw.weightedRoc !== undefined && raw.weightedRoc !== null
-        ? Number(raw.weightedRoc)
-        : (candles.length >= 20 && candles[0] > 0 ? ((price - candles[0]) / candles[0]) * 100 : changePct * 4);
-      const tRoc = raw.tasiWeightedRoc !== undefined && raw.tasiWeightedRoc !== null ? Number(raw.tasiWeightedRoc) : 0;
-      const spreadVsTasi = raw.spreadVsTasi !== undefined && raw.spreadVsTasi !== null ? Number(raw.spreadVsTasi) : (wRoc - tRoc);
-
-      let score = raw.scannerScore !== undefined && raw.scannerScore !== null ? Number(raw.scannerScore) : 0;
-      if (score === 0) {
-        if (changePct > 0) score += 20;
-        if (rvol >= 1.2) score += 20;
-        if (angle >= 45) score += 20;
-        if (expStage === "EARLY_EXPANSION") score += 20;
-        if (spreadVsTasi > 0) score += 20;
-      }
-
-      const grade = raw.turkiGrade || (score >= 80 ? "A+" : score >= 65 ? "A" : score >= 45 ? "B" : "C");
-
-      return {
-        ...raw,
-        candles,
-        volumes24: vols,
-        price,
-        changePct,
-        rvol,
-        ascentAngleDeg: Number(angle.toFixed(1)),
-        expAtrMult: Number(expAtrMult.toFixed(2)),
-        volumeBehavior: volBehavior,
-        expansionStage: expStage,
-        earlyExpansion: raw.earlyExpansion ?? (expStage === "EARLY_EXPANSION"),
-        overExpansion: raw.overExpansion ?? (expStage === "OVER_EXPANSION"),
-        weightedRoc: Number(wRoc.toFixed(2)),
-        tasiWeightedRoc: Number(tRoc.toFixed(2)),
-        spreadVsTasi: Number(spreadVsTasi.toFixed(2)),
-        scannerScore: score,
-        turkiGrade: grade,
-        atr: estAtr
-      };
     }
 
     function fmtVolBehavior(b) {
@@ -650,6 +504,43 @@
       if (g === "A") return "grade-a";
       if (g === "B") return "grade-b";
       return "grade-c";
+    }
+
+    function renderTvCandlestickWidget(stock, force = false) {
+      const containerId = "tvLiveChartContainer";
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const rawSym = stock.tvSymbol || stock.symbol || "TADAWUL:1120";
+      const tvSymbol = rawSym.includes(":")
+        ? rawSym
+        : (stock.market === "KSA" ? `TADAWUL:${rawSym}` : rawSym);
+      const interval = tfMode === "SCALP" ? "15" : "D";
+      const key = `${tvSymbol}__${interval}`;
+
+      if (!force && key === lastRenderedChartKey) return;
+      lastRenderedChartKey = key;
+
+      container.innerHTML = "";
+      if (typeof TradingView === "undefined" || !TradingView.widget) {
+        container.innerHTML = `<div style="padding:18px;color:var(--muted);font-size:13px;">تعذر تحميل شارت TradingView المباشر — تحقق من الاتصال بالإنترنت.</div>`;
+        return;
+      }
+
+      new TradingView.widget({
+        container_id: containerId,
+        autosize: true,
+        symbol: tvSymbol,
+        interval: interval,
+        timezone: stock.market === "KSA" ? "Asia/Riyadh" : "America/New_York",
+        theme: "dark",
+        style: "1",
+        locale: "ar",
+        enable_publishing: false,
+        allow_symbol_change: true,
+        hide_side_toolbar: false,
+        studies: ["EMA@tv-basicstudies", "ATR@tv-basicstudies"]
+      });
     }
 
     function renderPulse() {
@@ -737,7 +628,7 @@
 
     function renderTable() {
       const badge = document.getElementById("activeTfBadge");
-      badge.textContent = tfMode === "SCALP" ? "الوضع الحالي: مضاربة فريمات صغيرة (5m/15m)" : "الوضع الحالي: 1D (يومي)";
+      badge.textContent = tfMode === "SCALP" ? "الوضع الحالي: مضاربة فريمات صغيرة (15m)" : "الوضع الحالي: 1D (يومي)";
       badge.className = tfMode === "SCALP" ? "vtag mid" : "vtag ok";
 
       const list = getFilteredStocks();
@@ -761,7 +652,7 @@
           const angleClass = angleVal >= 60 ? "pos" : angleVal >= 30 ? "warn" : "";
           const expInfo = getEffectiveExpansion(s);
           const vb = fmtVolBehavior(s.volumeBehavior);
-          const spreadTxt = `${s.spreadVsTasi >= 0 ? "+" : ""}${fmtNum(s.spreadVsTasi, 2)}%`;
+          const spreadTxt = `${(s.spreadVsTasi || 0) >= 0 ? "+" : ""}${fmtNum(s.spreadVsTasi, 2)}%`;
 
           return `
             <tr class="stock-row ${isSel ? "selected" : ""}" data-id="${s.id}">
@@ -790,108 +681,6 @@
       });
     }
 
-    function drawPriceAndVolumeChart(stock) {
-      const canvas = document.getElementById("priceCanvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const candles = Array.isArray(stock.candles) && stock.candles.length > 1 ? stock.candles : [stock.price || 100];
-      const vols = Array.isArray(stock.volumes24) && stock.volumes24.length === candles.length ? stock.volumes24 : null;
-
-      const minV = Math.min(...candles);
-      const maxV = Math.max(...candles);
-      const padX = 16;
-      const padTop = 24;
-      const padBottom = 38;
-      const spanV = Math.max(0.01, maxV - minV);
-
-      ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i <= 3; i++) {
-        const gy = padTop + ((h - padTop - padBottom) * i) / 3;
-        ctx.beginPath();
-        ctx.moveTo(padX, gy);
-        ctx.lineTo(w - padX, gy);
-        ctx.stroke();
-      }
-
-      if (vols && vols.length > 1) {
-        const maxVol = Math.max(...vols, 0.01);
-        const barW = Math.max(4, ((w - padX * 2) / vols.length) * 0.58);
-        vols.forEach((v, idx) => {
-          const x = padX + (idx / Math.max(1, vols.length - 1)) * (w - padX * 2) - barW / 2;
-          const bh = (v / maxVol) * 28;
-          ctx.fillStyle = idx === vols.length - 1 ? "rgba(56, 189, 248, 0.55)" : "rgba(148, 163, 184, 0.22)";
-          ctx.fillRect(x, h - 6 - bh, barW, bh);
-        });
-      }
-
-      const isUp = candles[candles.length - 1] >= candles[0];
-      ctx.strokeStyle = isUp ? "#10b981" : "#38bdf8";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      candles.forEach((val, idx) => {
-        const x = padX + (idx / Math.max(1, candles.length - 1)) * (w - padX * 2);
-        const y = h - padBottom - ((val - minV) / spanV) * (h - padTop - padBottom);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      const lastX = w - padX;
-      const lastY = h - padBottom - ((candles[candles.length - 1] - minV) / spanV) * (h - padTop - padBottom);
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      const expInfo = getEffectiveExpansion(stock);
-      ctx.fillStyle = "#e8f0fe";
-      ctx.font = "700 12px Tajawal, sans-serif";
-      ctx.fillText(`زاوية: ${fmtNum(stock.ascentAngleDeg, 1)}° | ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)`, padX + 2, 15);
-    }
-
-    function drawDpoSubChart(stock) {
-      const canvas = document.getElementById("dpoCanvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const series = Array.isArray(stock.dpoSeries) && stock.dpoSeries.length > 1 ? stock.dpoSeries : [stock.dpoSum || 0];
-      const minV = Math.min(...series, 0);
-      const maxV = Math.max(...series, 0);
-      const spanV = Math.max(0.5, maxV - minV);
-      const padX = 16;
-      const padY = 14;
-
-      const zeroY = h - padY - ((0 - minV) / spanV) * (h - padY * 2);
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(padX, zeroY);
-      ctx.lineTo(w - padX, zeroY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.strokeStyle = (stock.dpoSum || 0) >= 0 ? "#10b981" : "#f59e0b";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      series.forEach((val, idx) => {
-        const x = padX + (idx / Math.max(1, series.length - 1)) * (w - padX * 2);
-        const y = h - padY - ((val - minV) / spanV) * (h - padY * 2);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      ctx.fillStyle = "#8ca1c2";
-      ctx.font = "700 11px Tajawal, sans-serif";
-      ctx.fillText(`مؤشر DPO Summation2: ${fmtNum(stock.dpoSum, 2)}`, padX + 2, 12);
-    }
-
     function renderDetail() {
       const stock = allStocks.find((x) => x.id === selectedStockId) || allStocks[0];
       if (!stock) return;
@@ -913,17 +702,12 @@
       tagsEl.innerHTML = `
         <span class="vtag ok">${stock.turkiStrategyType || "متابعة"}</span>
         <span class="vtag ${expInfo.cls}">التمدد: ${expInfo.text} (${fmtNum(stock.expAtrMult, 2)}x ATR)</span>
-        <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}° ${angle >= 60 ? "(≥60°)" : ""}</span>
+        <span class="vtag ${angle >= 60 ? "ok" : "mid"}">زاوية ${fmtNum(angle, 1)}°</span>
         <span class="vtag ${vb.cls}">الحجم: ${vb.text}</span>
-        <span class="vtag mid">RVOL: ${fmtNum(stock.rvol, 2)}x</span>
+        <span class="vtag mid">DPO: ${fmtNum(stock.dpoRangePosPct, 1)}%</span>
       `;
 
-      drawPriceAndVolumeChart(stock);
-      drawDpoSubChart(stock);
-
-      const dpoPos = Math.max(0, Math.min(100, Number(stock.dpoRangePosPct ?? 50)));
-      document.getElementById("dpoRangeBar").style.width = `${dpoPos}%`;
-      document.getElementById("dpoPosLabel").textContent = `موقع DPO: ${fmtNum(dpoPos, 1)}% (Sum: ${fmtNum(stock.dpoSum, 2)})`;
+      renderTvCandlestickWidget(stock);
 
       document.getElementById("rsComparisonGrid").innerHTML = `
         <div class="metric-box">
@@ -946,19 +730,6 @@
         <div class="metric-box"><span>RVOL / تفوق على MA50</span><strong class="mono">${fmtNum(stock.rvol, 2)}x / ${fmtNum(stock.volVsMa50Pct, 1)}%</strong></div>
         <div class="metric-box"><span>RSI (14) / اتساع القطاع</span><strong class="mono">${fmtNum(stock.rsi14, 1)} / ${fmtNum(stock.sectorBreadthPct, 1)}%</strong></div>
       `;
-
-      const hist = Array.isArray(stock.history) ? stock.history : [];
-      document.getElementById("historyList").innerHTML = hist.length
-        ? hist
-            .map(
-              (h) => `
-              <div class="hist-pill mono">
-                ${h.date} · ${h.type}: <strong class="${(h.ret || 0) >= 0 ? "pos" : "neg"}">${(h.ret || 0) >= 0 ? "+" : ""}${fmtNum(h.ret, 1)}%</strong>
-              </div>
-            `
-            )
-            .join("")
-        : `<span style="font-size:12px;color:var(--muted);">لا يوجد سجل انفجارات قريب</span>`;
 
       updateRiskCalc(stock);
     }
@@ -987,8 +758,7 @@
       try {
         const res = await fetch("signals.json?t=" + Date.now());
         const data = await res.json();
-        const rawStocks = Array.isArray(data.stocks) ? data.stocks : [];
-        allStocks = rawStocks.map(normalizeStock);
+        allStocks = Array.isArray(data.stocks) ? data.stocks : [];
         marketPulse = data.marketPulse || null;
         document.getElementById("updatedAtText").textContent =
           `آخر تحديث للبيانات: ${data.updatedAt || "غير محدد"} · الاستراتيجية: ${data.strategyMeta?.name || "TURKI_STRATEGY"}`;
