@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TURKI — رادار الزخم والماسح اللحظي (US & SA)</title>
+  <title>TURKI — رادار الزخم والسيولة (US & SA)</title>
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/snapdom@1.9.6/dist/snapdom.min.js"></script>
   <style>
@@ -19,7 +19,6 @@
       --green: #22c55e;
       --red: #ef4444;
       --amber: #f59e0b;
-      --purple: #a855f7;
       --font-scale: 1;
     }
 
@@ -59,9 +58,6 @@
     .brand h1 {
       font-size: calc(1.35rem * var(--font-scale));
       color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
     .brand p {
@@ -138,6 +134,52 @@
       font-size: calc(0.8rem * var(--font-scale));
       color: var(--muted);
       margin-top: 2px;
+    }
+
+    .docked-chart-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .docked-chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .docked-chart-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .docked-chart-title {
+      font-size: calc(1.05rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .docked-chart-hint {
+      font-size: calc(0.8rem * var(--font-scale));
+      color: var(--muted);
+    }
+
+    #dockedChartContainer {
+      width: 100%;
+      height: 340px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b1120;
+      border: 1px solid var(--border);
     }
 
     .filters-panel {
@@ -235,6 +277,12 @@
       background: rgba(56, 189, 248, 0.25);
     }
 
+    .price-btn.pinned-price {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--green);
+      color: #86efac;
+    }
+
     .pos { color: var(--green); font-weight: 700; }
     .neg { color: var(--red); font-weight: 700; }
     .warn { color: var(--amber); font-weight: 700; }
@@ -298,7 +346,6 @@
       resize: vertical;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -346,15 +393,6 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px;
-    }
-
-    #chartContainer {
-      width: 100%;
-      height: 400px;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #0b1120;
-      border: 1px solid var(--border);
     }
 
     .toast {
@@ -425,6 +463,20 @@
       </div>
     </div>
 
+    <!-- لوحة الشارت الثابتة المباشرة على نفس الصفحة: لا تتغير إلا بالضغط على السعر -->
+    <section class="docked-chart-panel" id="dockedChartPanel">
+      <div class="docked-chart-head">
+        <div class="docked-chart-meta">
+          <span class="docked-chart-title" id="dockedChartTitle">الشارت المباشر: اختر سعراً من الجدول لعرضه</span>
+          <span class="docked-chart-hint" id="dockedChartStats">ثابت — يتغير فقط عند الضغط على سعر سهم</span>
+        </div>
+        <div class="controls-bar">
+          <button id="toggleChartHeightBtn" onclick="toggleChartHeight()">توسيع الشارت</button>
+        </div>
+      </div>
+      <div id="dockedChartContainer"></div>
+    </section>
+
     <div class="filters-panel">
       <div class="cond-toggles">
         <button id="btnFullMatch" class="chip-btn" onclick="toggleFullMatch()">تطابق كامل فقط</button>
@@ -478,7 +530,7 @@
     </div>
   </div>
 
-  <!-- Info Modal -->
+  <!-- نافذة تفاصيل السهم فقط عند الضغط على اسم الرمز -->
   <div class="modal-backdrop" id="infoModal" onclick="closeBackdrop(event, 'infoModal')">
     <div class="modal-card">
       <div class="modal-head">
@@ -490,24 +542,14 @@
     </div>
   </div>
 
-  <!-- Chart Modal -->
-  <div class="modal-backdrop" id="chartModal" onclick="closeBackdrop(event, 'chartModal')">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2 id="chartTitle">شارت الشموع</h2>
-        <button onclick="closeModal('chartModal')">إغلاق</button>
-      </div>
-      <div id="chartContainer"></div>
-    </div>
-  </div>
-
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "TURKI_RADAR_STATE_V1";
+    const STORAGE_KEY = "TURKI_RADAR_STATE_V2";
     let payloadData = null;
-    let chartInstance = null;
-    let candleSeries = null;
+    let dockedChartInstance = null;
+    let dockedCandleSeries = null;
+    let chartExpanded = false;
 
     const defaultState = {
       market: "US",
@@ -516,6 +558,7 @@
       sortBy: "momentum_score",
       search: "",
       notes: "",
+      pinnedChart: null, // { market, symbol } — لا يتغير إلا عند الضغط على السعر
       conditions: {
         ma50_breakout: false,
         ma_cross: false,
@@ -579,7 +622,7 @@
       state.market = m;
       saveState();
       syncControlsUI();
-      renderAll();
+      renderAll(); // يحدّث السوق والجدول فقط ولا يغير الشارت المثبّت
     }
 
     function toggleFullMatch() {
@@ -602,6 +645,19 @@
       renderAll();
     }
 
+    function toggleChartHeight() {
+      chartExpanded = !chartExpanded;
+      const container = document.getElementById("dockedChartContainer");
+      const btn = document.getElementById("toggleChartHeightBtn");
+      const newHeight = chartExpanded ? 500 : 340;
+      container.style.height = `${newHeight}px`;
+      btn.textContent = chartExpanded ? "تصغير الشارت" : "توسيع الشارت";
+      if (dockedChartInstance) {
+        dockedChartInstance.applyOptions({ height: newHeight });
+        dockedChartInstance.timeScale().fitContent();
+      }
+    }
+
     function syncControlsUI() {
       document.getElementById("tabUS").classList.toggle("active", state.market === "US");
       document.getElementById("tabSA").classList.toggle("active", state.market === "SA");
@@ -617,6 +673,11 @@
       applyFont();
     }
 
+    function findStockInPayload(market, symbol) {
+      if (!payloadData?.markets?.[market]?.items) return null;
+      return payloadData.markets[market].items.find((x) => x.symbol === symbol) || null;
+    }
+
     async function loadSignals(showFeedback = false) {
       try {
         const res = await fetch(`./signals.json?t=${Date.now()}`, { cache: "no-store" });
@@ -624,7 +685,19 @@
         payloadData = await res.json();
         const upd = payloadData.updated_at ? new Date(payloadData.updated_at).toLocaleString("ar-SA") : "غير محدد";
         document.getElementById("lastUpdatedText").textContent = `آخر تحديث للبيانات: ${upd}`;
+
+        // إذا لم يكن هناك سهم مثبت مسبقاً، نختار أول سهم في السوق النشط مرة واحدة فقط
+        if (!state.pinnedChart) {
+          const firstItem = payloadData?.markets?.[state.market]?.items?.[0];
+          if (firstItem) {
+            state.pinnedChart = { market: state.market, symbol: firstItem.symbol };
+            saveState();
+          }
+        }
+
         renderAll();
+        // يحدّث بيانات الشارت المثبّت نفسه دون تغيير السهم المختار
+        renderPinnedChart(false);
         if (showFeedback) showToast("تم تحديث البيانات بنجاح");
       } catch (err) {
         document.getElementById("lastUpdatedText").textContent = "تعذر قراءة signals.json — تأكد من تشغيل scanner.py أو workflow";
@@ -705,6 +778,9 @@
         return;
       }
 
+      const pinnedSym = state.pinnedChart?.symbol;
+      const pinnedMkt = state.pinnedChart?.market;
+
       tbody.innerHTML = items.map((item, idx) => {
         const chgCls = item.change_pct >= 0 ? "pos" : "neg";
         const chgSign = item.change_pct >= 0 ? "+" : "";
@@ -712,6 +788,7 @@
         const rsSign = item.rel_strength >= 0 ? "+" : "";
         const rvol = item.volume_info?.rvol ?? 1;
         const dpoPct = item.dpo?.dpo_sum_pct ?? 0;
+        const isPinned = pinnedSym === item.symbol && pinnedMkt === state.market;
 
         const c = item.conditions || {};
         const dots = [
@@ -729,7 +806,7 @@
         return `
           <tr>
             <td><button class="sym-btn" onclick="openStockInfo('${state.market}', ${idx})">${item.symbol}</button></td>
-            <td><button class="price-btn" onclick="openStockChart('${state.market}', ${idx})">${item.price}</button></td>
+            <td><button class="price-btn ${isPinned ? "pinned-price" : ""}" onclick="selectPriceChart('${state.market}', '${item.symbol}')" title="اضغط لعرض الشارت في اللوحة الثابتة">${item.price}</button></td>
             <td class="${chgCls}">${chgSign}${item.change_pct}%</td>
             <td><strong>${item.momentum_score}</strong></td>
             <td>${item.expansion_score} <span style="color:var(--muted);">(${item.scalp_momentum}%)</span></td>
@@ -745,12 +822,91 @@
       }).join("");
     }
 
-    function getCurrentRenderedList() {
-      return getFilteredItems();
+    // هذه الدالة تُستدعى فقط عند الضغط على زر السعر
+    function selectPriceChart(market, symbol) {
+      state.pinnedChart = { market, symbol };
+      saveState();
+      renderTable(getFilteredItems());
+      renderPinnedChart(true);
+    }
+
+    function renderPinnedChart(notify = false) {
+      const container = document.getElementById("dockedChartContainer");
+      const titleEl = document.getElementById("dockedChartTitle");
+      const statsEl = document.getElementById("dockedChartStats");
+
+      if (!state.pinnedChart) {
+        titleEl.textContent = "الشارت المباشر: اضغط على سعر أي سهم في الجدول";
+        statsEl.textContent = "ثابت — لا يتغير تلقائياً";
+        container.innerHTML = `<div style="padding:24px; color:var(--muted);">اضغط على السعر لأي سهم لعرض شارت الشموع هنا.</div>`;
+        return;
+      }
+
+      const { market, symbol } = state.pinnedChart;
+      const item = findStockInPayload(market, symbol);
+
+      if (!item) {
+        titleEl.textContent = `الشارت المثبّت: ${symbol} (${market})`;
+        statsEl.textContent = "السهم غير متوفر في القائمة المحدّثة حالياً";
+        return;
+      }
+
+      const sign = item.change_pct >= 0 ? "+" : "";
+      titleEl.textContent = `الشارت المباشر: ${item.symbol} (${market}) — السعر: ${item.price} (${sign}${item.change_pct}%)`;
+      statsEl.textContent = `زخم: ${item.momentum_score} | توسّع: ${item.expansion_score} | RVOL: ${(item.volume_info?.rvol ?? 1).toFixed(2)}x | RSI: ${item.rsi14}`;
+
+      const candles = (item.candles || []).map((c) => ({
+        time: c.time,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close
+      }));
+
+      const chartHeight = chartExpanded ? 500 : 340;
+      container.innerHTML = "";
+
+      if (window.LightweightCharts && candles.length > 0) {
+        if (dockedChartInstance) {
+          dockedChartInstance.remove();
+          dockedChartInstance = null;
+          dockedCandleSeries = null;
+        }
+
+        dockedChartInstance = LightweightCharts.createChart(container, {
+          width: container.clientWidth || 900,
+          height: chartHeight,
+          layout: {
+            background: { color: "#0b1120" },
+            textColor: "#cbd5e1"
+          },
+          grid: {
+            vertLines: { color: "#1e293b" },
+            horzLines: { color: "#1e293b" }
+          },
+          rightPriceScale: { borderColor: "#334155" },
+          timeScale: { borderColor: "#334155" }
+        });
+
+        dockedCandleSeries = dockedChartInstance.addCandlestickSeries({
+          upColor: "#22c55e",
+          downColor: "#ef4444",
+          borderDownColor: "#ef4444",
+          borderUpColor: "#22c55e",
+          wickDownColor: "#ef4444",
+          wickUpColor: "#22c55e"
+        });
+        dockedCandleSeries.setData(candles);
+        dockedChartInstance.timeScale().fitContent();
+
+        if (notify) showToast(`تم عرض شارت ${item.symbol} على اللوحة الثابتة`);
+      } else {
+        container.innerHTML = `<div style="padding:24px; color:var(--muted);">لا توجد بيانات شموع كافية لعرض الشارت لـ ${item.symbol}.</div>`;
+      }
     }
 
     function openStockInfo(market, idx) {
-      const list = getCurrentRenderedList();
+      const list = getFilteredItems();
       const item = list[idx];
       if (!item) return;
 
@@ -783,63 +939,8 @@
       document.getElementById("infoModal").classList.add("open");
     }
 
-    function openStockChart(market, idx) {
-      const list = getCurrentRenderedList();
-      const item = list[idx];
-      if (!item) return;
-
-      document.getElementById("chartTitle").textContent = `شارت الشموع: ${item.symbol} (${market}) — السعر: ${item.price}`;
-      document.getElementById("chartModal").classList.add("open");
-
-      const container = document.getElementById("chartContainer");
-      container.innerHTML = "";
-
-      const candles = (item.candles || []).map((c) => ({
-        time: c.time,
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close
-      }));
-
-      if (window.LightweightCharts && candles.length > 0) {
-        chartInstance = LightweightCharts.createChart(container, {
-          width: container.clientWidth || 800,
-          height: 396,
-          layout: {
-            background: { color: "#0b1120" },
-            textColor: "#cbd5e1"
-          },
-          grid: {
-            vertLines: { color: "#1e293b" },
-            horzLines: { color: "#1e293b" }
-          },
-          rightPriceScale: { borderColor: "#334155" },
-          timeScale: { borderColor: "#334155" }
-        });
-
-        candleSeries = chartInstance.addCandlestickSeries({
-          upColor: "#22c55e",
-          downColor: "#ef4444",
-          borderDownColor: "#ef4444",
-          borderUpColor: "#22c55e",
-          wickDownColor: "#ef4444",
-          wickUpColor: "#22c55e"
-        });
-        candleSeries.setData(candles);
-        chartInstance.timeScale().fitContent();
-      } else {
-        container.innerHTML = `<div style="padding:24px; color:var(--muted);">بيانات الشموع غير متوفرة حالياً لهذا الرمز أو تعذر تحميل مكتبة الشارت.</div>`;
-      }
-    }
-
     function closeModal(id) {
       document.getElementById(id).classList.remove("open");
-      if (id === "chartModal" && chartInstance) {
-        chartInstance.remove();
-        chartInstance = null;
-        candleSeries = null;
-      }
     }
 
     function closeBackdrop(event, id) {
@@ -869,6 +970,13 @@
       renderSummary(items);
       renderTable(items);
     }
+
+    window.addEventListener("resize", () => {
+      if (dockedChartInstance) {
+        const container = document.getElementById("dockedChartContainer");
+        dockedChartInstance.applyOptions({ width: container.clientWidth || 900 });
+      }
+    });
 
     document.getElementById("sessionNotes").addEventListener("input", (e) => {
       state.notes = e.target.value;
