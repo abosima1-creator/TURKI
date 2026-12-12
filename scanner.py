@@ -204,7 +204,8 @@ def calc_dpo_summation_metrics(closes: list[float], last_idx: int) -> dict:
         "dpoNearHigh70": near_high_70,
         "dpoNearHigh90": near_high_90,
         "dpoAboveMid": above_mid,
-        "dpoBounceFromLow": bounce_from_low
+        "dpoBounceFromLow": bounce_from_low,
+        "dpoSeries": [round(x, 2) for x in series[-24:]]
     }
 
 
@@ -286,7 +287,6 @@ def evaluate_visual_momentum_rules(bars: list[dict], idx: int, atr: float, rvol:
     ascent_angle_deg = round(math.degrees(math.atan(slope_ratio)), 1)
     steep_ascent_ok = bool(ascent_angle_deg >= 60.0 and curr["close"] > prev["close"])
 
-    # --- قواعد المجموعة الثالثة: الزخم الأولي (نسبة أيام صاعدة > 80% + حجم > M50) واختبار غياب العرض (No Supply) ---
     up_days_5 = sum(
         1 for i in range(max(1, idx - 4), idx + 1)
         if bars[i]["close"] > bars[i - 1]["close"]
@@ -713,6 +713,7 @@ def build_stock_record(
         history = [{"date": str(bars[-4]["date"]), "type": "متابعة", "ret": round(change_pct, 1)}]
 
     candles = [round(float(x), 2) for x in close.iloc[-24:].tolist()]
+    volumes_24 = [round(float(x) / 1_000_000.0, 2) for x in vol.iloc[-24:].tolist()]
 
     return {
         "id": display_symbol,
@@ -755,6 +756,7 @@ def build_stock_record(
         "dpoNearHigh90": dpo_metrics["dpoNearHigh90"],
         "dpoAboveMid": dpo_metrics["dpoAboveMid"],
         "dpoBounceFromLow": dpo_metrics["dpoBounceFromLow"],
+        "dpoSeries": dpo_metrics["dpoSeries"],
         "adrPct": vis_rules["adrPct"],
         "currRangePct": vis_rules["currRangePct"],
         "closeUpperPct": vis_rules["closeUpperPct"],
@@ -779,7 +781,8 @@ def build_stock_record(
         "signalState": signal_state,
         "strategyName": strategy_name,
         "history": history,
-        "candles": candles
+        "candles": candles,
+        "volumes24": volumes_24
     }
 
 
