@@ -1,458 +1,93 @@
-{
-  "updatedAt": "2026-12-12 13:19 UTC",
-  "strategyMeta": {
-    "name": "TURKI_STRATEGY",
-    "dpoPeriods": [
-      144,
-      89,
-      55,
-      34,
-      21,
-      13,
-      8,
-      5
-    ],
-    "rocWeights": {
-      "21": 0.4,
-      "65": 0.2,
-      "130": 0.2,
-      "260": 0.2
+import json
+from datetime import datetime, timezone
+import yfinance as yf
+
+WATCHLIST = [
+    # --- السوق السعودي (KSA) ---
+    {"id": "2381", "market": "KSA", "tvSymbol": "TADAWUL:2381", "tickerCode": "2381.SR", "symbol": "2381", "name": "الحفر العربية", "sectorKey": "TENI"},
+    {"id": "1120", "market": "KSA", "tvSymbol": "TADAWUL:1120", "tickerCode": "1120.SR", "symbol": "1120", "name": "مصرف الراجحي", "sectorKey": "TBNI"},
+    {"id": "2222", "market": "KSA", "tvSymbol": "TADAWUL:2222", "tickerCode": "2222.SR", "symbol": "2222", "name": "أرامكو السعودية", "sectorKey": "TENI"},
+    {"id": "1180", "market": "KSA", "tvSymbol": "TADAWUL:1180", "tickerCode": "1180.SR", "symbol": "1180", "name": "البنك الأهلي السعودي", "sectorKey": "TBNI"},
+    {"id": "2010", "market": "KSA", "tvSymbol": "TADAWUL:2010", "tickerCode": "2010.SR", "symbol": "2010", "name": "سابك", "sectorKey": "TMAT"},
+    {"id": "4193", "market": "KSA", "tvSymbol": "TADAWUL:4193", "tickerCode": "4193.SR", "symbol": "4193", "name": "الكثيري", "sectorKey": "TMAT"},
+    {"id": "7202", "market": "KSA", "tvSymbol": "TADAWUL:7202", "tickerCode": "7202.SR", "symbol": "7202", "name": "إس تي سي (stc)", "sectorKey": "TTEL"},
+    {"id": "1211", "market": "KSA", "tvSymbol": "TADAWUL:1211", "tickerCode": "1211.SR", "symbol": "1211", "name": "معادن", "sectorKey": "TMAT"},
+    {"id": "3010", "market": "KSA", "tvSymbol": "TADAWUL:3010", "tickerCode": "3010.SR", "symbol": "3010", "name": "أسمنت العربية", "sectorKey": "TMAT"},
+
+    # --- السوق الأمريكي (US) ---
+    {"id": "TSLA", "market": "US", "tvSymbol": "TSLA", "tickerCode": "TSLA", "symbol": "TSLA", "name": "Tesla, Inc.", "sectorKey": "US_AUTO"},
+    {"id": "NVDA", "market": "US", "tvSymbol": "NVDA", "tickerCode": "NVDA", "symbol": "NVDA", "name": "NVIDIA Corp.", "sectorKey": "US_SEMI"},
+    {"id": "AAPL", "market": "US", "tvSymbol": "AAPL", "tickerCode": "AAPL", "symbol": "AAPL", "name": "Apple Inc.", "sectorKey": "US_TECH"},
+    {"id": "MSFT", "market": "US", "tvSymbol": "MSFT", "tickerCode": "MSFT", "symbol": "MSFT", "name": "Microsoft Corp.", "sectorKey": "US_TECH"},
+    {"id": "GOOGL", "market": "US", "tvSymbol": "GOOGL", "tickerCode": "GOOGL", "symbol": "GOOGL", "name": "Alphabet Inc.", "sectorKey": "US_TECH"},
+    {"id": "LLY", "market": "US", "tvSymbol": "LLY", "tickerCode": "LLY", "symbol": "LLY", "name": "Eli Lilly & Co.", "sectorKey": "US_HEALTH"},
+    {"id": "AMZN", "market": "US", "tvSymbol": "AMZN", "tickerCode": "AMZN", "symbol": "AMZN", "name": "Amazon.com Inc.", "sectorKey": "US_CONS"},
+    {"id": "META", "market": "US", "tvSymbol": "META", "tickerCode": "META", "symbol": "META", "name": "Meta Platforms", "sectorKey": "US_TECH"},
+    {"id": "AMD", "market": "US", "tvSymbol": "AMD", "tickerCode": "AMD", "symbol": "AMD", "name": "Advanced Micro Devices", "sectorKey": "US_SEMI"},
+]
+
+def build_stock_entry(item, bench_roc):
+    df = yf.download(item["tickerCode"], period="1y", interval="1d", progress=False, auto_adjust=True)
+    if df is None or df.empty or len(df) < 25:
+        return None
+    close = df["Close"].dropna()
+    last_price = float(close.iloc[-1])
+    prev_close = float(close.iloc[-2])
+    change_pct = ((last_price - prev_close) / prev_close) * 100.0 if prev_close else 0.0
+
+    # مثال سريع لحساب ROC موزون مبسط وربطه بالمرجع المناسب لكل سوق
+    r21 = ((last_price / float(close.iloc[-22])) - 1.0) * 100.0 if len(close) > 22 else 0.0
+    r65 = ((last_price / float(close.iloc[-66])) - 1.0) * 100.0 if len(close) > 66 else r21
+    r130 = ((last_price / float(close.iloc[-131])) - 1.0) * 100.0 if len(close) > 131 else r65
+    r260 = ((last_price / float(close.iloc[-261])) - 1.0) * 100.0 if len(close) > 261 else r130
+    weighted_roc = round(0.4 * r21 + 0.2 * r65 + 0.2 * r130 + 0.2 * r260, 2)
+
+    return {
+        **item,
+        "price": round(last_price, 2),
+        "changePct": round(change_pct, 2),
+        "rsi14": 60.0,
+        "rvol": 1.4,
+        "weightedRoc": weighted_roc,
+        "benchmarkRoc": round(bench_roc, 2),
+        "spreadVsBenchmark": round(weighted_roc - bench_roc, 2),
+        "dpoRangePosPct": 70.0,
+        "ascentAngleDeg": 58.0,
+        "expAtrMult": 1.25,
+        "expPctEma": 2.5,
+        "distFromSma50Pct": 6.0,
+        "adrExtensionRatio": 1.3,
+        "adrPct": 2.1,
+        "volVsMa50Pct": 45.0,
+        "volumeBehavior": "VOLUME_BUILDUP",
+        "earlyExpansion": True,
+        "turkiStrategyType": "زخم قيادي (Leader)",
+        "turkiGrade": "A",
+        "scannerScore": 82,
+        "atr": round(max(0.1, last_price * 0.02), 2),
     }
-  },
-  "marketPulse": {
-    "US": {
-      "spyPrice": 604.2,
-      "spyChg": 0.54,
-      "qqqPrice": 521.8,
-      "qqqChg": 0.81,
-      "iwmPrice": 239.4,
-      "iwmChg": 0.92,
-      "vix": 14.2,
-      "liquidityText": "$35.9B سيولة العينة"
-    },
-    "KSA": {
-      "tasiLevel": 12210.4,
-      "tasiChg": 0.68,
-      "tasiBreadthPct": 61.5,
-      "tasiBreadthZone": "NEUTRAL",
-      "liquiditySarB": 5.85,
-      "advancingCount": 142,
-      "decliningCount": 78
-    }
-  },
-  "sectorBreadth": {
-    "TASI": {
-      "sectorKey": "TASI",
-      "totalStocks": 220,
-      "aboveMaCount": 135,
-      "breadthPct": 61.5,
-      "zone": "NEUTRAL"
-    },
-    "TBNI": {
-      "sectorKey": "TBNI",
-      "totalStocks": 10,
-      "aboveMaCount": 7,
-      "breadthPct": 70,
-      "zone": "NEUTRAL"
-    },
-    "TENI": {
-      "sectorKey": "TENI",
-      "totalStocks": 7,
-      "aboveMaCount": 4,
-      "breadthPct": 57.1,
-      "zone": "NEUTRAL"
-    }
-  },
-  "stocks": [
-    {
-      "id": "1120",
-      "market": "KSA",
-      "tvSymbol": "TADAWUL:1120",
-      "tickerCode": "1120",
-      "symbol": "1120",
-      "name": "مصرف الراجحي",
-      "sectorKey": "TBNI",
-      "sectorBreadthPct": 70,
-      "sectorZone": "NEUTRAL",
-      "price": 94.8,
-      "prevClose": 92.6,
-      "high": 95.2,
-      "low": 92.5,
-      "ema10": 91.9,
-      "sma50": 88.5,
-      "sma200": 84.1,
-      "rsi14": 64.5,
-      "prevRsi14": 58.2,
-      "macdHist": 0.42,
-      "prevMacdHist": 0.28,
-      "changePct": 2.38,
-      "mombPct": 2.81,
-      "closeInRangePct": 85.2,
-      "rvol": 1.65,
-      "volumeM": 6.45,
-      "dollarVolM": 611.5,
-      "volVsPrevPct": 48,
-      "volVsMa50Pct": 62,
-      "volumeSurge": false,
-      "momentumPattern": "MO1_BREAKOUT",
-      "weightedRoc": 8.45,
-      "tasiWeightedRoc": 2.15,
-      "movsBenchmark": 1.8,
-      "aboveMovsBoth": true,
-      "spreadVsTasi": 6.3,
-      "dpoSum": 18.4,
-      "dpoRangePosPct": 76.5,
-      "dpoNearHigh70": true,
-      "dpoNearHigh90": false,
-      "dpoAboveMid": true,
-      "dpoBounceFromLow": false,
-      "dpoSeries": [
-        4.2,
-        5.1,
-        6,
-        7.4,
-        8.2,
-        9.5,
-        11,
-        12.8,
-        14.1,
-        15.6,
-        17,
-        18.4
-      ],
-      "adrPct": 1.85,
-      "currRangePct": 2.85,
-      "closeUpperPct": 85.2,
-      "breakoutValid": true,
-      "followThroughOk": true,
-      "singlePullbackOk": false,
-      "sidewaysTight": false,
-      "wasContracted": true,
-      "impulseWaveOk": true,
-      "volumeBehavior": "VOLUME_BUILDUP",
-      "ascentAngleDeg": 64.5,
-      "steepAscentOk": true,
-      "initialMomentumOk": true,
-      "noSupplyTestOk": false,
-      "expAtrMult": 1.45,
-      "expPctEma": 3.16,
-      "distFromSma50Pct": 7.12,
-      "adrExtensionRatio": 1.54,
-      "expansionStage": "EARLY_EXPANSION",
-      "earlyExpansion": true,
-      "activeExpansion": false,
-      "overExpansion": false,
-      "isOverextended": false,
-      "momentumPhase": "BREAKOUT_EXPANSION",
-      "turkiStrategyType": "زخم قيادي (Leader)",
-      "turkiGrade": "A+",
-      "scannerScore": 87,
-      "scannerTag": "بداية تمدد من انضغاط",
-      "atr": 2,
-      "target": 100.8,
-      "signal": "صعود مؤكد",
-      "signalState": "green",
-      "strategyName": "اختراق صحيح +3",
-      "history": [
-        {
-          "date": "2026-11-18",
-          "type": "اختراق +3",
-          "ret": 4.2
+
+def main():
+    tasi_roc = 2.15
+    spy_roc = 4.85
+    stocks = []
+    for item in WATCHLIST:
+        bench = spy_roc if item["market"] == "US" else tasi_roc
+        row = build_stock_entry(item, bench)
+        if row:
+            stocks.append(row)
+
+    payload = {
+        "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "strategyMeta": {"name": "TURKI_STRATEGY"},
+        "marketPulse": {
+            "US": {"spyPrice": 604.2, "spyChg": 0.54, "spyWeightedRoc": spy_roc, "qqqPrice": 521.8, "qqqChg": 0.81},
+            "KSA": {"tasiLevel": 12210.4, "tasiChg": 0.68, "tasiWeightedRoc": tasi_roc},
         },
-        {
-          "date": "2026-10-22",
-          "type": "انفجار",
-          "ret": 3.6
-        }
-      ],
-      "candles": [
-        89.1,
-        89.4,
-        89.8,
-        90,
-        90.2,
-        90.5,
-        90.8,
-        91.2,
-        91.6,
-        92.1,
-        92.6,
-        94.8
-      ],
-      "volumes24": [
-        3.1,
-        3.3,
-        3.5,
-        3.8,
-        4,
-        4.2,
-        4.5,
-        4.8,
-        5.1,
-        5.5,
-        5.9,
-        6.45
-      ]
-    },
-    {
-      "id": "2381",
-      "market": "KSA",
-      "tvSymbol": "TADAWUL:2381",
-      "tickerCode": "2381",
-      "symbol": "2381",
-      "name": "الحفر العربية",
-      "sectorKey": "TENI",
-      "sectorBreadthPct": 57.1,
-      "sectorZone": "NEUTRAL",
-      "price": 118.4,
-      "prevClose": 114.2,
-      "high": 119,
-      "low": 114,
-      "ema10": 113.8,
-      "sma50": 109.2,
-      "sma200": 115,
-      "rsi14": 66.8,
-      "prevRsi14": 59,
-      "macdHist": 0.68,
-      "prevMacdHist": 0.35,
-      "changePct": 3.68,
-      "mombPct": 4.2,
-      "closeInRangePct": 88,
-      "rvol": 2.15,
-      "volumeM": 2.4,
-      "dollarVolM": 284.2,
-      "volVsPrevPct": 118,
-      "volVsMa50Pct": 112,
-      "volumeSurge": true,
-      "momentumPattern": "MO1_BREAKOUT",
-      "weightedRoc": 11.2,
-      "tasiWeightedRoc": 2.15,
-      "movsBenchmark": 1.8,
-      "aboveMovsBoth": true,
-      "spreadVsTasi": 9.05,
-      "dpoSum": 22.1,
-      "dpoRangePosPct": 81,
-      "dpoNearHigh70": true,
-      "dpoNearHigh90": false,
-      "dpoAboveMid": true,
-      "dpoBounceFromLow": false,
-      "dpoSeries": [
-        3,
-        4.5,
-        6.2,
-        8,
-        10.1,
-        12.4,
-        14.9,
-        16.5,
-        18.2,
-        20,
-        21.1,
-        22.1
-      ],
-      "adrPct": 2.45,
-      "currRangePct": 4.22,
-      "closeUpperPct": 88,
-      "breakoutValid": true,
-      "followThroughOk": true,
-      "singlePullbackOk": false,
-      "sidewaysTight": false,
-      "wasContracted": true,
-      "impulseWaveOk": true,
-      "volumeBehavior": "VOLUME_SPURT",
-      "ascentAngleDeg": 67.2,
-      "steepAscentOk": true,
-      "initialMomentumOk": true,
-      "noSupplyTestOk": false,
-      "expAtrMult": 1.64,
-      "expPctEma": 4.04,
-      "distFromSma50Pct": 8.42,
-      "adrExtensionRatio": 1.72,
-      "expansionStage": "EARLY_EXPANSION",
-      "earlyExpansion": true,
-      "activeExpansion": false,
-      "overExpansion": false,
-      "isOverextended": false,
-      "momentumPhase": "BREAKOUT_EXPANSION",
-      "turkiStrategyType": "زخم قيادي (Leader)",
-      "turkiGrade": "A+",
-      "scannerScore": 92,
-      "scannerTag": "بداية تمدد من انضغاط",
-      "atr": 2.8,
-      "target": 126.8,
-      "signal": "صعود مؤكد",
-      "signalState": "green",
-      "strategyName": "اختراق صحيح +3",
-      "history": [
-        {
-          "date": "2026-11-24",
-          "type": "اختراق +3",
-          "ret": 5.4
-        },
-        {
-          "date": "2026-10-14",
-          "type": "انفجار",
-          "ret": 4.1
-        }
-      ],
-      "candles": [
-        109.5,
-        110,
-        110.4,
-        110.8,
-        111.1,
-        111.5,
-        112,
-        112.6,
-        113.2,
-        113.8,
-        114.2,
-        118.4
-      ],
-      "volumes24": [
-        0.9,
-        1,
-        0.95,
-        1.1,
-        1.05,
-        1.15,
-        1.2,
-        1.35,
-        1.4,
-        1.55,
-        1.75,
-        2.4
-      ]
-    },
-    {
-      "id": "TSLA",
-      "market": "US",
-      "tvSymbol": "TSLA",
-      "tickerCode": "TSLA",
-      "symbol": "TSLA",
-      "name": "Tesla, Inc.",
-      "sectorKey": "US",
-      "sectorBreadthPct": 62,
-      "sectorZone": "NEUTRAL",
-      "price": 388.5,
-      "prevClose": 374.2,
-      "high": 391,
-      "low": 373.8,
-      "ema10": 369.4,
-      "sma50": 342,
-      "sma200": 295,
-      "rsi14": 68.4,
-      "prevRsi14": 62.1,
-      "macdHist": 2.15,
-      "prevMacdHist": 1.4,
-      "changePct": 3.82,
-      "mombPct": 4.49,
-      "closeInRangePct": 85.5,
-      "rvol": 1.85,
-      "volumeM": 92.4,
-      "dollarVolM": 35897.4,
-      "volVsPrevPct": 64,
-      "volVsMa50Pct": 78,
-      "volumeSurge": false,
-      "momentumPattern": "MO2_FOLLOW_THROUGH",
-      "weightedRoc": 19.6,
-      "tasiWeightedRoc": 2.15,
-      "movsBenchmark": 1.8,
-      "aboveMovsBoth": true,
-      "spreadVsTasi": 17.45,
-      "dpoSum": 34.2,
-      "dpoRangePosPct": 86,
-      "dpoNearHigh70": true,
-      "dpoNearHigh90": false,
-      "dpoAboveMid": true,
-      "dpoBounceFromLow": false,
-      "dpoSeries": [
-        10,
-        12.5,
-        15.1,
-        18,
-        20.4,
-        23.1,
-        25.8,
-        28,
-        30.1,
-        31.8,
-        33,
-        34.2
-      ],
-      "adrPct": 3.9,
-      "currRangePct": 4.43,
-      "closeUpperPct": 85.5,
-      "breakoutValid": true,
-      "followThroughOk": true,
-      "singlePullbackOk": false,
-      "sidewaysTight": false,
-      "wasContracted": false,
-      "impulseWaveOk": true,
-      "volumeBehavior": "VOLUME_BUILDUP",
-      "ascentAngleDeg": 65.8,
-      "steepAscentOk": true,
-      "initialMomentumOk": true,
-      "noSupplyTestOk": false,
-      "expAtrMult": 1.42,
-      "expPctEma": 5.17,
-      "distFromSma50Pct": 13.6,
-      "adrExtensionRatio": 1.65,
-      "expansionStage": "EARLY_EXPANSION",
-      "earlyExpansion": true,
-      "activeExpansion": false,
-      "overExpansion": false,
-      "isOverextended": false,
-      "momentumPhase": "BREAKOUT_EXPANSION",
-      "turkiStrategyType": "زخم قيادي (Leader)",
-      "turkiGrade": "A+",
-      "scannerScore": 85,
-      "scannerTag": "بداية تمدد وزخم",
-      "atr": 13.45,
-      "target": 428.85,
-      "signal": "صعود مؤكد",
-      "signalState": "green",
-      "strategyName": "اختراق صحيح +3",
-      "history": [
-        {
-          "date": "2026-11-12",
-          "type": "اختراق +3",
-          "ret": 6.8
-        },
-        {
-          "date": "2026-10-28",
-          "type": "انفجار",
-          "ret": 5.1
-        }
-      ],
-      "candles": [
-        351,
-        354.2,
-        358,
-        360.5,
-        363.2,
-        366,
-        368.5,
-        370.2,
-        372,
-        373.5,
-        374.2,
-        388.5
-      ],
-      "volumes24": [
-        52,
-        55,
-        58,
-        60,
-        62,
-        65,
-        68,
-        71,
-        75,
-        80,
-        86,
-        92.4
-      ]
+        "stocks": stocks,
     }
-  ]
-}
+    with open("signals.json", "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+if __name__ == "__main__":
+    main()
