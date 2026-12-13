@@ -125,7 +125,7 @@ renderPinnedChart = function () {
     line("gann_1x1", "#c084fc", { lineStyle: 2 });
     line("gann_1x2", "#a855f7", { lineStyle: 1 });
   }
-  const short = { breakout: "اختراق", pullback: "ارتداد", sweep: "سيولة" };
+  const short = { breakout: "اختراق", pullback: "ارتداد", sweep: "سيولة", explosion: "انفجار", squeeze: "انضغاط" };
   candles.setMarkers(rows.filter((r) => r.st?.length).map((r) => ({
     time: r.time, position: "belowBar", shape: "arrowUp", color: "#facc15", text: short[r.st[0]]
   })));
@@ -158,7 +158,7 @@ bestBtn.className = "chip-btn scalp-chip";
 bestBtn.textContent = "⭐ أفضل الفرص";
 bestBtn.onclick = () => { onlyBest = !onlyBest; bestBtn.classList.toggle("on", onlyBest); renderAll(); };
 document.querySelector(".cond-toggles").prepend(bestBtn);
-setInterval(() => loadSignals(false), 300000);
+setInterval(() => loadSignals(false), 1800000);
 // مسافة فاضية بعد آخر شمعة
 function spaceRight() {
   setTimeout(() => {
@@ -183,3 +183,20 @@ getFilteredItems = () => beforePrice().filter((i) =>
   input.oninput = () => { priceRange[key] = input.value.trim(); renderAll(); };
   document.querySelector(".filters-panel .controls-bar").append(input);
 });
+
+// إخفاء جان
+state.gannOnly = false;
+state.showGannOverlay = false;
+if (state.sortBy === "gann_liquidity_score") state.sortBy = "setup_score";
+syncControlsUI();
+const hideGann = document.createElement("style");
+hideGann.textContent = "#btnGannFilter,#btnShowGannOverlay,.table-wrap th:nth-child(6),.table-wrap td:nth-child(6):not([colspan]),#infoGrid .detail-item:nth-child(3),.legend-item:nth-child(3),.legend-item:last-child{display:none}";
+document.head.append(hideGann);
+document.querySelector('#sortSelect option[value="gann_liquidity_score"]')?.remove();
+document.querySelector(".brand h1").textContent = "رادار TURKI للزخم والسيولة";
+const showInfo = openStockInfo;
+openStockInfo = (market, idx) => {
+  showInfo(market, idx);
+  const extra = document.getElementById("infoExtra");
+  extra.textContent = extra.textContent.replace(/جان:.*?(?=ROC)/, "");
+};

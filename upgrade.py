@@ -5,6 +5,9 @@ import yfinance as yf
 NAMES = {"breakout": "اختراق 20 يوم", "pullback": "ارتداد مع الاتجاه", "sweep": "سحب سيولة وارتداد"}
 
 
+NAMES["explosion"] = "انفجار سعري"
+NAMES["squeeze"] = "انضغاط قبل الاختراق"
+
 def signals(d, market_ok=None):
     c, h, l, v = d["Close"], d["High"], d["Low"], d["Volume"]
     ma50, ma200 = c.rolling(50).mean(), c.rolling(200).mean()
@@ -16,7 +19,12 @@ def signals(d, market_ok=None):
     low20 = l.shift(1).rolling(20).min()
     if market_ok is not None:  # لا اختراق ولا ارتداد والمؤشر تحت متوسط 50
         up = up & market_ok.reindex(d.index.strftime("%Y-%m-%d"), method="ffill").fillna(True).to_numpy().astype(bool)
+    top20 = h.shift(1).rolling(20).max()
+    width = c.rolling(20).std() / c.rolling(20).mean()
+    tight = width <= width.rolling(120).quantile(0.2)  # تذبذب ضيق جداً
     return {
+        "squeeze": tight.shift(1, fill_value=False) & (c > ma50) & (c >= 0.97 * top20) & (c <= top20) & (v > 1.3 * vavg),
+        "explosion": (c < 10) & (c > 1.08 * pc) & (v > 5 * vavg) & (c > top20) & (c >= l + 0.7 * (h - l)) & (c * v > 1e6),
         "breakout": up & (c > c.shift(60)) & (c > h.shift(1).rolling(20).max()) & (v > 1.5 * vavg),
         "pullback": up & (l <= ema20) & (c > ema20) & (c > h.shift(1)),
         "sweep": (l < low20) & (c > low20) & (c > (h + l) / 2) & (v > vavg),
@@ -94,7 +102,7 @@ def intraday(symbol):
 def liquid_us(S, original, limit=250, cheap_limit=60):
     S.MAX_US_SYMBOLS = 20000
     pool = [s for s in original() if s != "WFF"]
-    value, price = {}, {}
+    value, price, surge = {}, {}, {}
     for i in range(0, len(pool), 200):
         chunk = pool[i:i + 200]
         try:
@@ -105,6 +113,10 @@ def liquid_us(S, original, limit=250, cheap_limit=60):
                     if len(d) > 10 and d.Close.iloc[-1] >= 0.1:
                         value[s] = float((d.Close * d.Volume).median())
                         price[s] = float(d.Close.iloc[-1])
+                        usual = float(d.Volume.iloc[:-1].median())
+                        jump = d.Close.iloc[-1] / d.Close.iloc[-2]
+                        if price[s] < 10 and jump > 1.08 and usual > 0 and d.Volume.iloc[-1] > 3 * usual:
+                            surge[s] = float(d.Volume.iloc[-1] / usual)
         except Exception as e:
             print("تعذر فحص دفعة:", e)
     ranked = sorted(value, key=value.get, reverse=True)
@@ -112,7 +124,7 @@ def liquid_us(S, original, limit=250, cheap_limit=60):
     cheap = [s for s in ranked if price[s] < 2][:cheap_limit]
     if len(main) < 50:
         return [s for s in S.FALLBACK_US_SYMBOLS if s != "WFF"]
-    return main + cheap
+    return list(dict.fromkeys(main + cheap + sorted(surge, key=surge.get, reverse=True)[:40]))
 
 def run(S):
     us, fetch, analyze = S.get_all_us_symbols, S._fetch_market_data_batched, S._analyze_stock
@@ -134,8 +146,13 @@ def run(S):
             candle["st"] = [k for k in hits if candle["time"] in hits[k]]
         if item["scalp_tag"] != "هادئ" or any(x["active"] for x in item["strategies"]):
             item["intraday"] = intraday(symbol)
+        for candle in item["candles"]:  # تصغير ملف البيانات
+            for key in ("gann_1x1", "gann_1x2", "sig", "liq_sig"):
+                candle.pop(key, None)
+        item.pop("gann_info", None)
         return item
 
+    S.CHART_CANDLES_COUNT = 120
     from pathlib import Path
     path = Path(__file__).with_name("watchlist.txt")
     words = path.read_text(encoding="utf-8-sig").upper().split() if path.exists() else []
