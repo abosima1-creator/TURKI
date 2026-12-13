@@ -170,3 +170,16 @@ function spaceRight() {
 const drawChart = renderPinnedChart;
 renderPinnedChart = (...args) => { drawChart(...args); spaceRight(); };
 fitAllCandles = () => { dockedChartInstance?.timeScale().fitContent(); spaceRight(); };
+// فلتر السعر
+const priceRange = { min: "", max: "" };
+const beforePrice = getFilteredItems;
+getFilteredItems = () => beforePrice().filter((i) =>
+  (!priceRange.min || i.price >= Number(priceRange.min)) && (!priceRange.max || i.price <= Number(priceRange.max)));
+[["min", "أقل سعر"], ["max", "أعلى سعر"]].forEach(([key, text]) => {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "decimal";
+  input.placeholder = text;
+  input.oninput = () => { priceRange[key] = input.value.trim(); renderAll(); };
+  document.querySelector(".filters-panel .controls-bar").append(input);
+});
