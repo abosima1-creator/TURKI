@@ -109,7 +109,15 @@ def run(S):
             item["intraday"] = intraday(symbol)
         return item
 
-    S.get_all_us_symbols = lambda: liquid_us(S, us)
+        from pathlib import Path
+    path = Path(__file__).with_name("watchlist.txt")
+    words = path.read_text(encoding="utf-8-sig").upper().split() if path.exists() else []
+    mine = [w + ".SR" if w.isdigit() else w for w in words]
+    sa = S.get_all_sa_symbols
+    S.get_all_us_symbols = lambda: list(dict.fromkeys(
+        [s for s in mine if not s.endswith(".SR")] + liquid_us(S, us)))
+    S.get_all_sa_symbols = lambda: list(dict.fromkeys(
+        [s for s in mine if s.endswith(".SR")] + sa()))
     S._fetch_market_data_batched = lambda symbols, fallback, period="2y": fetch(symbols, fallback, "2y")
     S._analyze_stock = analyze_more
     S.main()
