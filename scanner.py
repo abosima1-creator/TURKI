@@ -16,6 +16,8 @@ MAX_US_SYMBOLS = 250
 MAX_SA_SYMBOLS = 250
 BATCH_SIZE = 25
 CHART_CANDLES_COUNT = 180
+GANN_CYCLES: List[int] = [21, 34, 55, 89, 144]
+
 DEFAULT_RADAR_MODE = os.getenv("RADAR_MODE", "daily").strip().lower()
 if DEFAULT_RADAR_MODE not in ("intraday", "daily"):
     DEFAULT_RADAR_MODE = "daily"
@@ -425,6 +427,144 @@ def _compute_volume_and_scalp_momentum(ohlcv: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
+def _compute_gann_and_liquidity(ohlcv: pd.DataFrame, rvol: float) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[int, float], Dict[int, float]]:
+    close = ohlcv["Close"]
+    high_p = ohlcv["High"]
+    low_p = ohlcv["Low"]
+    n = len(close)
+    price_now = _safe_float(close.iloc[-1], 0.0)
+
+    gann_1x1_by_idx: Dict[int, float] = {}
+    gann_1x2_by_idx: Dict[int, float] = {}
+
+    if n < 8 or price_now <= 0:
+        gann_info = {
+            "pivot_low_price": round(price_now, 4),
+            "pivot_high_price": round(price_now, 4),
+            "atr_unit": 0.0,
+            "angle_1x1": round(price_now, 4),
+            "angle_1x2": round(price_now, 4),
+            "gann_zone": "توازن",
+            "active_cycle": None,
+            "cycle_bars_left": None,
+            "cycle_dates": [],
+        }
+        liq_info = {
+            "liq_high": round(price_now, 4),
+            "liq_low": round(price_now, 4),
+            "liquidity_sweep": False,
+            "gann_liquidity_score": 35.0,
+        }
+        return gann_info, liq_info, gann_1x1_by_idx, gann_1x2_by_idx
+
+    lookback = min(20, n - 1)
+    tr_sum = 0.0
+    for i in range(n - lookback, n):
+        c_i = _safe_float(close.iloc[i])
+        h_i = _safe_float(high_p.iloc[i], c_i)
+        l_i = _safe_float(low_p.iloc[i], c_i)
+        prev_c = _safe_float(close.iloc[i - 1], c_i)
+        tr = max(h_i - l_i, abs(h_i - prev_c), abs(l_i - prev_c))
+        tr_sum += tr
+    atr_unit = max(tr_sum / lookback, price_now * 0.0025, 0.005)
+
+    start_idx = max(0, n - 60)
+    pivot_low_idx = start_idx
+    pivot_low_price = _safe_float(low_p.iloc[start_idx], price_now)
+    pivot_high_idx = start_idx
+    pivot_high_price = _safe_float(high_p.iloc[start_idx], price_now)
+
+    for i in range(start_idx, n):
+        l_i = _safe_float(low_p.iloc[i], pivot_low_price)
+        h_i = _safe_float(high_p.iloc[i], pivot_high_price)
+        if l_i <= pivot_low_price:
+            pivot_low_price = l_i
+            pivot_low_idx = i
+        if h_i >= pivot_high_price:
+            pivot_high_price = h_i
+            pivot_high_idx = i
+
+    for i in range(pivot_low_idx, n):
+        bars_elapsed = i - pivot_low_idx
+        gann_1x1_by_idx[i] = round(pivot_low_price + bars_elapsed * atr_unit, 4)
+        gann_1x2_by_idx[i] = round(pivot_low_price + bars_elapsed * (atr_unit * 0.5), 4)
+
+    angle_1x1_now = gann_1x1_by_idx.get(n - 1, price_now)
+    angle_1x2_now = gann_1x2_by_idx.get(n - 1, price_now)
+
+    if price_now >= angle_1x1_now:
+        gann_zone = "فوق 1x1 (صاعد)"
+    elif price_now >= angle_1x2_now:
+        gann_zone = "بين 1x2 و 1x1"
+    else:
+        gann_zone = "تحت 1x1"
+
+    bars_since_low = (n - 1) - pivot_low_idx
+    active_cycle: Any = None
+    cycle_bars_left: Any = None
+    for cyc in GANN_CYCLES:
+        diff = abs(bars_since_low - cyc)
+        if diff <= 2:
+            active_cycle = cyc
+            cycle_bars_left = 0
+            break
+        if bars_since_low < cyc and (cycle_bars_left is None or (cyc - bars_since_low) < cycle_bars_left):
+            active_cycle = cyc
+            cycle_bars_left = cyc - bars_since_low
+
+    cycle_dates: List[Dict[str, Any]] = []
+    for cyc in GANN_CYCLES:
+        t_idx = pivot_low_idx + cyc
+        if 0 <= t_idx < n:
+            cycle_dates.append({
+                "cycle": cyc,
+                "time": ohlcv.index[t_idx].strftime("%Y-%m-%d"),
+            })
+
+    liq_start = max(0, n - 30)
+    liq_high = _safe_float(high_p.iloc[liq_start:n - 1].max(), _safe_float(high_p.iloc[-1], price_now)) if n > liq_start + 1 else _safe_float(high_p.iloc[-1], price_now)
+    liq_low = _safe_float(low_p.iloc[liq_start:n - 1].min(), _safe_float(low_p.iloc[-1], price_now)) if n > liq_start + 1 else _safe_float(low_p.iloc[-1], price_now)
+
+    cur_high = _safe_float(high_p.iloc[-1], price_now)
+    cur_low = _safe_float(low_p.iloc[-1], price_now)
+    liquidity_sweep = bool(cur_high > liq_high or (cur_low < liq_low and price_now > liq_low))
+
+    score = 35.0
+    if price_now >= angle_1x1_now:
+        score += 25.0
+    elif price_now >= angle_1x2_now:
+        score += 15.0
+    if rvol >= 1.5:
+        score += 20.0
+    elif rvol >= 1.15:
+        score += 10.0
+    if liquidity_sweep:
+        score += 12.0
+    if cycle_bars_left is not None and cycle_bars_left <= 3:
+        score += 8.0
+
+    gann_info = {
+        "pivot_low_price": round(pivot_low_price, 4),
+        "pivot_high_price": round(pivot_high_price, 4),
+        "atr_unit": round(atr_unit, 4),
+        "angle_1x1": round(angle_1x1_now, 4),
+        "angle_1x2": round(angle_1x2_now, 4),
+        "gann_zone": gann_zone,
+        "active_cycle": active_cycle,
+        "cycle_bars_left": cycle_bars_left,
+        "cycle_dates": cycle_dates,
+    }
+
+    liq_info = {
+        "liq_high": round(liq_high, 4),
+        "liq_low": round(liq_low, 4),
+        "liquidity_sweep": liquidity_sweep,
+        "gann_liquidity_score": round(min(100.0, max(0.0, score)), 1),
+    }
+
+    return gann_info, liq_info, gann_1x1_by_idx, gann_1x2_by_idx
+
+
 def _evaluate_strategy_mode(ohlcv: pd.DataFrame, mode: str) -> Dict[str, Any]:
     cfg = STRATEGY_MODE_CONFIG.get(mode, STRATEGY_MODE_CONFIG["daily"])
     close = ohlcv["Close"]
@@ -694,6 +834,7 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
     dpo_data = _compute_dpo_summation(close)
     w_roc, roc_breakdown = _compute_weighted_roc(close)
     vol_data = _compute_volume_and_scalp_momentum(ohlcv)
+    gann_data, liq_data, gann_1x1_map, gann_1x2_map = _compute_gann_and_liquidity(ohlcv, vol_data["rvol"])
 
     intraday_eval = _evaluate_strategy_mode(ohlcv, "intraday")
     daily_eval = _evaluate_strategy_mode(ohlcv, "daily")
@@ -761,6 +902,8 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
         elif trend_ok and vol_ok and bar_up:
             sig_level = 1
 
+        liq_sig = 1 if (vol_strong and bar_up and (h_val >= liq_data["liq_high"] or (l_val <= liq_data["liq_low"] and c_val > liq_data["liq_low"]))) else 0
+
         candles.append({
             "time": ohlcv.index[i].strftime("%Y-%m-%d"),
             "open": round(o_val, 4),
@@ -770,7 +913,10 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
             "volume": int(v_val),
             "ma50": round(m50_i, 4),
             "ma200": round(m200_i, 4),
+            "gann_1x1": gann_1x1_map.get(i),
+            "gann_1x2": gann_1x2_map.get(i),
             "sig": sig_level,
+            "liq_sig": liq_sig,
         })
 
     return {
@@ -782,6 +928,7 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
         "momentum_score": momentum_score,
         "expansion_score": vol_data["expansion_score"],
         "scalp_liquidity_score": vol_data["scalp_liquidity_score"],
+        "gann_liquidity_score": liq_data["gann_liquidity_score"],
         "scalp_tag": vol_data["scalp_tag"],
         "scalp_momentum": vol_data["scalp_momentum"],
         "weighted_roc": w_roc,
@@ -811,11 +958,14 @@ def _analyze_stock(symbol: str, market: str, ohlcv: pd.DataFrame, bench_roc21: f
             "has_impulse": active_eval["has_impulse"],
             "is_consolidating": active_eval["is_consolidating"],
             "breakout_confirmed": active_eval["breakout_confirmed"],
+            "liquidity_sweep": liq_data["liquidity_sweep"],
         },
         "full_match": full_match,
         "dpo": dpo_data,
         "roc_breakdown": roc_breakdown,
         "volume_info": vol_data,
+        "gann_info": gann_data,
+        "liquidity_info": liq_data,
         "candles": candles,
     }
 
