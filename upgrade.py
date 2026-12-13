@@ -91,10 +91,10 @@ def intraday(symbol):
         return None
 
 
-def liquid_us(S, original, limit=250):
+def liquid_us(S, original, limit=250, cheap_limit=60):
     S.MAX_US_SYMBOLS = 20000
     pool = [s for s in original() if s != "WFF"]
-    value = {}
+    value, price = {}, {}
     for i in range(0, len(pool), 200):
         chunk = pool[i:i + 200]
         try:
@@ -102,13 +102,17 @@ def liquid_us(S, original, limit=250):
             for s in chunk:
                 if s in raw.columns.get_level_values(0):
                     d = raw[s].dropna()
-                    if len(d) > 10 and d.Close.iloc[-1] >= 2:
+                    if len(d) > 10 and d.Close.iloc[-1] >= 0.1:
                         value[s] = float((d.Close * d.Volume).median())
+                        price[s] = float(d.Close.iloc[-1])
         except Exception as e:
             print("تعذر فحص دفعة:", e)
-    ranked = sorted(value, key=value.get, reverse=True)[:limit]
-    return ranked if len(ranked) >= 50 else [s for s in S.FALLBACK_US_SYMBOLS if s != "WFF"]
-
+    ranked = sorted(value, key=value.get, reverse=True)
+    main = [s for s in ranked if price[s] >= 2][:limit]
+    cheap = [s for s in ranked if price[s] < 2][:cheap_limit]
+    if len(main) < 50:
+        return [s for s in S.FALLBACK_US_SYMBOLS if s != "WFF"]
+    return main + cheap
 
 def run(S):
     us, fetch, analyze = S.get_all_us_symbols, S._fetch_market_data_batched, S._analyze_stock
