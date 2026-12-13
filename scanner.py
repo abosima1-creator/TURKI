@@ -466,7 +466,9 @@ def _compute_gann_and_liquidity(ohlcv: pd.DataFrame, rvol: float) -> Tuple[Dict[
         prev_c = _safe_float(close.iloc[i - 1], c_i)
         tr = max(h_i - l_i, abs(h_i - prev_c), abs(l_i - prev_c))
         tr_sum += tr
-    atr_unit = max(tr_sum / lookback, price_now * 0.0025, 0.005)
+    raw_atr = tr_sum / lookback
+    pct_step = price_now * 0.0035
+    atr_unit = max(min(raw_atr * 0.55, price_now * 0.012), pct_step, 0.002)
 
     start_idx = max(0, n - 60)
     pivot_low_idx = start_idx
