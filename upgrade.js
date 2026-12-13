@@ -159,3 +159,14 @@ bestBtn.textContent = "⭐ أفضل الفرص";
 bestBtn.onclick = () => { onlyBest = !onlyBest; bestBtn.classList.toggle("on", onlyBest); renderAll(); };
 document.querySelector(".cond-toggles").prepend(bestBtn);
 setInterval(() => loadSignals(false), 300000);
+// مسافة فاضية بعد آخر شمعة
+function spaceRight() {
+  setTimeout(() => {
+    const scale = dockedChartInstance?.timeScale();
+    const range = scale?.getVisibleLogicalRange();
+    if (range) scale.setVisibleLogicalRange({ from: range.from, to: range.to + 10 });
+  }, 100);
+}
+const drawChart = renderPinnedChart;
+renderPinnedChart = (...args) => { drawChart(...args); spaceRight(); };
+fitAllCandles = () => { dockedChartInstance?.timeScale().fitContent(); spaceRight(); };
