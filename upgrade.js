@@ -290,3 +290,35 @@ selectPriceChart = (market, symbol) => {
   pickChart(market, symbol);
   if (window.innerWidth <= 760) document.getElementById("dockedChartPanel").scrollIntoView({ behavior: "smooth" });
 };
+// تقييم كل استراتيجية على السوق كامل، ولا تُعتمد الفرصة إلا من استراتيجية رابحة إجمالاً
+let scoredData = null;
+let board = {};
+function scoreStrategies() {
+  if (!payloadData || scoredData === payloadData) return;
+  scoredData = payloadData;
+  board = {};
+  Object.entries(payloadData.markets).forEach(([key, market]) => {
+    const total = (board[key] = {});
+    const all = market.items.flatMap((i) => i.strategies || []);
+    all.forEach((s) => {
+      const t = (total[s.key] ||= { name: s.name, n: 0, r: 0 });
+      t.n += s.trades;
+      t.r += s.avg_r * s.trades;
+    });
+    all.forEach((s) => { s.best = s.best && total[s.key].n >= 30 && total[s.key].r / total[s.key].n > 0.1; });
+  });
+}
+const scorePanel = document.createElement("div");
+scorePanel.className = "filters-panel";
+document.querySelector(".workspace-grid").before(scorePanel);
+const beforeScore = getFilteredItems;
+getFilteredItems = () => {
+  scoreStrategies();
+  scorePanel.textContent = Object.values(board[state.market] || {}).map((t) => {
+    const avg = t.n ? t.r / t.n : 0;
+    const mark = t.n < 30 ? "⚪" : avg > 0.1 ? "🟢" : avg > 0 ? "🟡" : "🔴";
+    return `${mark} ${t.name}: ${avg.toFixed(2)}R من ${t.n} صفقة`;
+  }).join("  |  ");
+  return beforeScore();
+};
+if (payloadData) renderAll();
