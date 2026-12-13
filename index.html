@@ -19,6 +19,7 @@
       --green: #22c55e;
       --red: #ef4444;
       --amber: #f59e0b;
+      --purple: #a855f7;
       --font-scale: 1;
     }
 
@@ -196,6 +197,13 @@
       font-weight: 700;
     }
 
+    .chip-btn.gann-chip.on {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: var(--purple);
+      color: #e9d5ff;
+      font-weight: 700;
+    }
+
     .workspace-grid {
       display: grid;
       grid-template-columns: 1.25fr 1fr;
@@ -220,7 +228,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 980px;
+      min-width: 1060px;
     }
 
     th, td {
@@ -354,6 +362,7 @@
     .neg { color: var(--red); font-weight: 700; }
     .warn { color: var(--amber); font-weight: 700; }
     .hot-liq { color: #facc15; font-weight: 800; }
+    .gann-txt { color: #d8b4fe; font-weight: 700; }
 
     .badge {
       display: inline-block;
@@ -385,6 +394,12 @@
       background: rgba(56, 189, 248, 0.18);
       color: #7dd3fc;
       border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .badge-gann {
+      background: rgba(168, 85, 247, 0.2);
+      color: #e9d5ff;
+      border: 1px solid rgba(168, 85, 247, 0.45);
     }
 
     .badge-calm {
@@ -526,7 +541,7 @@
   <div class="container" id="captureTarget">
     <div class="topbar">
       <div class="brand">
-        <h1>رادار TURKI للزخم والسيولة</h1>
+        <h1>رادار TURKI للزخم والسيولة — جان &amp; السيولة</h1>
         <p id="lastUpdatedText">جاري تحميل بيانات signals.json...</p>
       </div>
 
@@ -576,6 +591,7 @@
       <div class="cond-toggles">
         <button id="btnSetupActive" class="chip-btn setup-chip" onclick="toggleSetupFilter()">فرص الزخم والدمج</button>
         <button id="btnScalpFilter" class="chip-btn scalp-chip" onclick="toggleScalpFilter()">إشارات السكالب والسيولة</button>
+        <button id="btnGannFilter" class="chip-btn gann-chip" onclick="toggleGannFilter()">توافق جان والسيولة</button>
         <button id="btnFullMatch" class="chip-btn" onclick="toggleFullMatch()">تطابق كامل فقط</button>
         <button id="cond-ma50_breakout" class="chip-btn" onclick="toggleCond('ma50_breakout')">اختراق MA50</button>
         <button id="cond-ma_cross" class="chip-btn" onclick="toggleCond('ma_cross')">MA50 &gt; MA200</button>
@@ -588,6 +604,7 @@
         <input type="text" id="searchInput" placeholder="بحث بالرمز..." oninput="renderAll()" />
         <select id="sortSelect" onchange="changeSort(this.value)">
           <option value="setup_score">ترتيب: نقاط الزخم والدمج</option>
+          <option value="gann_liquidity_score">ترتيب: نقاط جان والسيولة</option>
           <option value="scalp_liquidity_score">ترتيب: السكالب والسيولة</option>
           <option value="momentum_score">ترتيب: نقاط الزخم الكمي</option>
           <option value="expansion_score">ترتيب: زخم التوسع</option>
@@ -609,7 +626,7 @@
               <th>التغير %</th>
               <th>مرحلة النمط</th>
               <th>نقاط النمط</th>
-              <th>سكالب/سيولة</th>
+              <th>جان/سيولة</th>
               <th>إشارة السكالب</th>
               <th>RVOL</th>
               <th>RS</th>
@@ -628,14 +645,19 @@
         <div class="docked-chart-head">
           <div class="docked-chart-toprow">
             <span class="docked-chart-title" id="dockedChartTitle">الشارت المباشر: اختر سعراً من الجدول</span>
-            <button onclick="fitAllCandles()" title="إظهار جميع الشموع">كل الشموع</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="btnShowGannOverlay" class="active" onclick="toggleGannOverlay()" title="إظهار أو إخفاء زوايا ودورات جان والسيولة">زوايا جان والسيولة</button>
+              <button onclick="fitAllCandles()" title="إظهار جميع الشموع">كل الشموع</button>
+            </div>
           </div>
           <span class="docked-chart-hint" id="dockedChartStats">ثابت — لا يتغير إلا بالضغط على السعر</span>
           <div class="legend-bar">
             <span class="legend-item"><span class="swatch" style="background:#38bdf8;"></span> MA50</span>
             <span class="legend-item"><span class="swatch" style="background:#f59e0b;"></span> MA200</span>
-            <span class="legend-item" style="color:#4ade80;">▲ زخم = اختراق MA50 + RSI&gt;50 + MACD + سيولة</span>
-            <span class="legend-item" style="color:#facc15;">▲ انفجار = تطابق كامل + اندفاع حجم</span>
+            <span class="legend-item"><span class="swatch" style="background:#c084fc;"></span> زاوية جان 1x1 / 1x2</span>
+            <span class="legend-item"><span class="swatch" style="background:#facc15;"></span> سيولة عليا / دنيا</span>
+            <span class="legend-item" style="color:#4ade80;">▲ زخم</span>
+            <span class="legend-item" style="color:#facc15;">▲ انفجار / دورة جان</span>
           </div>
         </div>
         <div id="dockedChartContainer"></div>
@@ -662,9 +684,11 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "TURKI_RADAR_STATE_V5";
+    const STORAGE_KEY = "TURKI_RADAR_STATE_V6_GANN_LIQ";
     let payloadData = null;
     let dockedChartInstance = null;
+
+    const GANN_CYCLES = [21, 34, 55, 89, 144];
 
     const defaultState = {
       market: "US",
@@ -673,6 +697,8 @@
       setupOnly: false,
       fullMatchOnly: false,
       scalpOnly: false,
+      gannOnly: false,
+      showGannOverlay: true,
       sortBy: "setup_score",
       search: "",
       notes: "",
@@ -697,6 +723,7 @@
           ...structuredClone(defaultState),
           ...parsed,
           radarMode: parsed.radarMode === "intraday" ? "intraday" : "daily",
+          showGannOverlay: parsed.showGannOverlay !== false,
           conditions: {
             ...defaultState.conditions,
             ...(parsed.conditions || {})
@@ -736,6 +763,135 @@
         stop_loss: 0,
         target_1: 0,
         reason: ""
+      };
+    }
+
+    /**
+     * حساب زوايا ودورات جان ومستويات السيولة من بيانات الشموع
+     */
+    function computeGannAndLiquidity(item) {
+      const candles = Array.isArray(item?.candles) ? item.candles : [];
+      const rvol = Number(item?.volume_info?.rvol ?? 1);
+      const price = Number(item?.price ?? 0);
+
+      if (candles.length < 8) {
+        const liqScore = Math.min(100, Math.round(rvol * 35 + (item?.momentum_score || 0) * 0.4));
+        return {
+          pivotLowIdx: 0,
+          pivotLowPrice: price,
+          pivotHighIdx: 0,
+          pivotHighPrice: price,
+          liqHigh: price,
+          liqLow: price,
+          atrUnit: Math.max(price * 0.005, 0.01),
+          angle1x1Last: price,
+          angle1x2Last: price,
+          gannZone: "توازن",
+          activeCycle: null,
+          cycleBarsLeft: null,
+          liquiditySweep: false,
+          gannLiquidityScore: liqScore
+        };
+      }
+
+      // حساب متوسط مدى الشمعة (ATR مبسط) كوحدة سعر لكل شمعة لزاوية 1x1
+      const lookback = Math.min(20, candles.length - 1);
+      let trSum = 0;
+      for (let i = candles.length - lookback; i < candles.length; i++) {
+        const c = candles[i];
+        const prevC = candles[i - 1]?.close ?? c.open;
+        const tr = Math.max(
+          c.high - c.low,
+          Math.abs(c.high - prevC),
+          Math.abs(c.low - prevC)
+        );
+        trSum += tr;
+      }
+      const atrUnit = Math.max(trSum / lookback, price * 0.0025, 0.005);
+
+      // إيجاد آخر قاع محوري وقمة محورية في آخر 60 شمعة
+      const startIdx = Math.max(0, candles.length - 60);
+      let pivotLowIdx = startIdx;
+      let pivotLowPrice = candles[startIdx].low;
+      let pivotHighIdx = startIdx;
+      let pivotHighPrice = candles[startIdx].high;
+
+      for (let i = startIdx; i < candles.length; i++) {
+        if (candles[i].low <= pivotLowPrice) {
+          pivotLowPrice = candles[i].low;
+          pivotLowIdx = i;
+        }
+        if (candles[i].high >= pivotHighPrice) {
+          pivotHighPrice = candles[i].high;
+          pivotHighIdx = i;
+        }
+      }
+
+      // مستويات السيولة الرئيسية (أعلى قمة وأدنى قاع في آخر 30 شمعة)
+      const liqStart = Math.max(0, candles.length - 30);
+      let liqHigh = candles[liqStart].high;
+      let liqLow = candles[liqStart].low;
+      for (let i = liqStart; i < candles.length - 1; i++) {
+        if (candles[i].high > liqHigh) liqHigh = candles[i].high;
+        if (candles[i].low < liqLow) liqLow = candles[i].low;
+      }
+
+      const lastCandle = candles[candles.length - 1];
+      const barsSinceLow = (candles.length - 1) - pivotLowIdx;
+      const angle1x1Last = Number((pivotLowPrice + barsSinceLow * atrUnit).toFixed(4));
+      const angle1x2Last = Number((pivotLowPrice + barsSinceLow * (atrUnit * 0.5)).toFixed(4));
+
+      // تحديد موقع السعر بالنسبة لزاوية جان 1x1
+      let gannZone = "تحت 1x1";
+      if (lastCandle.close >= angle1x1Last) {
+        gannZone = "فوق 1x1 (صاعد)";
+      } else if (lastCandle.close >= angle1x2Last) {
+        gannZone = "بين 1x2 و 1x1";
+      }
+
+      // فحص دورات جان الزمنية من القاع المحوري
+      let activeCycle = null;
+      let cycleBarsLeft = null;
+      for (const cyc of GANN_CYCLES) {
+        const diff = Math.abs(barsSinceLow - cyc);
+        if (diff <= 2) {
+          activeCycle = cyc;
+          cycleBarsLeft = 0;
+          break;
+        }
+        if (barsSinceLow < cyc && (cycleBarsLeft === null || cyc - barsSinceLow < cycleBarsLeft)) {
+          activeCycle = cyc;
+          cycleBarsLeft = cyc - barsSinceLow;
+        }
+      }
+
+      // كشف اختراق/سحب السيولة (Liquidity Sweep / Breakout)
+      const liquiditySweep = lastCandle.high > liqHigh || (lastCandle.low < liqLow && lastCandle.close > liqLow);
+
+      let score = 35;
+      if (lastCandle.close >= angle1x1Last) score += 25;
+      else if (lastCandle.close >= angle1x2Last) score += 15;
+      if (rvol >= 1.5) score += 20;
+      else if (rvol >= 1.15) score += 10;
+      if (liquiditySweep) score += 12;
+      if (cycleBarsLeft !== null && cycleBarsLeft <= 3) score += 8;
+      const gannLiquidityScore = Math.min(100, score);
+
+      return {
+        pivotLowIdx,
+        pivotLowPrice,
+        pivotHighIdx,
+        pivotHighPrice,
+        liqHigh,
+        liqLow,
+        atrUnit,
+        angle1x1Last,
+        angle1x2Last,
+        gannZone,
+        activeCycle,
+        cycleBarsLeft,
+        liquiditySweep,
+        gannLiquidityScore
       };
     }
 
@@ -794,6 +950,20 @@
       renderAll();
     }
 
+    function toggleGannFilter() {
+      state.gannOnly = !state.gannOnly;
+      saveState();
+      syncControlsUI();
+      renderAll();
+    }
+
+    function toggleGannOverlay() {
+      state.showGannOverlay = !state.showGannOverlay;
+      saveState();
+      syncControlsUI();
+      renderPinnedChart(true);
+    }
+
     function toggleFullMatch() {
       state.fullMatchOnly = !state.fullMatchOnly;
       saveState();
@@ -827,7 +997,9 @@
       document.getElementById("modeDaily").classList.toggle("active", state.radarMode === "daily");
       document.getElementById("btnSetupActive").classList.toggle("on", state.setupOnly);
       document.getElementById("btnScalpFilter").classList.toggle("on", state.scalpOnly);
+      document.getElementById("btnGannFilter").classList.toggle("on", state.gannOnly);
       document.getElementById("btnFullMatch").classList.toggle("on", state.fullMatchOnly);
+      document.getElementById("btnShowGannOverlay").classList.toggle("active", state.showGannOverlay);
       document.getElementById("sortSelect").value = state.sortBy;
       document.getElementById("searchInput").value = state.search || "";
       document.getElementById("sessionNotes").value = state.notes || "";
@@ -882,8 +1054,10 @@
       const filtered = rawItems.filter((item) => {
         if (q && !item.symbol.toUpperCase().includes(q)) return false;
         const me = getModeEval(item);
+        const gl = computeGannAndLiquidity(item);
         if (state.setupOnly && me.stage === "NEUTRAL") return false;
         if (state.scalpOnly && item.scalp_tag === "هادئ") return false;
+        if (state.gannOnly && gl.gannLiquidityScore < 65) return false;
         if (state.fullMatchOnly && !item.full_match) return false;
 
         for (const [condKey, active] of Object.entries(state.conditions)) {
@@ -898,12 +1072,21 @@
       filtered.sort((a, b) => {
         const ma = getModeEval(a);
         const mb = getModeEval(b);
+        const gla = computeGannAndLiquidity(a);
+        const glb = computeGannAndLiquidity(b);
+
         const va = sortKey === "rvol"
           ? (a.volume_info?.rvol ?? 0)
-          : (sortKey === "setup_score" ? (ma.score ?? 0) : (a[sortKey] ?? 0));
+          : (sortKey === "setup_score"
+            ? (ma.score ?? 0)
+            : (sortKey === "gann_liquidity_score" ? gla.gannLiquidityScore : (a[sortKey] ?? 0)));
+
         const vb = sortKey === "rvol"
           ? (b.volume_info?.rvol ?? 0)
-          : (sortKey === "setup_score" ? (mb.score ?? 0) : (b[sortKey] ?? 0));
+          : (sortKey === "setup_score"
+            ? (mb.score ?? 0)
+            : (sortKey === "gann_liquidity_score" ? glb.gannLiquidityScore : (b[sortKey] ?? 0)));
+
         return vb - va;
       });
 
@@ -985,12 +1168,12 @@
 
       tbody.innerHTML = items.map((item, idx) => {
         const me = getModeEval(item);
+        const gl = computeGannAndLiquidity(item);
         const chgCls = item.change_pct >= 0 ? "pos" : "neg";
         const chgSign = item.change_pct >= 0 ? "+" : "";
         const rsCls = item.rel_strength >= 0 ? "pos" : "neg";
         const rsSign = item.rel_strength >= 0 ? "+" : "";
         const rvol = item.volume_info?.rvol ?? 1;
-        const scalpScore = item.scalp_liquidity_score ?? item.expansion_score ?? 0;
         const scalpTag = item.scalp_tag || "هادئ";
         const isPinned = pinnedSym === item.symbol && pinnedMkt === state.market;
         const rowCls = (scalpTag !== "هادئ" || me.stage !== "NEUTRAL") ? "scalp-highlight" : "";
@@ -1017,7 +1200,7 @@
             <td class="${chgCls}">${chgSign}${item.change_pct}%</td>
             <td>${renderStageBadge(me)}</td>
             <td><strong>${me.score ?? 0}</strong></td>
-            <td>${scalpScore}</td>
+            <td class="gann-txt" title="زاوية جان: ${gl.gannZone} | سيولة عليا: ${gl.liqHigh} | دنيا: ${gl.liqLow}">${gl.gannLiquidityScore}</td>
             <td>${renderScalpBadge(scalpTag)}</td>
             <td class="${rvolCls}">${rvol.toFixed(2)}x</td>
             <td class="${rsCls}">${rsSign}${item.rel_strength}%</td>
@@ -1058,11 +1241,14 @@
       }
 
       const me = getModeEval(item);
+      const gl = computeGannAndLiquidity(item);
       const rawCandles = item.candles || [];
       const sign = item.change_pct >= 0 ? "+" : "";
       const rvol = (item.volume_info?.rvol ?? 1).toFixed(2);
-      titleEl.textContent = `${item.symbol} (${market}) — السعر: ${item.price} (${sign}${item.change_pct}%) [${me.mode_label}: ${me.stage_ar}]`;
-      statsEl.textContent = `نقاط النمط: ${me.score ?? 0} | اندفاع: +${me.impulse_pct ?? 0}% | وقف: ${me.stop_loss ?? "—"} | هدف 1: ${me.target_1 ?? "—"} | RVOL: ${rvol}x`;
+      const cycTxt = gl.activeCycle ? `دورة جان ${gl.activeCycle} (${gl.cycleBarsLeft === 0 ? "محطة زمنية!" : `متبقي ${gl.cycleBarsLeft}`})` : "—";
+
+      titleEl.textContent = `${item.symbol} (${market}) — السعر: ${item.price} (${sign}${item.change_pct}%) [${gl.gannZone}]`;
+      statsEl.textContent = `نقاط النمط: ${me.score ?? 0} | جان/سيولة: ${gl.gannLiquidityScore} | ${cycTxt} | سيولة: ${gl.liqLow} - ${gl.liqHigh} | RVOL: ${rvol}x`;
 
       const candles = rawCandles.map((c) => ({
         time: c.time,
@@ -1090,7 +1276,7 @@
           text: c.sig === 2 ? "انفجار" : "زخم"
         }));
 
-      if (candles.length > 0 && (item.full_match || item.volume_info?.liquidity_spike || me.breakout_confirmed)) {
+      if (candles.length > 0 && (item.full_match || item.volume_info?.liquidity_spike || me.breakout_confirmed || gl.liquiditySweep)) {
         const lastTime = candles[candles.length - 1].time;
         if (!markers.some((m) => m.time === lastTime)) {
           markers.push({
@@ -1098,8 +1284,27 @@
             position: "belowBar",
             color: "#facc15",
             shape: "arrowUp",
-            text: me.breakout_confirmed ? "اختراق" : (item.volume_info?.liquidity_spike ? "سيولة" : "تطابق")
+            text: gl.liquiditySweep ? "سيولة" : (me.breakout_confirmed ? "اختراق" : "تطابق")
           });
+        }
+      }
+
+      if (state.showGannOverlay && candles.length > 4) {
+        // علامة دورة جان الزمنية على الشارت إن وُجدت
+        for (const cyc of GANN_CYCLES) {
+          const targetIdx = gl.pivotLowIdx + cyc;
+          if (targetIdx >= 0 && targetIdx < candles.length) {
+            const tTime = candles[targetIdx].time;
+            if (!markers.some((m) => m.time === tTime)) {
+              markers.push({
+                time: tTime,
+                position: "aboveBar",
+                color: "#c084fc",
+                shape: "circle",
+                text: `G${cyc}`
+              });
+            }
+          }
         }
       }
 
@@ -1162,6 +1367,66 @@
           ma200Series.setData(ma200Data);
         }
 
+        if (state.showGannOverlay && candles.length > 5) {
+          // زاوية جان 1x1 الصاعدة من القاع المحوري
+          const gann1x1Series = dockedChartInstance.addLineSeries({
+            color: "#c084fc",
+            lineWidth: 2,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineVisible: false
+          });
+          const gann1x1Pts = [];
+          for (let i = gl.pivotLowIdx; i < candles.length; i++) {
+            gann1x1Pts.push({
+              time: candles[i].time,
+              value: Number((gl.pivotLowPrice + (i - gl.pivotLowIdx) * gl.atrUnit).toFixed(4))
+            });
+          }
+          gann1x1Series.setData(gann1x1Pts);
+
+          // زاوية جان 1x2 الصاعدة من القاع المحوري
+          const gann1x2Series = dockedChartInstance.addLineSeries({
+            color: "#a855f7",
+            lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.Dotted,
+            priceLineVisible: false
+          });
+          const gann1x2Pts = [];
+          for (let i = gl.pivotLowIdx; i < candles.length; i++) {
+            gann1x2Pts.push({
+              time: candles[i].time,
+              value: Number((gl.pivotLowPrice + (i - gl.pivotLowIdx) * (gl.atrUnit * 0.5)).toFixed(4))
+            });
+          }
+          gann1x2Series.setData(gann1x2Pts);
+
+          // مستويات السيولة العليا والدنيا
+          const liqHighSeries = dockedChartInstance.addLineSeries({
+            color: "#facc15",
+            lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.LargeDashed,
+            title: "سيولة عليا",
+            priceLineVisible: false
+          });
+          const liqLowSeries = dockedChartInstance.addLineSeries({
+            color: "#2dd4bf",
+            lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.LargeDashed,
+            title: "سيولة دنيا",
+            priceLineVisible: false
+          });
+
+          const liqStart = Math.max(0, candles.length - 30);
+          const liqHighPts = [];
+          const liqLowPts = [];
+          for (let i = liqStart; i < candles.length; i++) {
+            liqHighPts.push({ time: candles[i].time, value: gl.liqHigh });
+            liqLowPts.push({ time: candles[i].time, value: gl.liqLow });
+          }
+          liqHighSeries.setData(liqHighPts);
+          liqLowSeries.setData(liqLowPts);
+        }
+
         dockedChartInstance.timeScale().fitContent();
 
         if (notify) showToast(`تم عرض شارت ${item.symbol} (${candles.length} شمعة)`);
@@ -1176,18 +1441,18 @@
       if (!item) return;
 
       const me = getModeEval(item);
+      const gl = computeGannAndLiquidity(item);
       document.getElementById("infoTitle").textContent = `تفاصيل وتحليل: ${item.symbol} (${market}) — ${me.mode_label}`;
-      const dpo = item.dpo || {};
       const roc = item.roc_breakdown || {};
       const vol = item.volume_info || {};
 
       const cards = [
         ["السعر الحالي", `${item.price} (${item.change_pct >= 0 ? "+" : ""}${item.change_pct}%)`],
         ["مرحلة النمط", `${me.stage_ar} (${me.score ?? 0}/100)`],
+        ["نقاط جان والسيولة", `${gl.gannLiquidityScore}/100 (${gl.gannZone})`],
+        ["مستويات السيولة", `عليا: ${gl.liqHigh} | دنيا: ${gl.liqLow}`],
         ["الزخم الأولي", `+${me.impulse_pct ?? 0}% (شموع صاعدة ${me.up_ratio ?? 0}%)`],
-        ["الدمج وحجم القاعدة", `مدى ${me.cons_range_pct ?? 0}% | حجم ${me.cons_vol_ratio ?? 1}x`],
         ["الوقف والهدف الأول", `وقف: ${me.stop_loss ?? "—"} | هدف: ${me.target_1 ?? "—"}`],
-        ["سكالب / سيولة", `${item.scalp_liquidity_score ?? item.expansion_score} / 100 (${item.scalp_tag || "هادئ"})`],
         ["القوة النسبية (RS)", `${item.rel_strength >= 0 ? "+" : ""}${item.rel_strength}%`],
         ["حجم التداول RVOL", `${vol.rvol ?? 1}x | مقابل السابق: ${vol.vol_vs_prev ?? 1}x`]
       ];
@@ -1199,8 +1464,12 @@
         </div>
       `).join("");
 
+      const cycInfo = gl.activeCycle
+        ? `دورة جان ${gl.activeCycle} (${gl.cycleBarsLeft === 0 ? "وصلت" : `بعد ${gl.cycleBarsLeft} شمعة`})`
+        : "لا توجد دورة قريبة";
+
       document.getElementById("infoExtra").textContent =
-        `${me.reason || ""} — تفصيل ROC: 260d=${roc.roc260 ?? 0}% | 130d=${roc.roc130 ?? 0}% | 65d=${roc.roc65 ?? 0}% | 21d=${roc.roc21 ?? 0}% — MA50: ${item.ma50} | MA200: ${item.ma200} | RSI14: ${item.rsi14}`;
+        `${me.reason || ""} — جان: زاوية 1x1=${gl.angle1x1Last} | ${cycInfo} — ROC: 260d=${roc.roc260 ?? 0}% | 130d=${roc.roc130 ?? 0}% | 65d=${roc.roc65 ?? 0}% | 21d=${roc.roc21 ?? 0}% — MA50: ${item.ma50} | MA200: ${item.ma200} | RSI14: ${item.rsi14}`;
 
       document.getElementById("infoModal").classList.add("open");
     }
