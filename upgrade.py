@@ -109,7 +109,7 @@ def run(S):
             item["intraday"] = intraday(symbol)
         return item
 
-        from pathlib import Path
+    from pathlib import Path
     path = Path(__file__).with_name("watchlist.txt")
     words = path.read_text(encoding="utf-8-sig").upper().split() if path.exists() else []
     mine = [w + ".SR" if w.isdigit() else w for w in words]
