@@ -200,3 +200,93 @@ openStockInfo = (market, idx) => {
   const extra = document.getElementById("infoExtra");
   extra.textContent = extra.textContent.replace(/جان:.*?(?=ROC)/, "");
 };
+
+// أسماء الشركات، المفضلة، وتخطيط مناسب للكمبيوتر والجوال
+const layout = document.createElement("style");
+layout.textContent = `
+.company{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;font-size:.75rem;color:var(--muted);direction:ltr;text-align:right}
+@media (min-width:1181px){
+ .workspace-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ .table-wrap{max-height:calc(100vh - 24px)} .table-wrap table{min-width:0} th,td{padding:8px 6px}
+ #dockedChartContainer{height:calc(100vh - 250px)!important;min-height:440px}
+}
+@media (min-width:1181px) and (max-width:1700px){.table-wrap :is(th,td):nth-child(n+9):not([colspan]){display:none}}
+@media (max-width:760px){
+ body{padding:6px} .summary-grid{grid-template-columns:1fr 1fr}
+ .cond-toggles{flex-wrap:nowrap;overflow-x:auto;max-width:100%} .cond-toggles button{white-space:nowrap}
+ #dockedChartPanel{order:-1;position:static;padding:8px} #dockedChartContainer{height:62vh!important}
+ .table-wrap{max-height:none} .table-wrap table{min-width:0} .table-wrap thead{display:none}
+ .table-wrap tr{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:4px;align-items:center;border-bottom:1px solid var(--border);padding:8px}
+ .table-wrap td{border:0;padding:0;white-space:normal}
+ .table-wrap td:nth-child(n+5):not(:nth-child(7)):not(:nth-child(8)):not([colspan]){display:none}
+ .table-wrap td[colspan]{grid-column:1/-1} .company{max-width:40vw}
+}`;
+document.head.append(layout);
+
+const nameOf = (symbol) => findStockInPayload(state.market, symbol)?.name || "";
+const drawTable = renderTable;
+renderTable = (items) => {
+  drawTable(items);
+  document.querySelectorAll("#signalsBody .sym-btn").forEach((b) => {
+    const small = document.createElement("span");
+    small.className = "company";
+    small.textContent = nameOf(b.textContent);
+    b.after(small);
+  });
+};
+
+let favs = [];
+try { favs = JSON.parse(localStorage.getItem("turkiFavs")) || []; } catch {}
+let onlyFavs = false;
+const beforeSearch = getFilteredItems;
+getFilteredItems = () => {
+  const input = document.getElementById("searchInput");
+  const typed = input.value;
+  const q = typed.trim().toUpperCase();
+  input.value = "";
+  const items = beforeSearch();
+  input.value = typed;
+  state.search = typed;
+  saveState();
+  return items.filter((i) => (!q || i.symbol.includes(q) || (i.name || "").toUpperCase().includes(q))
+    && (!onlyFavs || favs.includes(i.symbol)));
+};
+document.getElementById("searchInput").placeholder = "بحث بالرمز أو الاسم...";
+const favFilter = document.createElement("button");
+favFilter.className = "chip-btn";
+favFilter.textContent = "♥ مفضلتي";
+favFilter.onclick = () => { onlyFavs = !onlyFavs; favFilter.classList.toggle("on", onlyFavs); renderAll(); };
+document.querySelector(".cond-toggles").prepend(favFilter);
+
+const info = document.createElement("div");
+info.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px";
+const label = document.createElement("span");
+const heart = document.createElement("button");
+info.append(label, heart);
+document.querySelector(".docked-chart-head").prepend(info);
+function fitChart() {
+  const box = document.getElementById("dockedChartContainer");
+  dockedChartInstance?.applyOptions({ width: box.clientWidth, height: box.clientHeight });
+}
+const drawAll = renderPinnedChart;
+renderPinnedChart = (...args) => {
+  drawAll(...args);
+  const pin = state.pinnedChart;
+  const item = pin && findStockInPayload(pin.market, pin.symbol);
+  label.textContent = item ? `${item.name || item.symbol} — قوة نسبية ${item.rs_rank ?? "—"}/100` : "";
+  heart.hidden = !item;
+  heart.textContent = item && favs.includes(item.symbol) ? "♥ في المفضلة" : "♡ أضف للمفضلة";
+  heart.onclick = () => {
+    favs = favs.includes(item.symbol) ? favs.filter((s) => s !== item.symbol) : [...favs, item.symbol];
+    try { localStorage.setItem("turkiFavs", JSON.stringify(favs)); } catch {}
+    renderAll();
+    renderPinnedChart();
+  };
+  fitChart();
+};
+window.addEventListener("resize", fitChart);
+const pickChart = selectPriceChart;
+selectPriceChart = (market, symbol) => {
+  pickChart(market, symbol);
+  if (window.innerWidth <= 760) document.getElementById("dockedChartPanel").scrollIntoView({ behavior: "smooth" });
+};

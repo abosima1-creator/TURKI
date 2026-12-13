@@ -1,4 +1,6 @@
 """ترقية رادار TURKI: اختيار بالسيولة، بيانات سنتين، 3 استراتيجيات مع اختبار تاريخي، وفاصل 15 دقيقة."""
+import json
+
 import pandas as pd
 import yfinance as yf
 
@@ -54,6 +56,7 @@ def backtest(d, sig, atr, hold=10, cost=0.002):
                 break
             if h[j] >= entry + risk:  # بعد ربح 1R يُنقل الوقف للدخول من الشمعة التالية
                 stop = max(stop, entry)
+            stop = max(stop, c[j] - 2 * a[i])  # وقف متحرك: الإغلاق ناقص 2 ATR
             j += 1
         if exit_price is None:
             if i + hold >= len(d):
@@ -126,6 +129,55 @@ def liquid_us(S, original, limit=250, cheap_limit=60):
         return [s for s in S.FALLBACK_US_SYMBOLS if s != "WFF"]
     return list(dict.fromkeys(main + cheap + sorted(surge, key=surge.get, reverse=True)[:40]))
 
+def read_items(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"markets": {}}
+
+
+def us_names(S):
+    names = {}
+    for file in ("nasdaqlisted", "otherlisted"):
+        try:
+            text = S._fetch_text_url(f"https://www.nasdaqtrader.com/dynamic/SymDir/{file}.txt")
+            for line in text.splitlines()[1:]:
+                parts = line.split("|")
+                if len(parts) > 2:
+                    names[parts[0]] = parts[1].split(" - ")[0].replace(" Common Stock", "").strip()
+        except Exception as e:
+            print("تعذر جلب الأسماء:", e)
+    return names
+
+
+def enrich(S, path, old):
+    """اسم الشركة وترتيب القوة النسبية، ثم تحديد أفضل الفرص."""
+    data = read_items(path)
+    known = {i["symbol"]: i["name"] for m in old["markets"].values() for i in m["items"] if i.get("name")}
+    known.update(us_names(S))
+    fails = 0
+    for market in data["markets"].values():
+        items = market["items"]
+        moves = pd.Series({i["symbol"]: (i["candles"][-1]["close"] / i["candles"][-64:][0]["close"] - 1)
+                           for i in items if i.get("candles")})
+        rank = (moves.rank(pct=True) * 100).round()
+        for item in items:
+            symbol = item["symbol"]
+            if symbol not in known and fails < 10:
+                try:
+                    known[symbol] = yf.Ticker(symbol).info["longName"]
+                    fails = 0
+                except Exception:
+                    fails += 1
+            item["name"] = known.get(symbol, "")
+            item["rs_rank"] = int(rank.get(symbol, 0))
+            for x in item.get("strategies", []):
+                x["best"] = bool(x["active"] and x["trades"] >= 5 and x["avg_r"] > 0.2 and item["rs_rank"] >= 70)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def run(S):
     us, fetch, analyze = S.get_all_us_symbols, S._fetch_market_data_batched, S._analyze_stock
 
@@ -164,4 +216,7 @@ def run(S):
         [s for s in mine if s.endswith(".SR")] + sa()))
     S._fetch_market_data_batched = lambda symbols, fallback, period="2y": fetch(symbols, fallback, "2y")
     S._analyze_stock = analyze_more
+    path = Path(S.__file__).with_name("signals.json")
+    old = read_items(path)
     S.main()
+    enrich(S, path, old)
