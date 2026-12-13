@@ -1061,4 +1061,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys, upgrade; upgrade.run(sys.modules[__name__])
