@@ -164,7 +164,7 @@ function spaceRight() {
   setTimeout(() => {
     const scale = dockedChartInstance?.timeScale();
     const range = scale?.getVisibleLogicalRange();
-    if (range) scale.setVisibleLogicalRange({ from: range.from, to: range.to + 10 });
+    if (range) scale.setVisibleLogicalRange({ from: range.from, to: range.to + 15 });
   }, 100);
 }
 const drawChart = renderPinnedChart;
