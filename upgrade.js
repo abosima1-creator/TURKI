@@ -9,24 +9,102 @@ stratBtn.textContent = "إشارة استراتيجية الآن";
 stratBtn.onclick = () => { onlyActive = !onlyActive; stratBtn.classList.toggle("on", onlyActive); renderAll(); };
 document.querySelector(".cond-toggles").prepend(stratBtn);
 
+let tf = "D", liveTV = true, shownTV = "";
+const bar = document.createElement("div");
+bar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px";
+document.getElementById("dockedChartContainer").before(bar);
+const addButton = (text, on, click) => {
+  const b = document.createElement("button");
+  b.textContent = text;
+  if (on) b.className = "active";
+  b.onclick = click;
+  bar.append(b);
+};
+function weekly(rows) {
+  const weeks = new Map();
+  rows.forEach((r) => {
+    const day = new Date(r.time + "T00:00:00Z");
+    day.setUTCDate(day.getUTCDate() - day.getUTCDay());
+    const key = day.toISOString().slice(0, 10);
+    const w = weeks.get(key);
+    if (!w) weeks.set(key, { time: key, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume });
+    else Object.assign(w, { high: Math.max(w.high, r.high), low: Math.min(w.low, r.low), close: r.close, volume: w.volume + r.volume });
+  });
+  return [...weeks.values()];
+}
+function hourly(rows) {
+  const hours = new Map();
+  rows.forEach((r) => {
+    const key = r.time - (r.time % 3600);
+    const h = hours.get(key);
+    if (!h) hours.set(key, { ...r, time: key });
+    else Object.assign(h, { high: Math.max(h.high, r.high), low: Math.min(h.low, r.low), close: r.close, volume: h.volume + r.volume });
+  });
+  return [...hours.values()];
+}
+function sizing(s) {
+  const money = Number(localStorage.getItem("turkiCapital")) || 0;
+  if (!money) return "";
+  const risk = s.entry - s.stop;
+  const qty = Math.max(0, Math.floor(Math.min((money * 0.01) / risk, money / s.entry)));
+  return `الكمية بمخاطرة 1% من رأس المال: ${qty} سهم`;
+}
+
 renderPinnedChart = function () {
   const box = document.getElementById("dockedChartContainer");
   const title = document.getElementById("dockedChartTitle");
   const stats = document.getElementById("dockedChartStats");
   const pin = state.pinnedChart;
   const item = pin && findStockInPayload(pin.market, pin.symbol);
+  const us = pin?.market === "US";
+  const tvSymbol = item && (us ? item.symbol.replace("-", ".") : "TADAWUL:" + item.symbol.replace(".SR", ""));
+  bar.innerHTML = "";
+  if (item && us) {
+    addButton("مباشر (TradingView)", liveTV, () => { liveTV = true; renderPinnedChart(); });
+    addButton("شارت الرادار", !liveTV, () => { liveTV = false; renderPinnedChart(); });
+  }
+  if (item && !(us && liveTV)) {
+    const frames = [["D", "يوم"], ["W", "أسبوع"]];
+    if (item.intraday?.candles) frames.unshift(["15", "15 دقيقة"], ["60", "ساعة"]);
+    if (!frames.some(([k]) => k === tf)) tf = "D";
+    frames.forEach(([k, t]) => addButton(t, tf === k, () => { tf = k; renderPinnedChart(); }));
+    addButton("فتح في TradingView", false, () => window.open("https://www.tradingview.com/chart/?symbol=" + tvSymbol, "_blank"));
+  }
+  if (item) addButton("رأس المال", false, () => {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.placeholder = "اكتب المبلغ ثم Enter";
+    input.onchange = () => { localStorage.setItem("turkiCapital", input.value.replace(/[^0-9.]/g, "")); renderPinnedChart(); };
+    bar.append(input);
+    input.focus();
+  });
   if (dockedChartInstance) { dockedChartInstance.remove(); dockedChartInstance = null; }
+  if (item && us && liveTV) {
+    box.style.height = (window.innerWidth < 700 ? 420 : 600) + "px";
+    if (shownTV !== tvSymbol || !box.querySelector("iframe")) {
+      shownTV = tvSymbol;
+      box.innerHTML = `<iframe style="width:100%;height:100%;border:0" allowfullscreen src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}&interval=15&theme=dark&locale=ar&timezone=Asia%2FRiyadh&hidesidetoolbar=0&withdateranges=1&allow_symbol_change=0"></iframe>`;
+    }
+    title.textContent = item.symbol + " — شارت مباشر";
+    stats.style.whiteSpace = "pre-line";
+    stats.textContent = (item.strategies || []).filter((s) => s.active)
+      .map((s) => `✅ ${s.name}: دخول ${s.entry}، وقف ${s.stop}، هدف ${s.target}. ${sizing(s)}`).join("\n") || "لا توجد إشارة استراتيجية الآن";
+    return;
+  }
   box.innerHTML = "";
   if (!item || !window.LightweightCharts) {
     title.textContent = "اضغط على سعر سهم لعرض الشارت";
     stats.textContent = "";
     return;
   }
-  const rows = item.candles || [];
+  const daily = item.candles || [];
+  const rows = tf === "W" ? weekly(daily) : tf === "15" ? item.intraday.candles : tf === "60" ? hourly(item.intraday.candles) : daily;
   const height = window.innerWidth < 700 ? 400 : 540;
   box.style.height = height + "px";
   box.style.direction = "ltr";
   const chart = dockedChartInstance = LightweightCharts.createChart(box, {
+    timeScale: { timeVisible: tf === "15" || tf === "60" },
     width: box.clientWidth, height,
     layout: { background: { color: "#0b1120" }, textColor: "#cbd5e1" },
     grid: { vertLines: { color: "#172033" }, horzLines: { color: "#172033" } },
@@ -52,7 +130,7 @@ renderPinnedChart = function () {
     time: r.time, position: "belowBar", shape: "arrowUp", color: "#facc15", text: short[r.st[0]]
   })));
   const live = (item.strategies || []).find((s) => s.active);
-  if (live) {
+  if (live && tf === "D") {
     [["دخول", live.entry, "#38bdf8"], ["وقف", live.stop, "#ef4444"], ["هدف", live.target, "#22c55e"]]
       .forEach(([t, price, color]) => candles.createPriceLine({ price, color, title: t, lineStyle: 2 }));
   }
@@ -60,6 +138,7 @@ renderPinnedChart = function () {
     `${s.active ? "✅" : "▫️"} ${s.name}: ${s.trades} صفقة، نجاح ${s.win}%، متوسط ${s.avg_r}R${s.trades < 10 ? " (عينة صغيرة)" : ""}`);
   const d = item.intraday;
   if (d) report.push(`15 دقيقة (${d.time}): VWAP ${d.vwap}، قمة الافتتاح ${d.or_high} ${d.active ? "✅ فوقهما" : ""}`);
+  if (live) report.push(`دخول ${live.entry}، وقف ${live.stop}، هدف ${live.target}. ${sizing(live)}`);
   if (!item.strategies) report.push("شغّل الفاحص بعد الترقية لتظهر الاستراتيجيات");
   const head = `${item.symbol}: ${item.price} (${item.change_pct}%)`;
   const show = (r) => { title.textContent = r ? `${item.symbol} ${r.time}  O ${r.open}  H ${r.high}  L ${r.low}  C ${r.close}` : head; };
@@ -69,3 +148,14 @@ renderPinnedChart = function () {
   stats.textContent = report.join("\n");
   chart.timeScale().fitContent();
 };
+
+// زر أفضل الفرص + تحديث البيانات كل 5 دقائق
+let onlyBest = false;
+const activeFilter = getFilteredItems;
+getFilteredItems = () => activeFilter().filter((i) => !onlyBest || (i.strategies || []).some((s) => s.best));
+const bestBtn = document.createElement("button");
+bestBtn.className = "chip-btn scalp-chip";
+bestBtn.textContent = "⭐ أفضل الفرص";
+bestBtn.onclick = () => { onlyBest = !onlyBest; bestBtn.classList.toggle("on", onlyBest); renderAll(); };
+document.querySelector(".cond-toggles").prepend(bestBtn);
+setInterval(() => loadSignals(false), 300000);

@@ -5,7 +5,7 @@ import yfinance as yf
 NAMES = {"breakout": "اختراق 20 يوم", "pullback": "ارتداد مع الاتجاه", "sweep": "سحب سيولة وارتداد"}
 
 
-def signals(d):
+def signals(d, market_ok=None):
     c, h, l, v = d["Close"], d["High"], d["Low"], d["Volume"]
     ma50, ma200 = c.rolling(50).mean(), c.rolling(200).mean()
     ema20 = c.ewm(span=20, adjust=False).mean()
@@ -14,8 +14,10 @@ def signals(d):
     vavg = v.shift(1).rolling(20).mean()
     up = (c > ma50) & (ma50 > ma200)
     low20 = l.shift(1).rolling(20).min()
+    if market_ok is not None:  # لا اختراق ولا ارتداد والمؤشر تحت متوسط 50
+        up = up & market_ok.reindex(d.index.strftime("%Y-%m-%d"), method="ffill").fillna(True).to_numpy().astype(bool)
     return {
-        "breakout": up & (c > h.shift(1).rolling(20).max()) & (v > 1.5 * vavg),
+        "breakout": up & (c > c.shift(60)) & (c > h.shift(1).rolling(20).max()) & (v > 1.5 * vavg),
         "pullback": up & (l <= ema20) & (c > ema20) & (c > h.shift(1)),
         "sweep": (l < low20) & (c > low20) & (c > (h + l) / 2) & (v > vavg),
     }, atr
@@ -42,6 +44,8 @@ def backtest(d, sig, atr, hold=10, cost=0.002):
             if h[j] >= target:
                 exit_price = max(o[j], target)
                 break
+            if h[j] >= entry + risk:  # بعد ربح 1R يُنقل الوقف للدخول من الشمعة التالية
+                stop = max(stop, entry)
             j += 1
         if exit_price is None:
             if i + hold >= len(d):
@@ -56,6 +60,19 @@ def backtest(d, sig, atr, hold=10, cost=0.002):
             "avg_r": round(float(sum(res)) / n, 2) if n else 0}
 
 
+def market_filter(market):
+    for s in (["^GSPC"] if market == "US" else ["^TASI.SR", "^TASI"]):
+        try:
+            c = yf.Ticker(s).history(period="2y")["Close"].dropna()
+            if len(c) > 60:
+                ok = c > c.rolling(50).mean()
+                ok.index = c.index.strftime("%Y-%m-%d")
+                return ok
+        except Exception:
+            pass
+    return None
+
+
 def intraday(symbol):
     try:
         d = yf.Ticker(symbol).history(period="5d", interval="15m").dropna()
@@ -65,7 +82,9 @@ def intraday(symbol):
         typical = (day.High + day.Low + day.Close) / 3
         vwap = float((typical * day.Volume).sum() / day.Volume.sum())
         orh, price = float(day.High.iloc[:4].max()), float(day.Close.iloc[-1])
-        return {"vwap": round(vwap, 3), "or_high": round(orh, 3),
+        bars = [{"time": int(t.tz_localize(None).timestamp()), "open": round(r.Open, 3), "high": round(r.High, 3),
+                 "low": round(r.Low, 3), "close": round(r.Close, 3), "volume": int(r.Volume)} for t, r in d.iterrows()]
+        return {"candles": bars, "vwap": round(vwap, 3), "or_high": round(orh, 3),
                 "active": bool(price > vwap and price > orh),
                 "time": day.index[-1].strftime("%Y-%m-%d %H:%M")}
     except Exception:
@@ -94,14 +113,18 @@ def liquid_us(S, original, limit=250):
 def run(S):
     us, fetch, analyze = S.get_all_us_symbols, S._fetch_market_data_batched, S._analyze_stock
 
+    filters = {m: market_filter(m) for m in ("US", "SA")}
+
     def analyze_more(symbol, market, d, bench):
         item = analyze(symbol, market, d, bench)
-        sigs, atr = signals(d)
+        sigs, atr = signals(d, filters[market])
         price, a = item["price"], float(atr.iloc[-1]) if pd.notna(atr.iloc[-1]) else 0.0
         item["strategies"] = [
             {"key": k, "name": NAMES[k], "active": bool(s.iloc[-1]) and a > 0,
              "entry": price, "stop": round(price - 1.5 * a, 3), "target": round(price + 3 * a, 3),
              **backtest(d, s, atr)} for k, s in sigs.items()]
+        for x in item["strategies"]:
+            x["best"] = x["active"] and x["trades"] >= 5 and x["avg_r"] > 0.2
         hits = {k: {t.strftime("%Y-%m-%d") for t in s[s].index} for k, s in sigs.items()}
         for candle in item["candles"]:
             candle["st"] = [k for k in hits if candle["time"] in hits[k]]
