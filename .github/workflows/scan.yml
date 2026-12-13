@@ -35,5 +35,6 @@ jobs:
           git add signals.json
           if ! git diff --staged --quiet; then
             git commit -m "Update signals.json [skip ci]"
+            git pull --rebase -X theirs origin main
             git push
           fi
