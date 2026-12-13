@@ -743,7 +743,6 @@ def _fetch_market_data_batched(
                     tickers=" ".join(chunk),
                     period=period,
                     interval="1d",
-                    group_by="ticker",
                     auto_adjust=True,
                     threads=False,
                     progress=False,
