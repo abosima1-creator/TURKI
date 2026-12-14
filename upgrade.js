@@ -399,3 +399,82 @@ getFilteredItems = () => {
   return beforeForward();
 };
 if (payloadData) renderAll();
+// التحديث التلقائي وتنبيه الصوت
+let audio = null;
+let seenAlerts = null;
+let dataTag = "";
+let wantSound = false;
+try { wantSound = localStorage.getItem("turkiSound") === "1"; } catch {}
+
+const soundBtn = document.createElement("button");
+const checkLabel = document.createElement("span");
+checkLabel.style.cssText = "color:var(--muted);font-size:11px;align-self:center";
+document.querySelector(".topbar .controls-bar").append(soundBtn, checkLabel);
+const paintSound = () => { soundBtn.textContent = audio ? "🔔 الصوت مفعل" : wantSound ? "🔈 المس الصفحة لتشغيل الصوت" : "🔇 تفعيل الصوت"; };
+
+function beep() {
+  if (!audio) return;
+  audio.resume();
+  [0, 0.3, 0.6].forEach((delay) => {
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    tone.frequency.value = 880 + delay * 600;
+    gain.gain.value = 0.3;
+    tone.connect(gain).connect(audio.destination);
+    tone.start(audio.currentTime + delay);
+    tone.stop(audio.currentTime + delay + 0.2);
+  });
+}
+function armSound() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  paintSound();
+}
+soundBtn.onclick = (event) => {
+  event.stopPropagation();
+  if (audio) { audio.close(); audio = null; wantSound = false; }
+  else {
+    wantSound = true;
+    armSound();
+    beep();
+    try { window.Notification?.requestPermission(); } catch {}
+  }
+  try { localStorage.setItem("turkiSound", wantSound ? "1" : "0"); } catch {}
+  paintSound();
+};
+document.addEventListener("click", () => { if (wantSound && !audio) armSound(); });
+paintSound();
+
+function alertNew() {
+  if (!payloadData) return;
+  const now = Object.entries(payloadData.markets).flatMap(([market, m]) => m.items.flatMap((i) => {
+    const found = [];
+    if (i.scalp_tag === "انفجار سيولة") found.push(`${market} ${i.symbol} سيولة`);
+    if ((i.strategies || []).some((s) => s.active)) found.push(`${market} ${i.symbol} إشارة`);
+    return found;
+  }));
+  const fresh = seenAlerts ? now.filter((key) => !seenAlerts.has(key)) : [];
+  seenAlerts = new Set([...(seenAlerts || []), ...now]);
+  if (!fresh.length) return;
+  const text = `${fresh.length} تنبيه جديد: ${fresh.slice(0, 4).join("، ")}`;
+  beep();
+  showToast(text);
+  try { if (window.Notification?.permission === "granted") new Notification("رادار TURKI", { body: text }); } catch {}
+}
+
+async function poll() {
+  try {
+    const res = await fetch("./signals.json", { method: "HEAD", cache: "no-store" });
+    if (!res.ok) throw new Error();
+    const tag = res.headers.get("etag") || res.headers.get("last-modified") || "";
+    if (dataTag && tag !== dataTag) await loadSignals(false);
+    dataTag = tag;
+    alertNew();
+    checkLabel.textContent = "آخر فحص " + new Date().toLocaleTimeString("ar-SA");
+  } catch {
+    checkLabel.textContent = "تعذر الاتصال، أحاول بعد دقيقة";
+  }
+}
+setTimeout(poll, 5000);
+setInterval(poll, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
