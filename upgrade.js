@@ -349,3 +349,53 @@ setMarket = (market) => {
   renderAll();
   renderPinnedChart();
 };
+// الاختبار الأمامي: يقيس إشارات ما بعد تاريخ البدء فقط
+const FORWARD_START = "2026-12-14";
+function forwardResults(items) {
+  const today = new Date().toISOString().slice(0, 10);
+  const done = [];
+  let open = 0;
+  items.forEach((item) => {
+    const c = (item.candles || []).filter((x) => x.time < today);
+    const busy = {};
+    c.forEach((bar, i) => {
+      if (bar.time < FORWARD_START || i < 14) return;
+      (bar.st || []).forEach((key) => {
+        if (i <= (busy[key] ?? -1)) return;
+        const atr = c.slice(i - 13, i + 1).reduce((sum, x, n) => {
+          const prev = c[i - 14 + n].close;
+          return sum + Math.max(x.high - x.low, Math.abs(x.high - prev), Math.abs(x.low - prev));
+        }, 0) / 14;
+        const next = c[i + 1];
+        if (!next || !atr) { open++; busy[key] = c.length; return; }
+        const entry = next.open, risk = 2.5 * atr, stop = entry - risk;
+        for (let j = i + 1; j < c.length; j++) {
+          const ma5 = c.slice(j - 4, j + 1).reduce((sum, x) => sum + x.close, 0) / 5;
+          let exit = null;
+          if (c[j].low <= stop) exit = Math.min(c[j].open, stop);
+          else if (c[j].close > ma5 || j - i >= 8) exit = c[j].close;
+          if (exit !== null) {
+            done.push((exit - entry - 0.002 * entry) / risk);
+            busy[key] = j;
+            return;
+          }
+        }
+        open++;
+        busy[key] = c.length;
+      });
+    });
+  });
+  return { done, open };
+}
+const forwardPanel = document.createElement("div");
+forwardPanel.className = "filters-panel";
+document.querySelector(".workspace-grid").before(forwardPanel);
+const beforeForward = getFilteredItems;
+getFilteredItems = () => {
+  const { done, open } = forwardResults(payloadData?.markets?.[state.market]?.items || []);
+  const total = done.reduce((a, b) => a + b, 0);
+  forwardPanel.textContent = `🧪 اختبار أمامي منذ ${FORWARD_START}: ${done.length} صفقة مغلقة، ${open} مفتوحة` +
+    (done.length ? `، نجاح ${Math.round(100 * done.filter((r) => r > 0).length / done.length)}%، متوسط ${(total / done.length).toFixed(2)}R` : "");
+  return beforeForward();
+};
+if (payloadData) renderAll();
