@@ -89,7 +89,7 @@ renderPinnedChart = function () {
     title.textContent = item.symbol + " — شارت مباشر";
     stats.style.whiteSpace = "pre-line";
     stats.textContent = (item.strategies || []).filter((s) => s.active)
-      .map((s) => `✅ ${s.name}: دخول ${s.entry}، وقف ${s.stop}، هدف ${s.target}. ${sizing(s)}`).join("\n") || "لا توجد إشارة استراتيجية الآن";
+      .map((s) => `✅ ${s.name}: دخول ${s.entry}، وقف ${s.stop}، خروج فوق متوسط 5 (حالياً) ${s.target}. ${sizing(s)}`).join("\n") || "لا توجد إشارة استراتيجية الآن";
     return;
   }
   box.innerHTML = "";
@@ -125,20 +125,20 @@ renderPinnedChart = function () {
     line("gann_1x1", "#c084fc", { lineStyle: 2 });
     line("gann_1x2", "#a855f7", { lineStyle: 1 });
   }
-  const short = { breakout: "اختراق", pullback: "ارتداد", sweep: "سيولة", explosion: "انفجار", squeeze: "انضغاط" };
+  const short = { bbdip: "بولنجر", rsi2: "تشبع", down3: "3 هبوط" };
   candles.setMarkers(rows.filter((r) => r.st?.length).map((r) => ({
     time: r.time, position: "belowBar", shape: "arrowUp", color: "#facc15", text: short[r.st[0]]
   })));
   const live = (item.strategies || []).find((s) => s.active);
   if (live && tf === "D") {
-    [["دخول", live.entry, "#38bdf8"], ["وقف", live.stop, "#ef4444"], ["هدف", live.target, "#22c55e"]]
+    [["دخول", live.entry, "#38bdf8"], ["وقف", live.stop, "#ef4444"], ["خروج تقريبي", live.target, "#22c55e"]]
       .forEach(([t, price, color]) => candles.createPriceLine({ price, color, title: t, lineStyle: 2 }));
   }
   const report = (item.strategies || []).map((s) =>
     `${s.active ? "✅" : "▫️"} ${s.name}: ${s.trades} صفقة، نجاح ${s.win}%، متوسط ${s.avg_r}R${s.trades < 10 ? " (عينة صغيرة)" : ""}`);
   const d = item.intraday;
   if (d) report.push(`15 دقيقة (${d.time}): VWAP ${d.vwap}، قمة الافتتاح ${d.or_high} ${d.active ? "✅ فوقهما" : ""}`);
-  if (live) report.push(`دخول ${live.entry}، وقف ${live.stop}، هدف ${live.target}. ${sizing(live)}`);
+  if (live) report.push(`دخول ${live.entry}، وقف ${live.stop}، خروج فوق متوسط 5 (حالياً) ${live.target}. ${sizing(live)}`);
   if (!item.strategies) report.push("شغّل الفاحص بعد الترقية لتظهر الاستراتيجيات");
   const head = `${item.symbol}: ${item.price} (${item.change_pct}%)`;
   const show = (r) => { title.textContent = r ? `${item.symbol} ${r.time}  O ${r.open}  H ${r.high}  L ${r.low}  C ${r.close}` : head; };
@@ -305,7 +305,7 @@ function scoreStrategies() {
       t.n += s.trades;
       t.r += s.avg_r * s.trades;
     });
-    all.forEach((s) => { s.best = s.best && total[s.key].n >= 30 && total[s.key].r / total[s.key].n > 0.1; });
+    all.forEach((s) => { s.best = s.best && total[s.key].n >= 30 && total[s.key].r / total[s.key].n > 0.03; });
   });
 }
 const scorePanel = document.createElement("div");
@@ -316,9 +316,26 @@ getFilteredItems = () => {
   scoreStrategies();
   scorePanel.textContent = Object.values(board[state.market] || {}).map((t) => {
     const avg = t.n ? t.r / t.n : 0;
-    const mark = t.n < 30 ? "⚪" : avg > 0.1 ? "🟢" : avg > 0 ? "🟡" : "🔴";
+    const mark = t.n < 30 ? "⚪" : avg > 0.03 ? "🟢" : avg > 0 ? "🟡" : "🔴";
     return `${mark} ${t.name}: ${avg.toFixed(2)}R من ${t.n} صفقة`;
   }).join("  |  ");
   return beforeScore();
 };
 if (payloadData) renderAll();
+
+// جدول مضغوط
+const compact = document.createElement("style");
+compact.textContent = `
+body{font-size:calc(13px * var(--font-scale))}
+.table-wrap th,.table-wrap td{padding:3px 5px;font-size:calc(12px * var(--font-scale));line-height:1.25}
+.table-wrap .sym-btn,.table-wrap .price-btn{padding:0 4px;font-size:inherit}
+.table-wrap .badge{padding:0 5px;font-size:inherit}
+.company{font-size:10px;max-width:120px}
+.stat-card,.filters-panel{padding:6px 10px}
+@media (min-width:1181px){
+ .workspace-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ .table-wrap table{min-width:0}
+}
+@media (min-width:1181px) and (max-width:2200px){.table-wrap :is(th,td):nth-child(n+9):not([colspan]){display:none}}
+`;
+document.head.append(compact);

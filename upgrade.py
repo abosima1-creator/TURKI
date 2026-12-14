@@ -4,71 +4,55 @@ import json
 import pandas as pd
 import yfinance as yf
 
-NAMES = {"breakout": "اختراق 20 يوم", "pullback": "ارتداد مع الاتجاه", "sweep": "سحب سيولة وارتداد"}
+NAMES = {"bbdip": "ارتداد بولنجر", "rsi2": "تشبع بيع سريع", "down3": "ثلاثة أيام هبوط"}
 
-
-NAMES["explosion"] = "انفجار سعري"
-NAMES["squeeze"] = "انضغاط قبل الاختراق"
 
 def signals(d, market_ok=None):
-    c, h, l, v = d["Close"], d["High"], d["Low"], d["Volume"]
-    ma50, ma200 = c.rolling(50).mean(), c.rolling(200).mean()
-    ema20 = c.ewm(span=20, adjust=False).mean()
+    """شراء التراجع داخل اتجاه صاعد (فوق متوسط 200)، والخروج عند العودة فوق متوسط 5."""
+    c, h, l = d["Close"], d["High"], d["Low"]
     pc = c.shift(1)
     atr = pd.concat([h - l, (h - pc).abs(), (l - pc).abs()], axis=1).max(axis=1).rolling(14).mean()
-    vavg = v.shift(1).rolling(20).mean()
-    up = (c > ma50) & (ma50 > ma200)
-    low20 = l.shift(1).rolling(20).min()
-    if market_ok is not None:  # لا اختراق ولا ارتداد والمؤشر تحت متوسط 50
-        up = up & market_ok.reindex(d.index.strftime("%Y-%m-%d"), method="ffill").fillna(True).to_numpy().astype(bool)
-    top20 = h.shift(1).rolling(20).max()
-    width = c.rolling(20).std() / c.rolling(20).mean()
-    tight = width <= width.rolling(120).quantile(0.2)  # تذبذب ضيق جداً
+    up = c > c.rolling(200).mean()
+    change = c.diff()
+    gain = change.clip(lower=0).ewm(alpha=0.5, adjust=False).mean()
+    loss = (-change.clip(upper=0)).ewm(alpha=0.5, adjust=False).mean()
+    rsi2 = 100 * gain / (gain + loss)
+    ma5, ma20 = c.rolling(5).mean(), c.rolling(20).mean()
     return {
-        "squeeze": tight.shift(1, fill_value=False) & (c > ma50) & (c >= 0.97 * top20) & (c <= top20) & (v > 1.3 * vavg),
-        "explosion": (c < 10) & (c > 1.08 * pc) & (v > 5 * vavg) & (c > top20) & (c >= l + 0.7 * (h - l)) & (c * v > 1e6),
-        "breakout": up & (c > c.shift(60)) & (c > h.shift(1).rolling(20).max()) & (v > 1.5 * vavg),
-        "pullback": up & (l <= ema20) & (c > ema20) & (c > h.shift(1)),
-        "sweep": (l < low20) & (c > low20) & (c > (h + l) / 2) & (v > vavg),
+        "bbdip": up & (c < ma20 - 2 * c.rolling(20).std()),
+        "rsi2": up & (rsi2 < 10),
+        "down3": up & (c < pc) & (pc < c.shift(2)) & (c.shift(2) < c.shift(3)) & (c < ma5),
     }, atr
 
 
-def backtest(d, sig, atr, hold=10, cost=0.002):
-    """دخول بافتتاح اليوم التالي، وقف 1.5 ATR، هدف 3 ATR. عند لمس الاثنين يُحسب الوقف."""
-    o, h, l, c = (d[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
+def backtest(d, sig, atr, hold=8, cost=0.002):
+    """دخول بافتتاح اليوم التالي، وقف 2.5 ATR، خروج عند إغلاق فوق متوسط 5 أو بعد 8 أيام."""
+    o, l, c = (d[k].to_numpy() for k in ("Open", "Low", "Close"))
+    ma5 = d["Close"].rolling(5).mean().to_numpy()
     s, a = sig.to_numpy(), atr.to_numpy()
     res, i = [], 0
     while i < len(d) - 1:
         if not s[i] or not a[i] > 0:
             i += 1
             continue
-        entry = o[i + 1]
-        risk = 1.5 * a[i]
-        stop, target = entry - risk, entry + 2 * risk
-        exit_price = None
-        j = i + 1
-        while j < min(len(d), i + 1 + hold):
+        entry, risk = o[i + 1], 2.5 * a[i]
+        stop, out, j = entry - risk, None, i + 1
+        while j < len(d):
             if l[j] <= stop:
-                exit_price = min(o[j], stop)
+                out = min(o[j], stop)
                 break
-            if h[j] >= target:
-                exit_price = max(o[j], target)
+            if c[j] > ma5[j] or j - i >= hold:
+                out = c[j]
                 break
-            if h[j] >= entry + risk:  # بعد ربح 1R يُنقل الوقف للدخول من الشمعة التالية
-                stop = max(stop, entry)
-            stop = max(stop, c[j] - 2 * a[i])  # وقف متحرك: الإغلاق ناقص 2 ATR
             j += 1
-        if exit_price is None:
-            if i + hold >= len(d):
-                break  # صفقة لم تنته بعد
-            j = i + hold
-            exit_price = c[j]
-        res.append((exit_price - entry - cost * entry) / risk)
+        if out is None:
+            break
+        res.append((out - entry - cost * entry) / risk)
         i = j + 1
     n = len(res)
     return {"trades": n,
             "win": round(100 * sum(r > 0 for r in res) / n, 1) if n else 0,
-            "avg_r": round(float(sum(res)) / n, 2) if n else 0}
+            "avg_r": round(float(sum(res)) / n, 3) if n else 0}
 
 
 def market_filter(market):
@@ -173,7 +157,7 @@ def enrich(S, path, old):
             item["name"] = known.get(symbol, "")
             item["rs_rank"] = int(rank.get(symbol, 0))
             for x in item.get("strategies", []):
-                x["best"] = bool(x["active"] and x["trades"] >= 5 and x["avg_r"] > 0.2 and item["rs_rank"] >= 70)
+                x["best"] = x["active"]
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
@@ -189,10 +173,10 @@ def run(S):
         price, a = item["price"], float(atr.iloc[-1]) if pd.notna(atr.iloc[-1]) else 0.0
         item["strategies"] = [
             {"key": k, "name": NAMES[k], "active": bool(s.iloc[-1]) and a > 0,
-             "entry": price, "stop": round(price - 1.5 * a, 3), "target": round(price + 3 * a, 3),
+             "entry": price, "stop": round(price - 2.5 * a, 3), "target": round(float(d["Close"].iloc[-5:].mean()), 3),
              **backtest(d, s, atr)} for k, s in sigs.items()]
         for x in item["strategies"]:
-            x["best"] = x["active"] and x["trades"] >= 5 and x["avg_r"] > 0.2
+            x["best"] = x["active"]
         hits = {k: {t.strftime("%Y-%m-%d") for t in s[s].index} for k, s in sigs.items()}
         for candle in item["candles"]:
             candle["st"] = [k for k in hits if candle["time"] in hits[k]]
