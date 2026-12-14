@@ -507,3 +507,40 @@ sniperBtn.className = "chip-btn scalp-chip";
 sniperBtn.textContent = "🎯 قناص TURKI";
 sniperBtn.onclick = () => { sniperOn = !sniperOn; sniperBtn.classList.toggle("on", sniperOn); renderAll(); };
 document.querySelector(".cond-toggles").prepend(sniperBtn);
+// الفرز والفلترة حسب الحالة
+const STATUS_LIST = [
+  ["full", "تطابق كامل", (i) => i.full_match],
+  ["BREAKOUT", "اختراق مؤكد", (i) => getModeEval(i).stage === "BREAKOUT"],
+  ["CONSOLIDATING", "دمج وتجفيف حجم", (i) => getModeEval(i).stage === "CONSOLIDATING"],
+  ["IMPULSE", "زخم أولي", (i) => getModeEval(i).stage === "IMPULSE"],
+  ["liq", "انفجار سيولة", (i) => i.scalp_tag === "انفجار سيولة"],
+  ["scalp", "زخم سكالب", (i) => i.scalp_tag === "زخم سكالب"],
+  ["partial", "جزئي", (i) => !i.full_match]
+];
+const statusRank = (i) => STATUS_LIST.findIndex((s) => s[2](i));
+let pickedStatus = "";
+
+const statusSelect = document.createElement("select");
+statusSelect.add(new Option("كل الحالات", ""));
+STATUS_LIST.forEach(([value, text]) => statusSelect.add(new Option("الحالة: " + text, value)));
+statusSelect.onchange = () => { pickedStatus = statusSelect.value; renderAll(); };
+document.querySelector(".filters-panel .controls-bar").append(statusSelect);
+document.getElementById("sortSelect").add(new Option("ترتيب: حسب الحالة", "status"));
+if (state.sortBy === "status") document.getElementById("sortSelect").value = "status";
+
+const beforeStatus = getFilteredItems;
+getFilteredItems = () => {
+  const rule = STATUS_LIST.find((s) => s[0] === pickedStatus);
+  const items = beforeStatus().filter((i) => !rule || rule[2](i));
+  if (state.sortBy === "status") items.sort((a, b) => statusRank(a) - statusRank(b) || b.momentum_score - a.momentum_score);
+  return items;
+};
+
+// إظهار عمود الحالة على الكمبيوتر والجوال
+const statusStyle = document.createElement("style");
+statusStyle.textContent = `
+.table-wrap th:nth-child(12),.table-wrap td:nth-child(12){display:table-cell!important}
+@media (max-width:760px){.table-wrap td:nth-child(12){display:block!important}}
+`;
+document.head.append(statusStyle);
+renderAll();
