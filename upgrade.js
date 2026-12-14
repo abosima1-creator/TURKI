@@ -492,3 +492,18 @@ getFilteredItems = () => {
   return beforeVerdict();
 };
 if (payloadData) renderAll();
+// قناص TURKI
+let sniperOn = false;
+const beforeSniper = getFilteredItems;
+getFilteredItems = () => beforeSniper().filter((i) => {
+  if (!sniperOn) return true;
+  const d = i.mode_eval?.daily;
+  return !!d && i.price >= 5 && i.price > i.ma50 && i.ma50 > i.ma200
+    && i.rs_rank >= 80 && d.cons_range_pct <= 8
+    && i.price >= d.cons_high * 0.99 && (i.volume_info?.rvol ?? 0) >= 1.3;
+});
+const sniperBtn = document.createElement("button");
+sniperBtn.className = "chip-btn scalp-chip";
+sniperBtn.textContent = "🎯 قناص TURKI";
+sniperBtn.onclick = () => { sniperOn = !sniperOn; sniperBtn.classList.toggle("on", sniperOn); renderAll(); };
+document.querySelector(".cond-toggles").prepend(sniperBtn);
