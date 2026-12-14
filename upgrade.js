@@ -339,3 +339,13 @@ body{font-size:calc(13px * var(--font-scale))}
 @media (min-width:1181px) and (max-width:2200px){.table-wrap :is(th,td):nth-child(n+9):not([colspan]){display:none}}
 `;
 document.head.append(compact);
+const changeMarket = setMarket;
+setMarket = (market) => {
+  changeMarket(market);
+  const first = getFilteredItems()[0];
+  if (!first) return;
+  state.pinnedChart = { market, symbol: first.symbol };
+  saveState();
+  renderAll();
+  renderPinnedChart();
+};
