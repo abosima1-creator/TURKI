@@ -478,3 +478,17 @@ async function poll() {
 setTimeout(poll, 5000);
 setInterval(poll, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+// حكم الاختبار: معتمدة أو مرفوضة
+const verdictPanel = document.createElement("div");
+verdictPanel.className = "filters-panel";
+document.querySelector(".workspace-grid").before(verdictPanel);
+const beforeVerdict = getFilteredItems;
+getFilteredItems = () => {
+  const list = Object.values(payloadData?.markets?.[state.market]?.verdict || {});
+  verdictPanel.textContent = !list.length ? "شغّل الفاحص ليظهر حكم الاستراتيجيات" :
+    list.map((v) => `${v.ok ? "✅" : "⛔"} ${v.name}: قديم ${v.old}R / حديث ${v.new}R`).join("  |  ") +
+    (list.some((v) => v.ok) ? "" : "  —  لا توجد استراتيجية معتمدة، لا تدخل بناءً على الإشارات");
+  return beforeVerdict();
+};
+if (payloadData) renderAll();
