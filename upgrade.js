@@ -778,3 +778,64 @@ frameBar.style.cssText += ";border:2px solid var(--accent);font-size:14px;paddin
 document.querySelectorAll(".workspace-grid ~ *, .filters-panel").forEach(() => {});
 [...document.querySelectorAll(".filters-panel")].filter((p) => p !== firstPanel && p !== frameBar)
   .forEach((p) => { p.style.fontSize = "11px"; p.style.padding = "4px 10px"; p.style.opacity = "0.85"; });
+
+// ===== جدول الأسهم الجديدة =====
+let newLog = [];
+let newSeen = null;
+try { newLog = JSON.parse(localStorage.getItem("turkiNewLog")) || []; } catch {}
+try { const raw = localStorage.getItem("turkiNewSeen"); newSeen = raw ? new Set(JSON.parse(raw)) : null; } catch {}
+const newBox = document.createElement("div");
+newBox.className = "filters-panel";
+newBox.style.cssText += ";display:block;border:2px solid var(--green);max-height:230px;overflow:auto";
+frameBar.after(newBox);
+
+function paintNew() {
+  newBox.innerHTML = `<b>🆕 أسهم جديدة (${newLog.length})</b> <button id="clearNew" style="float:left">مسح الجدول</button>`;
+  if (!newLog.length) {
+    newBox.insertAdjacentHTML("beforeend", `<div style="color:var(--muted);margin-top:6px">لا توجد أسهم جديدة بعد. أي سهم يظهر عليه انفجار سيولة أو إشارة أو توافق فريمات يُضاف هنا.</div>`);
+  } else {
+    const rows = newLog.map((n, i) => {
+      const item = findStockInPayload(n.market, n.symbol);
+      return `<tr><td>${n.time}</td><td>${n.market}</td>
+        <td><button class="sym-btn" data-i="${i}">${n.symbol}</button><span class="company">${item?.name || ""}</span></td>
+        <td>${item ? item.price : n.price}</td><td>${n.reason}</td></tr>`;
+    }).join("");
+    newBox.insertAdjacentHTML("beforeend", `<table style="min-width:0;margin-top:6px"><thead><tr><th>الوقت</th><th>السوق</th><th>السهم</th><th>السعر</th><th>السبب</th></tr></thead><tbody>${rows}</tbody></table>`);
+  }
+  newBox.querySelector("#clearNew").onclick = () => { newLog = []; saveNew(); paintNew(); };
+  newBox.querySelectorAll(".sym-btn").forEach((b) => {
+    b.onclick = () => {
+      const n = newLog[Number(b.dataset.i)];
+      if (state.market !== n.market) setMarket(n.market);
+      selectPriceChart(n.market, n.symbol);
+    };
+  });
+}
+function saveNew() {
+  try {
+    localStorage.setItem("turkiNewLog", JSON.stringify(newLog.slice(0, 60)));
+    localStorage.setItem("turkiNewSeen", JSON.stringify([...(newSeen || [])]));
+  } catch {}
+}
+function recordNew() {
+  if (!payloadData) return;
+  const found = [];
+  Object.entries(payloadData.markets).forEach(([market, info]) => info.items.forEach((i) => {
+    const add = (reason) => found.push({ key: `${market}:${i.symbol}:${reason}`, market, symbol: i.symbol, price: i.price, reason });
+    if (i.scalp_tag === "انفجار سيولة") add("انفجار سيولة");
+    (i.strategies || []).filter((s) => s.active).forEach((s) => add("إشارة: " + s.name));
+    if (getModeEval(i).stage === "BREAKOUT") add("اختراق مؤكد");
+    if (aligned(i)) add("توافق الفريمات");
+  }));
+  const fresh = newSeen ? found.filter((f) => !newSeen.has(f.key)) : [];
+  newSeen = new Set(found.map((f) => f.key));
+  if (fresh.length) {
+    const time = new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
+    newLog = [...fresh.map((f) => ({ time, market: f.market, symbol: f.symbol, price: f.price, reason: f.reason })), ...newLog].slice(0, 60);
+  }
+  saveNew();
+  paintNew();
+}
+const alertBeforeNew = alertNew;
+alertNew = () => { alertBeforeNew(); recordNew(); };
+paintNew();
