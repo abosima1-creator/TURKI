@@ -166,10 +166,67 @@ def enrich(S, path, old):
             item["rs_rank"] = int(rank.get(symbol, 0))
             for x in item.get("strategies", []):
                 x["best"] = x["active"]
+    add_frames(data)
     for market in data["markets"].values():
         market["verdict"] = judge(market["items"])
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+
+FRAMES = {"5": None, "15": "15min", "30": "30min", "60": "60min"}
+
+
+def frame_state(df, intraday=True):
+    """حالة فريم واحد: اتجاه EMA9/21 وVWAP وRSI والحجم وكسر قمة 20 شمعة."""
+    df = df.dropna(subset=["Close"])
+    if len(df) < 25:
+        return None
+    c, h, v = df["Close"], df["High"], df["Volume"]
+    e9, e21 = c.ewm(span=9, adjust=False).mean(), c.ewm(span=21, adjust=False).mean()
+    change = c.diff()
+    gain = change.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+    loss = (-change.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
+    rsi = float(100 - 100 / (1 + gain.iloc[-1] / max(loss.iloc[-1], 1e-9)))
+    out = {"up": bool(e9.iloc[-1] > e21.iloc[-1] and c.iloc[-1] > e21.iloc[-1]),
+           "cross": bool(e9.iloc[-1] > e21.iloc[-1] and e9.iloc[-2] <= e21.iloc[-2]),
+           "rsi": round(rsi), "brk": bool(c.iloc[-1] > h.iloc[-21:-1].max()),
+           "rvol": round(float(v.iloc[-1] / max(v.iloc[-21:-1].mean(), 1)), 2)}
+    if intraday:
+        session = df[df.index.date == df.index[-1].date()]
+        value = float(((session["High"] + session["Low"] + session["Close"]) / 3 * session["Volume"]).sum())
+        volume = float(session["Volume"].sum())
+        out["vwap"] = bool(volume > 0 and c.iloc[-1] > value / volume)
+    out["ok"] = bool(out["up"] and out["rsi"] > 50 and out.get("vwap", True))
+    return out
+
+
+def add_frames(data, per_market=None):
+    """فريمات 5/15/30/60 دقيقة ويوم لأكثر الأسهم نشاطاً."""
+    per_market = per_market or {"US": 60, "SA": 40}
+    for market, info in data["markets"].items():
+        items = sorted(info["items"], key=lambda i: i.get("scalp_liquidity_score", 0), reverse=True)[:per_market.get(market, 40)]
+        for i in range(0, len(items), 25):
+            chunk = items[i:i + 25]
+            try:
+                raw = yf.download([x["symbol"] for x in chunk], period="5d", interval="5m",
+                                  group_by="ticker", auto_adjust=True, progress=False)
+            except Exception as e:
+                print("تعذر جلب 5 دقائق:", e)
+                continue
+            for item in chunk:
+                try:
+                    df = raw[item["symbol"]].dropna(subset=["Close"])
+                    frames = {"5": frame_state(df)}
+                    for key, rule in FRAMES.items():
+                        if rule:
+                            frames[key] = frame_state(df.resample(rule).agg(
+                                {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}).dropna())
+                    daily = pd.DataFrame(item["candles"]).rename(columns=str.capitalize)
+                    daily.index = pd.to_datetime(daily["Time"])
+                    frames["D"] = frame_state(daily, False)
+                    item["mtf"] = {k: v for k, v in frames.items() if v}
+                except Exception:
+                    continue
 
 
 def judge(items):

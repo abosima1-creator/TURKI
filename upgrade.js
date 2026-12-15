@@ -651,3 +651,130 @@ setInterval(() => {
   alertList.onclick = () => { priceAlerts = {}; saveAlerts(); };
   alertList.title = "اضغط لمسح كل التنبيهات";
 }, 2000);
+
+// ===== تصغير الشاشة حتى 40%، لقطة شاشة تعمل، ومضاربة متعددة الفريمات =====
+let zoomLevel = 1;
+try { zoomLevel = Number(localStorage.getItem("turkiZoom")) || 1; } catch {}
+function applyZoom(level) {
+  zoomLevel = Math.min(1.5, Math.max(0.4, Number(level.toFixed(2))));
+  document.body.style.zoom = zoomLevel;
+  try { localStorage.setItem("turkiZoom", zoomLevel); } catch {}
+  showToast("حجم الشاشة: " + Math.round(zoomLevel * 100) + "%");
+  setTimeout(() => window.dispatchEvent(new Event("resize")), 100);
+}
+adjustFont = (delta) => applyZoom(zoomLevel + (delta > 0 ? 0.1 : -0.1));
+resetFont = () => applyZoom(1);
+document.body.style.zoom = zoomLevel;
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const tag = document.createElement("script");
+    tag.src = src;
+    tag.onload = ok;
+    tag.onerror = fail;
+    document.head.append(tag);
+  });
+}
+takeSnapshot = async () => {
+  const box = document.getElementById("dockedChartContainer");
+  if (box.querySelector("iframe")) showToast("شارت TradingView ما يظهر في اللقطة، بدّل إلى شارت الرادار");
+  const before = document.body.style.zoom;
+  try {
+    if (!window.html2canvas) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+    document.body.style.zoom = 1;
+    const canvas = await html2canvas(document.getElementById("captureTarget"), {
+      backgroundColor: "#090d16", scale: 1, useCORS: true, ignoreElements: (el) => el.tagName === "IFRAME"
+    });
+    canvas.toBlob((blob) => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `TURKI-${state.market}-${Date.now()}.png`;
+      link.click();
+      showToast("تم حفظ اللقطة");
+    });
+  } catch {
+    showToast("تعذر التقاط الصورة");
+  } finally {
+    document.body.style.zoom = before;
+  }
+};
+
+// فريمات المضاربة
+const FRAME_NAMES = [["5", "5د"], ["15", "15د"], ["30", "30د"], ["60", "ساعة"], ["D", "يوم"]];
+let pickedFrames = ["15", "60"];
+try { pickedFrames = JSON.parse(localStorage.getItem("turkiFrames")) || pickedFrames; } catch {}
+let framesOnly = false;
+const frameBar = document.createElement("div");
+frameBar.className = "filters-panel";
+frameBar.style.gap = "6px";
+document.querySelector(".workspace-grid").before(frameBar);
+function paintFrameBar() {
+  frameBar.innerHTML = "<b>⏱ مضاربة متعددة الفريمات:</b>";
+  FRAME_NAMES.forEach(([key, text]) => {
+    const b = document.createElement("button");
+    b.className = "chip-btn" + (pickedFrames.includes(key) ? " on" : "");
+    b.textContent = text;
+    b.onclick = () => {
+      pickedFrames = pickedFrames.includes(key) ? pickedFrames.filter((k) => k !== key) : [...pickedFrames, key];
+      try { localStorage.setItem("turkiFrames", JSON.stringify(pickedFrames)); } catch {}
+      paintFrameBar();
+      renderAll();
+    };
+    frameBar.append(b);
+  });
+  const only = document.createElement("button");
+  only.className = "chip-btn scalp-chip" + (framesOnly ? " on" : "");
+  only.textContent = "أسهم متوافقة على كل الفريمات المختارة";
+  only.onclick = () => { framesOnly = !framesOnly; paintFrameBar(); renderAll(); };
+  const hint = document.createElement("span");
+  hint.style.cssText = "color:var(--muted);font-size:11px";
+  hint.textContent = "✓ = اتجاه صاعد (EMA9>EMA21) + RSI>50 + فوق VWAP. غير مختبرة تاريخياً، للفرز فقط.";
+  frameBar.append(only, hint);
+}
+paintFrameBar();
+const frameScore = (i) => pickedFrames.filter((k) => i.mtf?.[k]?.ok).length;
+const aligned = (i) => pickedFrames.length > 0 && frameScore(i) === pickedFrames.length;
+const beforeFrames = getFilteredItems;
+getFilteredItems = () => {
+  const items = beforeFrames().filter((i) => !framesOnly || aligned(i));
+  if (state.sortBy === "frames") items.sort((a, b) => frameScore(b) - frameScore(a) || (b.volume_info?.rvol ?? 0) - (a.volume_info?.rvol ?? 0));
+  return items;
+};
+document.getElementById("sortSelect").add(new Option("ترتيب: توافق الفريمات", "frames"));
+const drawFrames = renderTable;
+renderTable = (items) => {
+  drawFrames(items);
+  document.querySelectorAll("#signalsBody .sym-btn").forEach((b) => {
+    const item = findStockInPayload(state.market, b.textContent);
+    if (!item?.mtf) return;
+    const tag = document.createElement("span");
+    tag.className = "company";
+    tag.style.color = "#94a3b8";
+    tag.textContent = FRAME_NAMES.filter(([k]) => pickedFrames.includes(k))
+      .map(([k, t]) => `${t}${item.mtf[k] ? (item.mtf[k].ok ? "✓" : "✗") : "؟"}`).join(" ");
+    if (aligned(item)) tag.style.color = "#4ade80";
+    b.parentElement.append(tag);
+  });
+};
+const baseAlert = alertNew;
+let framesSeen = null;
+alertNew = () => {
+  baseAlert();
+  if (!payloadData) return;
+  const now = Object.entries(payloadData.markets).flatMap(([m, info]) => info.items.filter(aligned).map((i) => `${m}:${i.symbol}`));
+  const fresh = framesSeen ? now.filter((k) => !framesSeen.has(k)) : [];
+  framesSeen = new Set(now);
+  if (fresh.length) {
+    beep();
+    showToast("توافق فريمات: " + fresh.slice(0, 4).map((k) => k.split(":")[1]).join("، "));
+  }
+};
+renderAll();
+
+// ترتيب الأشرطة: شريط الفريمات أولاً وبشكل واضح، وبقية الأشرطة مصغرة
+const firstPanel = document.querySelector(".filters-panel");
+firstPanel.after(frameBar);
+frameBar.style.cssText += ";border:2px solid var(--accent);font-size:14px;padding:10px 14px";
+document.querySelectorAll(".workspace-grid ~ *, .filters-panel").forEach(() => {});
+[...document.querySelectorAll(".filters-panel")].filter((p) => p !== firstPanel && p !== frameBar)
+  .forEach((p) => { p.style.fontSize = "11px"; p.style.padding = "4px 10px"; p.style.opacity = "0.85"; });
