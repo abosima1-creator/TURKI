@@ -544,3 +544,110 @@ statusStyle.textContent = `
 `;
 document.head.append(statusStyle);
 renderAll();
+
+// أسعار أمريكية لحظية (Finnhub) لأول 50 سهم ظاهر
+let liveSocket = null;
+let liveKey = "";
+try { liveKey = localStorage.getItem("finnhubKey") || ""; } catch {}
+const subscribed = new Set();
+const latest = new Map();
+
+const liveBtn = document.createElement("button");
+document.querySelector(".topbar .controls-bar").append(liveBtn);
+const liveText = (text) => { liveBtn.textContent = text; };
+liveText(liveKey ? "⏳ جاري الاتصال" : "⚡ أسعار لحظية");
+liveBtn.onclick = () => {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "الصق مفتاح Finnhub ثم Enter";
+  input.onchange = () => {
+    liveKey = input.value.trim();
+    try { localStorage.setItem("finnhubKey", liveKey); } catch {}
+    input.remove();
+    liveSocket?.close();
+    connectLive();
+  };
+  liveBtn.after(input);
+  input.focus();
+};
+
+function syncSymbols() {
+  if (liveSocket?.readyState !== 1) return;
+  const watched = Object.keys(priceAlerts).filter((k) => k.startsWith("US|")).map((k) => k.slice(3));
+  const visible = state.market === "US" ? [...document.querySelectorAll("#signalsBody .sym-btn")].map((b) => b.textContent) : [];
+  const wanted = new Set([...new Set([...watched, ...visible])].slice(0, 50));
+  const send = (type, symbol) => liveSocket.send(JSON.stringify({ type, symbol }));
+  subscribed.forEach((s) => { if (!wanted.has(s)) { send("unsubscribe", s); subscribed.delete(s); } });
+  wanted.forEach((s) => { if (!subscribed.has(s)) { send("subscribe", s); subscribed.add(s); } });
+}
+
+function connectLive() {
+  if (!liveKey || liveSocket?.readyState <= 1) return;
+  const socket = (liveSocket = new WebSocket("wss://ws.finnhub.io?token=" + encodeURIComponent(liveKey)));
+  socket.onopen = () => { subscribed.clear(); liveText("🟢 لحظي متصل"); syncSymbols(); };
+  socket.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.type === "trade") message.data.forEach((t) => latest.set(t.s, t.p));
+  };
+  socket.onclose = () => { if (socket === liveSocket) liveText("🔴 انقطع (تأكد من المفتاح)"); };
+}
+
+function paintPrices() {
+  if (state.market !== "US") return;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  document.querySelectorAll("#signalsBody tr").forEach((row) => {
+    const symbol = row.querySelector(".sym-btn")?.textContent;
+    const price = latest.get(symbol);
+    const item = price && findStockInPayload("US", symbol);
+    if (!item) return;
+    item.ref ??= item.candles?.at(-1)?.time < today ? item.price : item.prev_close;
+    item.price = Number(price.toFixed(price < 1 ? 4 : 2));
+    item.change_pct = Number(((price / item.ref - 1) * 100).toFixed(2));
+    row.querySelector(".price-btn").textContent = item.price;
+    const change = row.children[2];
+    change.textContent = (item.change_pct >= 0 ? "+" : "") + item.change_pct + "%";
+    change.className = item.change_pct >= 0 ? "pos" : "neg";
+  });
+}
+connectLive();
+setInterval(() => { syncSymbols(); paintPrices(); }, 1000);
+setInterval(connectLive, 15000);
+
+// تنبيه عند سعر تحدده
+let priceAlerts = {};
+try { priceAlerts = JSON.parse(localStorage.getItem("turkiPriceAlerts")) || {}; } catch {}
+const saveAlerts = () => { try { localStorage.setItem("turkiPriceAlerts", JSON.stringify(priceAlerts)); } catch {} };
+const alertRow = document.createElement("div");
+alertRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px";
+const alertInput = document.createElement("input");
+alertInput.type = "text";
+alertInput.inputMode = "decimal";
+alertInput.placeholder = "نبهني عند سعر، ثم Enter";
+const alertList = document.createElement("span");
+alertRow.append(alertInput, alertList);
+document.querySelector(".docked-chart-head").append(alertRow);
+alertInput.onchange = () => {
+  const pin = state.pinnedChart;
+  const item = pin && findStockInPayload(pin.market, pin.symbol);
+  const target = Number(alertInput.value.trim());
+  if (!item || !(target > 0)) return showToast("اختر سهماً واكتب السعر بأرقام إنجليزية");
+  priceAlerts[`${pin.market}|${pin.symbol}`] = { target, above: target > item.price };
+  alertInput.value = "";
+  saveAlerts();
+};
+setInterval(() => {
+  Object.entries(priceAlerts).forEach(([key, a]) => {
+    const [market, symbol] = key.split("|");
+    const price = (market === "US" && latest.get(symbol)) || findStockInPayload(market, symbol)?.price;
+    if (!price || (a.above ? price < a.target : price > a.target)) return;
+    delete priceAlerts[key];
+    saveAlerts();
+    beep();
+    showToast(`🎯 ${symbol} وصل ${a.target}`);
+    try { if (window.Notification?.permission === "granted") new Notification("رادار TURKI", { body: `${symbol} وصل ${a.target}` }); } catch {}
+  });
+  const text = Object.entries(priceAlerts).map(([k, a]) => `${k.split("|")[1]} ${a.above ? "↑" : "↓"} ${a.target}`).join("، ");
+  alertList.textContent = text;
+  alertList.onclick = () => { priceAlerts = {}; saveAlerts(); };
+  alertList.title = "اضغط لمسح كل التنبيهات";
+}, 2000);
