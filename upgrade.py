@@ -167,6 +167,16 @@ def enrich(S, path, old):
             for x in item.get("strategies", []):
                 x["best"] = x["active"]
     add_frames(data)
+    for name, market in data["markets"].items():
+        try:
+            result = quant_market(PANEL.get(name, {}))
+        except Exception as e:
+            print("تعذر الحساب الكمي:", e)
+            result = None
+        market["quant"] = result[0] if result else None
+        scores = result[1] if result else {}
+        for item in market["items"]:
+            item["quant"] = scores.get(item["symbol"])
     for market in data["markets"].values():
         market["verdict"] = judge(market["items"])
     with open(path, "w", encoding="utf-8") as f:
@@ -229,6 +239,59 @@ def add_frames(data, per_market=None):
                     continue
 
 
+PANEL = {}
+QNAMES = {"mom12_1": "زخم 12-1 شهر", "mom6": "زخم 6 شهور", "mom1": "زخم شهر", "rev5": "انعكاس أسبوع",
+          "lowvol": "تذبذب منخفض", "near_high": "قرب قمة السنة", "volsurge": "اندفاع حجم"}
+
+
+def quant_market(frames, hold=5, cost=0.004):
+    """مختبر كمي: يقيس ارتباط كل عامل بعائد الأسبوع القادم، ويعتمد فقط ما ثبت في نصفي الفترة."""
+    close = pd.DataFrame({k: v["Close"] for k, v in frames.items()}).sort_index().ffill(limit=3)
+    opens = pd.DataFrame({k: v["Open"] for k, v in frames.items()}).reindex(close.index)
+    vol = pd.DataFrame({k: v["Volume"] for k, v in frames.items()}).reindex(close.index).replace(0, float("nan"))
+    if close.shape[0] < 150 or close.shape[1] < 30:
+        return None
+    ret = close.pct_change()
+    fwd = opens.shift(-1 - hold) / opens.shift(-1) - 1
+    factors = {
+        "mom12_1": close.shift(21) / close.shift(252) - 1, "mom6": close.shift(5) / close.shift(126) - 1,
+        "mom1": close / close.shift(21) - 1, "rev5": -(close / close.shift(5) - 1),
+        "lowvol": -ret.rolling(60).std(), "near_high": close / close.rolling(252, min_periods=120).max(),
+        "volsurge": (vol.rolling(5).mean() / vol.rolling(60).mean()).apply(lambda col: col.map(lambda x: x if x > 0 else float("nan"))),
+    }
+    ranks = {k: f.rank(axis=1, pct=True) for k, f in factors.items()}
+    target = fwd.rank(axis=1)
+    table, chosen = [], {}
+    for key, rank in ranks.items():
+        ic = rank.corrwith(target, axis=1).dropna().iloc[::hold]
+        if len(ic) < 20:
+            continue
+        mean, t = float(ic.mean()), float(ic.mean() / ic.std() * len(ic) ** 0.5) if ic.std() > 0 else 0.0
+        half = len(ic) // 2
+        a, b = float(ic.iloc[:half].mean()), float(ic.iloc[half:].mean())
+        sign = 1 if mean > 0 else -1
+        ok = bool(abs(t) >= 2 and a * sign > 0 and b * sign > 0)
+        table.append({"key": key, "name": QNAMES[key], "ic": round(mean, 3), "t": round(t, 1), "h1": round(a, 3), "h2": round(b, 3), "ok": ok})
+        if ok:
+            chosen[key] = sign
+    out = {"factors": table, "chosen": [QNAMES[k] for k in chosen], "n": int(close.shape[1]), "days": int(close.shape[0])}
+    if not chosen:
+        return out, {}
+    score = sum(sg * (ranks[k] - 0.5) for k, sg in chosen.items()) / len(chosen)
+    pct = score.rank(axis=1, pct=True)
+    gain = []
+    for i in range(260, len(close) - 1 - hold, hold):
+        row = pct.iloc[i]
+        if row.notna().sum() >= 30:
+            gain.append(float(fwd.iloc[i][row >= 0.9].mean() - fwd.iloc[i].mean() - cost))
+    if len(gain) >= 10:
+        g = pd.Series(gain)
+        out["top_excess"] = round(float(g.mean()) * 100, 2)
+        out["top_t"] = round(float(g.mean() / g.std() * len(g) ** 0.5), 1) if g.std() > 0 else 0
+        out["top_n"] = len(g)
+    return out, {k: int(round(v * 100)) for k, v in pct.iloc[-1].dropna().items()}
+
+
 def judge(items):
     """تُعتمد الاستراتيجية فقط إذا ربحت في النصف الأقدم وفي النصف الأحدث من الصفقات."""
     every = [x for i in items for x in i.get("strategies", [])]
@@ -262,6 +325,9 @@ def run(S):
 
     def analyze_more(symbol, market, d, bench):
         item = analyze(symbol, market, d, bench)
+        frame = d[["Open", "Close", "Volume"]].copy()
+        frame.index = pd.to_datetime(frame.index).tz_localize(None).normalize()
+        PANEL.setdefault(market, {})[symbol] = frame
         sigs, atr = signals(d, filters[market])
         price, a = item["price"], float(atr.iloc[-1]) if pd.notna(atr.iloc[-1]) else 0.0
         item["strategies"] = [

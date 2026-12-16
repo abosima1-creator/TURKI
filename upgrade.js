@@ -839,3 +839,46 @@ function recordNew() {
 const alertBeforeNew = alertNew;
 alertNew = () => { alertBeforeNew(); recordNew(); };
 paintNew();
+
+// ===== المختبر الكمي =====
+const quantPanel = document.createElement("div");
+quantPanel.className = "filters-panel";
+quantPanel.style.cssText += ";display:block;border:2px solid var(--purple)";
+document.querySelector(".workspace-grid").before(quantPanel);
+let quantTop = false;
+const quantInfo = () => payloadData?.markets?.[state.market]?.quant;
+
+function paintQuant() {
+  const q = quantInfo();
+  if (!q) { quantPanel.innerHTML = "<b>🧮 المختبر الكمي</b>: شغّل الفاحص ليظهر."; return; }
+  const rows = q.factors.map((f) => `<span style="margin-inline-end:12px">${f.ok ? "✅" : "⛔"} ${f.name} (IC ${f.ic}، t ${f.t})</span>`).join("");
+  const verdict = q.chosen?.length
+    ? `<div>معتمد: <b>${q.chosen.join("، ")}</b>${q.top_n ? ` — أفضل 10% بعد التكلفة: ${q.top_excess}% أسبوعياً فوق المتوسط (t ${q.top_t}، ${q.top_n} أسبوع)` : ""}</div>`
+    : `<div>لا يوجد عامل ثبت في السوق (t ≥ 2 وبنفس الاتجاه في نصفي الفترة) — الدرجة الكمية غير مفعلة.</div>`;
+  quantPanel.innerHTML = `<b>🧮 المختبر الكمي</b> <span style="color:var(--muted)">${q.n} سهم × ${q.days} يوم</span>
+    <button id="quantBtn" class="chip-btn scalp-chip${quantTop ? " on" : ""}" style="margin-inline-start:8px">أعلى 10% كمياً</button>
+    <div style="font-size:12px;margin-top:4px">${rows}</div>${verdict}`;
+  quantPanel.querySelector("#quantBtn").onclick = () => { quantTop = !quantTop; paintQuant(); renderAll(); };
+}
+const beforeQuant = getFilteredItems;
+getFilteredItems = () => {
+  paintQuant();
+  const items = beforeQuant().filter((i) => !quantTop || (i.quant ?? 0) >= 90);
+  if (state.sortBy === "quant") items.sort((a, b) => (b.quant ?? -1) - (a.quant ?? -1));
+  return items;
+};
+document.getElementById("sortSelect").add(new Option("ترتيب: الدرجة الكمية", "quant"));
+const drawQuant = renderTable;
+renderTable = (items) => {
+  drawQuant(items);
+  document.querySelectorAll("#signalsBody .sym-btn").forEach((b) => {
+    const item = findStockInPayload(state.market, b.textContent);
+    if (item?.quant == null) return;
+    const tag = document.createElement("span");
+    tag.className = "company";
+    tag.style.color = item.quant >= 90 ? "#c084fc" : "#94a3b8";
+    tag.textContent = "كمي " + item.quant;
+    b.parentElement.append(tag);
+  });
+};
+renderAll();
