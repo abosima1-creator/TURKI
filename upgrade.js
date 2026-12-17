@@ -828,7 +828,6 @@ function recordNew() {
     if (i.scalp_tag === "انفجار سيولة") add("انفجار سيولة");
     (i.strategies || []).filter((s) => s.active).forEach((s) => add("إشارة: " + s.name));
     if (getModeEval(i).stage === "BREAKOUT") add("اختراق مؤكد");
-    if (aligned(i)) add("توافق الفريمات");
   }));
   const fresh = newSeen ? found.filter((f) => !newSeen.has(f.key)) : [];
   newSeen = new Set(found.map((f) => f.key));
@@ -855,9 +854,12 @@ function paintQuant() {
   const q = quantInfo();
   if (!q) { quantPanel.innerHTML = "<b>🧮 المختبر الكمي</b>: شغّل الفاحص ليظهر."; return; }
   const rows = q.factors.map((f) => `<span style="margin-inline-end:12px">${f.ok ? "✅" : "⛔"} ${f.name} (IC ${f.ic}، t ${f.t})</span>`).join("");
-  const verdict = q.chosen?.length
-    ? `<div>معتمد: <b>${q.chosen.join("، ")}</b>${q.top_n ? ` — أفضل 10% بعد التكلفة: ${q.top_excess}% أسبوعياً فوق المتوسط (t ${q.top_t}، ${q.top_n} أسبوع)` : ""}</div>`
-    : `<div>لا يوجد عامل ثبت في السوق (t ≥ 2 وبنفس الاتجاه في نصفي الفترة) — الدرجة الكمية غير مفعلة.</div>`;
+  const real = q.chosen?.length && q.top_n && q.top_t >= 2 && q.top_excess > 0;
+  const verdict = real
+    ? `<div>معتمد: <b>${q.chosen.join("، ")}</b> — أفضل 10% بعد التكلفة: ${q.top_excess}% أسبوعياً (t ${q.top_t}، ${q.top_n} أسبوع)</div>`
+    : q.chosen?.length
+      ? `<div>⚠️ عوامل ثابتة إحصائياً، لكن الفرق بعد التكلفة ليس ثابتاً (${q.top_excess ?? "—"}% وt ${q.top_t ?? "—"}). لا تعتمد عليها للشراء.</div>`
+      : `<div>لا يوجد عامل ثبت في السوق (t ≥ 2 وبنفس الاتجاه في نصفي الفترة) — الدرجة الكمية غير مفعلة.</div>`;
   quantPanel.innerHTML = `<b>🧮 المختبر الكمي</b> <span style="color:var(--muted)">${q.n} سهم × ${q.days} يوم</span>
     <button id="quantBtn" class="chip-btn scalp-chip${quantTop ? " on" : ""}" style="margin-inline-start:8px">أعلى 10% كمياً</button>
     <div style="font-size:12px;margin-top:4px">${rows}</div>${verdict}`;
