@@ -885,3 +885,64 @@ renderTable = (items) => {
   });
 };
 renderAll();
+
+// ===== بحث عن سهم وتحليله =====
+const lookupPanel = document.createElement("div");
+lookupPanel.className = "filters-panel";
+lookupPanel.style.cssText += ";display:none;border:2px solid var(--accent);display:none;flex-direction:column;align-items:stretch;gap:6px";
+document.querySelector(".workspace-grid").before(lookupPanel);
+
+function findAnywhere(query) {
+  const q = query.trim().toUpperCase();
+  if (!q || !payloadData) return null;
+  for (const [market, info] of Object.entries(payloadData.markets)) {
+    const hit = info.items.find((i) => i.symbol.toUpperCase() === q || i.symbol.toUpperCase() === q + ".SR" || (i.name || "").toUpperCase().includes(q));
+    if (hit) return { market, item: hit };
+  }
+  return null;
+}
+function tvLink(query, market) {
+  const q = query.trim().toUpperCase().replace(".SR", "");
+  return market === "SA" ? `https://www.tradingview.com/chart/?symbol=TADAWUL:${q}` : `https://www.tradingview.com/chart/?symbol=${q}`;
+}
+function analysisText(item, market) {
+  const v = item.volume_info || {};
+  const lines = [];
+  const trend = item.price > item.ma50 && item.ma50 > item.ma200 ? "اتجاه صاعد (فوق 50 و200)" :
+    item.price > item.ma50 ? "فوق 50 يوم لكن 50 تحت 200" : "تحت متوسط 50 يوم";
+  lines.push(`الاتجاه: ${trend}`);
+  lines.push(`RSI ${item.rsi14} — ${item.rsi14 > 70 ? "تشبع شرائي" : item.rsi14 < 30 ? "تشبع بيعي" : item.rsi14 > 50 ? "زخم إيجابي" : "زخم ضعيف"}`);
+  lines.push(`قوة نسبية ${item.rs_rank ?? "—"}/100، حجم ${v.rvol ?? 1}x، مرحلة النمط: ${item.setup_stage_ar || "محايد"}`);
+  if (item.mtf) {
+    const frames = Object.entries(item.mtf).map(([k, f]) => `${k}${f.ok ? "✓" : "✗"}`).join(" ");
+    lines.push(`الفريمات: ${frames}`);
+  }
+  const active = (item.strategies || []).filter((s) => s.active);
+  lines.push(active.length ? `إشارات نشطة: ${active.map((s) => s.name).join("، ")}` : "لا توجد إشارة استراتيجية الآن");
+  const ok = (item.strategies || []).filter((s) => s.best);
+  lines.push(ok.length ? "✅ إشارة معتمدة في الاختبار" : "⛔ لا توجد استراتيجية معتمدة على هذا السهم");
+  return lines;
+}
+function showLookup(query) {
+  const found = findAnywhere(query);
+  lookupPanel.style.display = "flex";
+  if (found) {
+    const { market, item } = found;
+    if (state.market !== market) setMarket(market);
+    selectPriceChart(market, item.symbol);
+    lookupPanel.innerHTML = `<b>🔎 ${item.symbol} — ${item.name || ""}</b>
+      <div>السعر ${item.price} (${item.change_pct >= 0 ? "+" : ""}${item.change_pct}%)</div>
+      ${analysisText(item, market).map((l) => `<div>• ${l}</div>`).join("")}
+      <div style="font-size:12px;color:var(--muted)">هذا التحليل من آخر فحص للرادار، والنتائج تقريبية وليست توصية.</div>`;
+  } else {
+    const q = query.trim().toUpperCase();
+    const sa = /^\d{4}$/.test(q);
+    lookupPanel.innerHTML = `<b>🔎 ${q}</b> — غير موجود في الرادار حالياً.
+      <div>للتحليل السريع افتح الشارت:</div>
+      <a href="${tvLink(q, sa ? "SA" : "US")}" target="_blank" style="color:var(--accent)">فتح ${q} في TradingView ↗</a>
+      <div style="font-size:12px;color:var(--muted)">لتحليله بالرادار: أضفه لملف <b>watchlist.txt</b> في المستودع (رمز في كل سطر، والسعودي رقمه فقط)، ثم شغّل الفاحص وانتظر تشغيله، وبعدها ابحث عنه هنا.</div>`;
+  }
+}
+document.getElementById("searchInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.value.trim()) showLookup(e.target.value);
+});
