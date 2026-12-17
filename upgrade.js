@@ -679,6 +679,8 @@ takeSnapshot = async () => {
   const box = document.getElementById("dockedChartContainer");
   if (box.querySelector("iframe")) showToast("شارت TradingView ما يظهر في اللقطة، بدّل إلى شارت الرادار");
   const before = document.body.style.zoom;
+  const hidden = [...document.querySelectorAll("#signalsBody tr")].slice(25);  // أول 25 سهم فقط في اللقطة
+  hidden.forEach((row) => { row.style.display = "none"; });
   try {
     if (!window.html2canvas) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
     document.body.style.zoom = 1;
@@ -695,6 +697,7 @@ takeSnapshot = async () => {
   } catch {
     showToast("تعذر التقاط الصورة");
   } finally {
+    hidden.forEach((row) => { row.style.display = ""; });
     document.body.style.zoom = before;
   }
 };
