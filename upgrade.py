@@ -167,6 +167,9 @@ def enrich(S, path, old):
             for x in item.get("strategies", []):
                 x["best"] = x["active"]
     add_frames(data)
+    flags = market_flags()
+    for name, info in data["markets"].items():
+        info["trend"] = flags.get(name)
     for name, market in data["markets"].items():
         try:
             result = quant_market(PANEL.get(name, {}))
@@ -290,6 +293,21 @@ def quant_market(frames, hold=5, cost=0.004):
         out["top_t"] = round(float(g.mean() / g.std() * len(g) ** 0.5), 1) if g.std() > 0 else 0
         out["top_n"] = len(g)
     return out, {k: int(round(v * 100)) for k, v in pct.iloc[-1].dropna().items()}
+
+
+def market_flags():
+    """حالة السوق: هل المؤشر فوق متوسط 200 يوم؟"""
+    out = {}
+    for key, symbols in (("US", ["^GSPC"]), ("SA", ["^TASI.SR", "^TASI"])):
+        for sym in symbols:
+            try:
+                c = yf.Ticker(sym).history(period="1y")["Close"].dropna()
+                if len(c) > 200:
+                    out[key] = {"symbol": sym, "above_ma200": bool(c.iloc[-1] > c.rolling(200).mean().iloc[-1])}
+                    break
+            except Exception as e:
+                print("تعذر حالة السوق:", sym, e)
+    return out
 
 
 def judge(items):

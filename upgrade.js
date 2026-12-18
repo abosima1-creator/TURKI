@@ -948,3 +948,186 @@ function showLookup(query) {
 document.getElementById("searchInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.value.trim()) showLookup(e.target.value);
 });
+
+// ===== الوضع المبسط: ادخل واطلع =====
+(function simpleView() {
+  document.body.classList.add("simple");
+  const style = document.createElement("style");
+  style.textContent = `
+    .simple .summary-grid, .simple .notes-box, .simple .workspace-grid,
+    .simple .filters-panel:not(#lookupPanel) { display: none !important; }
+    #sPanel .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    #sPanel h3 { margin-bottom: 8px; color: var(--accent); font-size: 1rem; }
+    #sPanel table { min-width: 0; width: 100%; }
+    #sPanel th, #sPanel td { white-space: normal; }
+    #sPanel input { min-width: 0; flex: 1 1 120px; }
+    #sPanel .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    #sPanel .note { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    #sPanel td button { font-size: inherit; }
+  `;
+  document.head.append(style);
+
+  const el = (tag, props = {}, kids = []) => {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    kids.forEach((k) => n.append(k));
+    return n;
+  };
+  const panel = el("div", { id: "sPanel" });
+  panel.style.display = "none";
+  panel.innerHTML = `
+    <div class="card" id="sStatus" style="font-size:16px;font-weight:700;text-align:center"></div>
+    <div class="card"><h3>🔎 ابحث عن سهم</h3>
+      <div class="row"><input id="sSearchInput" type="text" placeholder="الرمز أو الاسم، ثم Enter"></div></div>
+    <div class="card"><h3>💰 رأس المال</h3>
+      <div class="row"><input id="sCapital" type="text" inputmode="decimal" placeholder="مثال 10000"></div>
+      <div class="note">مخاطرة 1% من رأس المال لكل صفقة. تبقى محفوظة في متصفحك.</div></div>
+    <div class="card" id="sTop"></div>
+    <div class="card" id="sJournal"></div>
+    <div id="sChart"></div>`;
+  document.querySelector(".container").insertBefore(panel, document.querySelector(".workspace-grid"));
+  document.getElementById("sChart").append(document.getElementById("dockedChartPanel"));
+
+  const searchCard = document.getElementById("sSearchInput").closest(".card");
+  searchCard.append(lookupPanel);
+  document.getElementById("sSearchInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.value.trim()) showLookup(e.target.value);
+  });
+  const capInput = document.getElementById("sCapital");
+  capInput.value = localStorage.getItem("turkiCapital") || "";
+  capInput.onchange = () => {
+    try { localStorage.setItem("turkiCapital", capInput.value.replace(/[^0-9.]/g, "")); } catch {}
+    paintTop();
+  };
+
+  function atr14(candles) {
+    if (!candles || candles.length < 16) return 0;
+    let sum = 0;
+    for (let i = candles.length - 14; i < candles.length; i++) {
+      const prev = candles[i - 1].close;
+      sum += Math.max(candles[i].high - candles[i].low, Math.abs(candles[i].high - prev), Math.abs(candles[i].low - prev));
+    }
+    return sum / 14;
+  }
+  function marketAllowed() {
+    return !!payloadData?.markets?.[state.market]?.trend?.above_ma200;
+  }
+
+  function paintStatus() {
+    const box = document.getElementById("sStatus");
+    const trend = payloadData?.markets?.[state.market]?.trend;
+    if (!payloadData) { box.textContent = "جاري تحميل البيانات..."; box.style.color = "var(--muted)"; return; }
+    if (!trend) {
+      box.textContent = "⚪ ما قدرنا نحدد حالة السوق الآن";
+      box.style.color = "var(--muted)";
+    } else if (trend.above_ma200) {
+      box.textContent = "🟢 السوق فوق متوسط 200 يوم: ممكن تدرس الدخول بحذر";
+      box.style.color = "#4ade80";
+    } else {
+      box.textContent = "🔴 السوق تحت متوسط 200 يوم: لا تدخل صفقات جديدة";
+      box.style.color = "#f87171";
+    }
+  }
+
+  function paintTop() {
+    const box = document.getElementById("sTop");
+    const m = payloadData?.markets?.[state.market];
+    const cap = Number(localStorage.getItem("turkiCapital")) || 0;
+    const list = [...(m?.items || [])]
+      .sort((a, b) => (b.quant ?? -1) - (a.quant ?? -1) || b.momentum_score - a.momentum_score)
+      .slice(0, 10);
+    const rows = list.map((i) => {
+      const a = atr14(i.candles);
+      const stop = a > 0 ? Math.max(0.0001, i.price - 2 * a) : null;
+      const risk = stop ? i.price - stop : 0;
+      const qty = cap && risk > 0 ? Math.floor(Math.min((cap * 0.01) / risk, cap / i.price)) : "—";
+      return el("tr", {}, [
+        el("td", {}, [el("button", {
+          className: "sym-btn", textContent: i.symbol,
+          onclick: () => { selectPriceChart(state.market, i.symbol); document.getElementById("sChart").scrollIntoView({ behavior: "smooth" }); },
+        })]),
+        el("td", { textContent: i.price }),
+        el("td", { textContent: stop ? stop.toFixed(2) : "—" }),
+        el("td", { textContent: qty }),
+        el("td", { textContent: i.quant ?? "—" }),
+      ]);
+    });
+    const table = el("table", {}, [
+      el("thead", {}, [el("tr", {}, ["الرمز", "السعر", "الوقف (2 ATR)", "الكمية (1%)", "كمي"].map((t) => el("th", { textContent: t })))]),
+      el("tbody", {}, rows),
+    ]);
+    box.replaceChildren(
+      el("h3", { textContent: "📋 أعلى 10 أسهم كمياً" }),
+      el("div", { className: "note", textContent: marketAllowed()
+        ? "ترتيب كمي وليس توصية. ادخل بالوقف المحدد فقط."
+        : "السوق تحت متوسط 200 يوم: هذي للمراقبة فقط." }),
+      table,
+    );
+  }
+
+  let journal = [];
+  try { journal = JSON.parse(localStorage.getItem("turkiJournal")) || []; } catch {}
+  const saveJournal = () => { try { localStorage.setItem("turkiJournal", JSON.stringify(journal)); } catch {} };
+
+  function paintJournal() {
+    const box = document.getElementById("sJournal");
+    const sym = el("input", { type: "text", placeholder: "الرمز" });
+    const entry = el("input", { type: "text", inputMode: "decimal", placeholder: "سعر الدخول" });
+    const stop = el("input", { type: "text", inputMode: "decimal", placeholder: "الوقف" });
+    const exit = el("input", { type: "text", inputMode: "decimal", placeholder: "الخروج (اختياري)" });
+    const add = el("button", { textContent: "سجّل الصفقة" });
+    add.onclick = () => {
+      const e = Number(entry.value), s = Number(stop.value), x = exit.value.trim() ? Number(exit.value) : null;
+      if (!sym.value.trim() || !(e > 0) || !(s > 0) || s >= e || (x !== null && !(x > 0))) {
+        return showToast("تأكد: سعر الدخول أكبر من الوقف، وكل الأرقام صحيحة");
+      }
+      journal.unshift({ date: new Date().toISOString().slice(0, 10), symbol: sym.value.trim().toUpperCase(), entry: e, stop: s, exit: x });
+      saveJournal();
+      paintJournal();
+    };
+    const closed = journal.filter((t) => t.exit);
+    const rs = closed.map((t) => (t.exit - t.entry) / (t.entry - t.stop));
+    const wins = rs.filter((r) => r > 0).length;
+    const avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : 0;
+    const stats = el("div", {
+      className: "note",
+      textContent: `مغلقة: ${closed.length} | نجاح ${wins} من ${closed.length} | متوسط ${avg.toFixed(2)}R` +
+        (closed.length < 30 ? " — أقل من 30 صفقة، ما تعطي حكماً بعد." : ""),
+    });
+    const rows = journal.map((t, idx) => {
+      const r = t.exit ? ((t.exit - t.entry) / (t.entry - t.stop)).toFixed(2) + "R" : "مفتوحة";
+      const closeIn = el("input", { type: "text", inputMode: "decimal", placeholder: "سعر الخروج" });
+      const closeBtn = el("button", { textContent: "أغلق" });
+      closeBtn.onclick = () => {
+        const x = Number(closeIn.value);
+        if (!(x > 0)) return showToast("اكتب سعر الخروج");
+        journal[idx].exit = x;
+        saveJournal();
+        paintJournal();
+      };
+      const del = el("button", { textContent: "حذف", onclick: () => { journal.splice(idx, 1); saveJournal(); paintJournal(); } });
+      return el("tr", {}, [
+        el("td", { textContent: t.date }), el("td", { textContent: t.symbol }),
+        el("td", { textContent: t.entry }), el("td", { textContent: t.stop }),
+        el("td", {}, t.exit ? [el("span", { textContent: t.exit })] : [closeIn, closeBtn]),
+        el("td", { textContent: r }), el("td", {}, [del]),
+      ]);
+    });
+    const table = rows.length ? el("table", {}, [
+      el("thead", {}, [el("tr", {}, ["التاريخ", "الرمز", "الدخول", "الوقف", "الخروج", "النتيجة", ""].map((t) => el("th", { textContent: t })))]),
+      el("tbody", {}, rows),
+    ]) : el("div", { className: "note", textContent: "لا توجد صفقات. سجّل كل صفقة ورقية قبل ما تدخل بفلوس." });
+    box.replaceChildren(
+      el("h3", { textContent: "📓 سجل صفقاتي" }),
+      el("div", { className: "row" }, [sym, entry, stop, exit, add]),
+      stats,
+      table,
+    );
+  }
+
+  function paintAll() { paintStatus(); paintTop(); paintJournal(); }
+  const oldRender = renderAll;
+  renderAll = () => { oldRender(); paintAll(); };
+  panel.style.display = "block";
+  paintAll();
+})();
