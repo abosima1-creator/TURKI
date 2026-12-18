@@ -84,7 +84,7 @@ renderPinnedChart = function () {
     box.style.height = (window.innerWidth < 700 ? 420 : 600) + "px";
     if (shownTV !== tvSymbol || !box.querySelector("iframe")) {
       shownTV = tvSymbol;
-      box.innerHTML = `<iframe style="width:100%;height:100%;border:0" allowfullscreen src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}&interval=15&theme=dark&locale=ar&timezone=Asia%2FRiyadh&hidesidetoolbar=0&withdateranges=1&allow_symbol_change=0"></iframe>`;
+      box.innerHTML = `<iframe style="width:100%;height:100%;border:0" allowfullscreen src="${tvUrl(tvSymbol)}"></iframe>`;
     }
     title.textContent = item.symbol + " — شارت مباشر";
     stats.style.whiteSpace = "pre-line";
@@ -1131,3 +1131,34 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
   panel.style.display = "block";
   paintAll();
 })();
+
+
+// ===== شارت TradingView: فريمات ومؤشرات =====
+let tvInterval = "15";
+let tvStudies = true;
+function tvUrl(symbol) {
+  const studies = tvStudies ? ["MASimple@tv-basicstudies", "RSI@tv-basicstudies", "MACD@tv-basicstudies"] : [];
+  return "https://s.tradingview.com/widgetembed/?symbol=" + encodeURIComponent(symbol) +
+    "&interval=" + tvInterval + "&theme=dark&locale=ar&timezone=Asia%2FRiyadh&hidesidetoolbar=0&withdateranges=1" +
+    "&allow_symbol_change=0&studies=" + encodeURIComponent(JSON.stringify(studies));
+}
+const drawTVBase = renderPinnedChart;
+renderPinnedChart = (...args) => {
+  drawTVBase(...args);
+  const pin = state.pinnedChart;
+  if (!pin || pin.market !== "US" || !liveTV) return;
+  const bar2 = document.createElement("span");
+  bar2.style.cssText = "display:inline-flex;gap:4px;flex-wrap:wrap;margin-inline-start:8px";
+  [["1", "1د"], ["5", "5د"], ["15", "15د"], ["60", "ساعة"], ["D", "يوم"], ["W", "أسبوع"]].forEach(([v, t]) => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    if (tvInterval === v) b.className = "active";
+    b.onclick = () => { tvInterval = v; shownTV = ""; renderPinnedChart(); };
+    bar2.append(b);
+  });
+  const st = document.createElement("button");
+  st.textContent = tvStudies ? "المؤشرات: مفعلة" : "المؤشرات: مخفية";
+  st.onclick = () => { tvStudies = !tvStudies; shownTV = ""; renderPinnedChart(); };
+  bar2.append(st);
+  bar.append(bar2);
+};
