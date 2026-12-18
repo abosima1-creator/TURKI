@@ -995,7 +995,7 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
   });
   const capInput = document.getElementById("sCapital");
   capInput.value = localStorage.getItem("turkiCapital") || "";
-  capInput.onchange = () => {
+  capInput.oninput = () => {
     try { localStorage.setItem("turkiCapital", capInput.value.replace(/[^0-9.]/g, "")); } catch {}
     paintTop();
   };
@@ -1047,13 +1047,13 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
           onclick: () => { selectPriceChart(state.market, i.symbol); document.getElementById("sChart").scrollIntoView({ behavior: "smooth" }); },
         })]),
         el("td", { textContent: i.price }),
-        el("td", { textContent: stop ? stop.toFixed(2) : "—" }),
+        el("td", { textContent: stop ? `${stop.toFixed(2)} (${((risk / i.price) * 100).toFixed(1)}%${risk / i.price > 0.08 ? " ⚠️ بعيد" : ""})` : "—" }),
         el("td", { textContent: qty }),
         el("td", { textContent: i.quant ?? "—" }),
       ]);
     });
     const table = el("table", {}, [
-      el("thead", {}, [el("tr", {}, ["الرمز", "السعر", "الوقف (2 ATR)", "الكمية (1%)", "كمي"].map((t) => el("th", { textContent: t })))]),
+      el("thead", {}, [el("tr", {}, ["الرمز", "السعر", "الوقف (2 ATR) والمسافة", "الكمية (1%)", "كمي"].map((t) => el("th", { textContent: t })))]),
       el("tbody", {}, rows),
     ]);
     box.replaceChildren(
@@ -1162,3 +1162,22 @@ renderPinnedChart = (...args) => {
   bar2.append(st);
   bar.append(bar2);
 };
+
+
+// رابط ثابت لشارت الرادار المختار (بديل إذا ظهر الشارت فاضياً)
+(function persistentLink() {
+  const holder = document.getElementById("sChart");
+  const link = document.createElement("a");
+  link.target = "_blank";
+  link.style.cssText = "display:block;margin:0 0 8px;color:var(--accent);font-weight:700";
+  holder.prepend(link);
+  const update = () => {
+    const pin = state.pinnedChart;
+    if (!pin) return;
+    link.href = tvLink(pin.symbol, pin.market);
+    link.textContent = `↗ فتح ${pin.symbol} في TradingView (إذا الشارت أدناه فاضي)`;
+  };
+  const drawLink = renderPinnedChart;
+  renderPinnedChart = (...args) => { drawLink(...args); update(); };
+  update();
+})();
