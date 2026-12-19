@@ -30,7 +30,7 @@ jobs:
 
           from upgrade import backtest
 
-          MAX_SYMBOLS = 30
+          MAX_SYMBOLS = 30  # عدد الأسهم من القائمة الثابتة
           COST = 0.001
           FRAMES = {"5m": ("60d", "5m"), "15m": ("60d", "15m"), "1h": ("730d", "1h"), "D": ("2y", "1d")}
 
@@ -83,13 +83,16 @@ jobs:
               return s.astype(bool)
 
 
+          FIXED_SYMBOLS = [
+              "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+              "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+              "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+          ]
+
+
           def symbols():
-              path = Path(__file__).with_name("signals.json")
-              try:
-                  items = json.loads(path.read_text(encoding="utf-8"))["markets"]["US"]["items"]
-                  return [i["symbol"] for i in items][:MAX_SYMBOLS]
-              except Exception:
-                  return ["AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META"]
+              """قائمة ثابتة لكل التشغيلات، عشان النتائج تكون قابلة للمقارنة."""
+              return FIXED_SYMBOLS[:MAX_SYMBOLS]
 
 
           def stats(values):
