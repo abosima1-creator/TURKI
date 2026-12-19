@@ -42,6 +42,13 @@ def stats(values):
             "h2": round(float(np.mean(h2)), 3) if h2 else None}
 
 
+def naive_dates(index):
+    """تحويل التواريخ إلى أيام بدون منطقة زمنية، حتى تتطابق الساعات مع اليوميات."""
+    if index.tz is not None:
+        index = index.tz_localize(None)
+    return index.normalize()
+
+
 def clean(raw):
     if isinstance(raw.columns, pd.MultiIndex):
         raw.columns = raw.columns.get_level_values(0)
@@ -71,7 +78,8 @@ def main():
         hb, atr = indicators(h)
         db, _ = indicators(dy)
         daily_ok = db.shift(1, fill_value=False).astype(bool)  # اليومي المكتمل أمس فقط
-        daily_map = daily_ok.reindex(h.index.normalize(), method="ffill").fillna(False).to_numpy()
+        daily_ok.index = naive_dates(daily_ok.index)
+        daily_map = daily_ok.reindex(naive_dates(h.index), method="ffill").fillna(False).to_numpy()
         sig = hb.astype(bool) & ~hb.shift(1, fill_value=False).astype(bool)  # دخول عند بداية الإشارة
         sig = sig.reindex(h.index).fillna(False)
         for t in backtest(h, sig, atr, False, cost=COST)["log"]:
