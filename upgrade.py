@@ -166,6 +166,7 @@ def enrich(S, path, old):
             item["rs_rank"] = int(rank.get(symbol, 0))
             for x in item.get("strategies", []):
                 x["best"] = x["active"]
+    add_frames(data)
     flags = market_flags()
     for name, info in data["markets"].items():
         info["trend"] = flags.get(name)
@@ -338,12 +339,29 @@ def judge(items):
 def run(S):
     us, fetch, analyze = S.get_all_us_symbols, S._fetch_market_data_batched, S._analyze_stock
 
+    filters = {m: market_filter(m) for m in ("US", "SA")}
+
     def analyze_more(symbol, market, d, bench):
         item = analyze(symbol, market, d, bench)
         frame = d[["Open", "Close", "Volume"]].copy()
         frame.index = pd.to_datetime(frame.index).tz_localize(None).normalize()
         PANEL.setdefault(market, {})[symbol] = frame
-        item["strategies"] = []  # الاستراتيجيات الفردية أوقفت: خاسرة في كل الاختبارات
+        sigs, atr = signals(d, filters[market])
+        price, a = item["price"], float(atr.iloc[-1]) if pd.notna(atr.iloc[-1]) else 0.0
+        item["strategies"] = [
+            {"key": k, "name": NAMES[k], "active": bool(s.iloc[-1]) and a > 0,
+             "entry": price, "stop": round(price - 2.5 * a, 3), "target": round(float(d["Close"].iloc[-5:].mean()), 3),
+             **backtest(d, s, atr, k in TRAIL)} for k, s in sigs.items()]
+        for x in item["strategies"]:
+            x["best"] = x["active"]
+        # خط المقارنة: دخول بلا أي شرط غير الاتجاه الصاعد (كل 7 أيام)
+        base = (d["Close"] > d["Close"].rolling(200).mean()) & (pd.Series(range(len(d)), index=d.index) % 7 == 0)
+        item["base"] = [backtest(d, base, atr, t)["log"] for t in (False, True)]
+        hits = {k: {t.strftime("%Y-%m-%d") for t in s[s].index} for k, s in sigs.items()}
+        for candle in item["candles"]:
+            candle["st"] = [k for k in hits if k not in TRAIL and candle["time"] in hits[k]]
+        if item["scalp_tag"] != "هادئ" or any(x["active"] for x in item["strategies"]):
+            item["intraday"] = intraday(symbol)
         for candle in item["candles"]:  # تصغير ملف البيانات
             for key in ("gann_1x1", "gann_1x2", "sig", "liq_sig"):
                 candle.pop(key, None)
