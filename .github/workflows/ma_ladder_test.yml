@@ -1,0 +1,26 @@
+Ma ladder test
+ · YML
+name: Test MA ladder across timeframes
+ 
+on:
+  workflow_dispatch: {}
+ 
+permissions:
+  contents: read
+ 
+jobs:
+  ma-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - run: python ma_ladder_test.py | tee ma_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ma-results
+          path: |
+            ma_log.txt
+ 
