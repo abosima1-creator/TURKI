@@ -1,0 +1,135 @@
+name: Test volume candle, breakout and retest on small frames
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  vb-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write test script and run it
+        run: |
+          cat > vol_breakout_test.py <<'EOF'
+          """اختبار: شمعة حجم، واختراق قمة 20 شمعة، وإعادة الاختبار (retest) للمستوى بعد الاختراق.
+          على فريمات صغيرة (5 و15 دقيقة). الدخول عند أول لحظة تتحقق فيها الشروط.
+          المقارنة بين الأنواع على نفس الأسهم الثابتة، وبنفس معيار النجاح."""
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          from upgrade import backtest
+
+          MAX_SYMBOLS = 30  # عدد الأسهم من القائمة الثابتة
+          COST = 0.001
+          FRAMES = {"5m": ("60d", "5m"), "15m": ("60d", "15m")}
+          KINDS = ["vol_candle", "breakout20", "breakout20_vol", "retest20"]
+
+
+          def utc(d):
+              d = d.copy()
+              d.index = d.index.tz_localize("UTC") if d.index.tz is None else d.index.tz_convert("UTC")
+              return d
+
+
+          def clean(raw):
+              if isinstance(raw.columns, pd.MultiIndex):
+                  raw.columns = raw.columns.get_level_values(0)
+              return utc(raw[["Open", "High", "Low", "Close", "Volume"]].dropna())
+
+
+          def signal(d, kind):
+              o, h, l, c, v = d.Open, d.High, d.Low, d.Close, d.Volume
+              vol_avg = v.shift(1).rolling(20).mean()
+              vol_spike = v > 2 * vol_avg
+              if kind == "vol_candle":
+                  # شمعة حجم صاعدة: حجم ضعف المتوسط، وإغلاق فوق الافتتاح بقوة
+                  return vol_spike & (c > o) & (c > (h + l) / 2)
+              level = h.shift(1).rolling(20).max()
+              brk = c > level
+              if kind == "breakout20":
+                  return brk
+              if kind == "breakout20_vol":
+                  return brk & (v > 1.5 * vol_avg)
+              if kind == "retest20":
+                  # بعد اختراق في آخر 12 شمعة، السعر يرجع للمستوى وينزل تحته ثم يغلق فوقه
+                  recent = brk.shift(1).rolling(12).max().fillna(0) > 0
+                  return (l <= level) & (c > level) & recent & ~brk
+              raise ValueError(kind)
+
+
+          def atr14(e):
+              c = e.Close
+              return pd.concat([e.High - e.Low, (e.High - c.shift(1)).abs(), (e.Low - c.shift(1)).abs()], axis=1).max(axis=1).rolling(14).mean()
+
+
+          FIXED_SYMBOLS = [
+              "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+              "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+              "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+          ]
+
+
+          def symbols():
+              """قائمة ثابتة لكل التشغيلات، عشان النتائج تكون قابلة للمقارنة."""
+              return FIXED_SYMBOLS[:MAX_SYMBOLS]
+
+
+          def stats(values):
+              r = np.array([x[1] for x in values])
+              days = sorted(x[0] for x in values)
+              cut = days[len(days) // 2]
+              h1 = [x[1] for x in values if x[0] < cut]
+              h2 = [x[1] for x in values if x[0] >= cut]
+              t = float(r.mean() / r.std() * len(r) ** 0.5) if r.std() > 0 else 0.0
+              return {"n": len(r), "win": round(float((r > 0).mean() * 100), 1), "avg_r": round(float(r.mean()), 3),
+                      "t": round(t, 1), "h1": round(float(np.mean(h1)), 3) if h1 else None,
+                      "h2": round(float(np.mean(h2)), 3) if h2 else None}
+
+
+          def main():
+              res = {}
+              for sym in symbols():
+                  for fname, (period, interval) in FRAMES.items():
+                      try:
+                          e = clean(yf.download(sym, period=period, interval=interval, auto_adjust=True, progress=False))
+                      except Exception as ex:
+                          print("تعذر", sym, fname, ex)
+                          continue
+                      if len(e) < 300:
+                          continue
+                      atr = atr14(e)
+                      for kind in KINDS:
+                          cond = signal(e, kind).fillna(False).astype(bool)
+                          sig = (cond & ~cond.shift(1, fill_value=False)).astype(bool)
+                          for t in backtest(e, sig, atr, False, cost=COST)["log"]:
+                              res.setdefault(f"{fname} | {kind}", []).append((str(t[0]), t[1]))
+              out = {k: stats(v) for k, v in res.items() if len(v) >= 30}
+              Path("vol_breakout_results.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+              for k, s in sorted(out.items(), key=lambda kv: -kv[1]["avg_r"]):
+                  ok = s["avg_r"] > 0.03 and s["h1"] and s["h2"] and s["h1"] > 0.03 and s["h2"] > 0.03 and s["t"] >= 2
+                  print(k, s, "PASS" if ok else "")
+              if not out:
+                  print("ما فيه صفقات كافية")
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python vol_breakout_test.py | tee vb_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vb-results
+          path: |
+            vb_log.txt
+            vol_breakout_results.json
