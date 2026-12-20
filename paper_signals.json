@@ -340,6 +340,39 @@
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "cancelled",
    "result_pct": null
+  },
+  {
+   "symbol": "2282.SR",
+   "frame": "5m",
+   "time": "2026-12-20 11:50:00",
+   "entry": 57.55,
+   "stop": 57.2886,
+   "target": 58.0729,
+   "logged_at": "2026-12-20 18:07 UTC",
+   "status": "pending",
+   "result_pct": null
+  },
+  {
+   "symbol": "2300.SR",
+   "frame": "5m",
+   "time": "2026-12-20 11:50:00",
+   "entry": 41.28,
+   "stop": 41.0919,
+   "target": 41.6563,
+   "logged_at": "2026-12-20 18:07 UTC",
+   "status": "pending",
+   "result_pct": null
+  },
+  {
+   "symbol": "4161.SR",
+   "frame": "5m",
+   "time": "2026-12-20 11:50:00",
+   "entry": 4.09,
+   "stop": 4.0689,
+   "target": 4.1321,
+   "logged_at": "2026-12-20 18:07 UTC",
+   "status": "open",
+   "result_pct": null
   }
  ]
 }
