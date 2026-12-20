@@ -1269,7 +1269,7 @@ renderPinnedChart = (...args) => {
   setInterval(paint, 3600000);
 })();
 
-// ===== إشارات الاستنفاد الصاعد (من السجل الورقي، 5 و15 و30 دقيقة) =====
+// ===== إشارات الاستنفاد الصاعد (ترتيب وفلتر حسب الحالة) =====
 (function exhaustionPanel() {
   const panel = document.getElementById("sPanel");
   if (!panel) return;
@@ -1285,51 +1285,125 @@ renderPinnedChart = (...args) => {
     return n;
   };
   const statusAr = { pending: "بانتظار الدخول", open: "مفتوحة", closed: "مغلقة", cancelled: "ملغاة", expired: "منتهية" };
+  const rank = { pending: 0, open: 1, closed: 2, expired: 3, cancelled: 4 };
+  let sortBy = localStorage.getItem("turkiExhSort") || "status";
+  let filterBy = localStorage.getItem("turkiExhFilter") || "all";
+  let lastData = null;
 
-  async function paint() {
+  function controls() {
+    const bar = make("div", "", "row");
+    bar.style.cssText = "margin:6px 0;display:flex;gap:6px;flex-wrap:wrap";
+    const sort = document.createElement("select");
+    [["status", "ترتيب: الحالة"], ["time", "ترتيب: الأحدث"], ["frame", "ترتيب: الفريم"], ["symbol", "ترتيب: السهم"]]
+      .forEach(([v, t]) => sort.add(new Option(t, v)));
+    sort.value = sortBy;
+    sort.onchange = () => { sortBy = sort.value; localStorage.setItem("turkiExhSort", sortBy); render(); };
+    const filter = document.createElement("select");
+    [["all", "كل الحالات"], ["pending", "بانتظار الدخول"], ["open", "مفتوحة"], ["closed", "مغلقة"], ["expired", "منتهية"], ["cancelled", "ملغاة"]]
+      .forEach(([v, t]) => filter.add(new Option(t, v)));
+    filter.value = filterBy;
+    filter.onchange = () => { filterBy = filter.value; localStorage.setItem("turkiExhFilter", filterBy); render(); };
+    bar.append(sort, filter);
+    return bar;
+  }
+
+  function render() {
     box.replaceChildren(make("h3", "⚡ إشارات الاستنفاد الصاعد (تطابق الشروط، ليست توصية)"));
+    if (!lastData) return;
+    const all = lastData.signals || [];
+    if (!all.length) {
+      box.append(make("div", "لا توجد إشارات مسجلة بعد. تظهر هنا أول ما تنطبق الشروط على أي سهم.", "note"));
+      return;
+    }
+    const active = all.filter((s) => s.status === "pending" || s.status === "open");
+    box.append(make("div", `مفتوحة أو بانتظار الدخول: ${active.length} | إجمالي المسجل: ${all.length}`));
+    box.append(controls());
+
+    let sigs = all.filter((s) => filterBy === "all" || s.status === filterBy);
+    const cmp = {
+      status: (a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || (b.time > a.time ? 1 : -1),
+      time: (a, b) => (b.time > a.time ? 1 : -1),
+      frame: (a, b) => String(a.frame).localeCompare(String(b.frame)) || (b.time > a.time ? 1 : -1),
+      symbol: (a, b) => String(a.symbol).localeCompare(String(b.symbol)),
+    };
+    sigs = sigs.sort(cmp[sortBy] || cmp.status);
+    if (!sigs.length) {
+      box.append(make("div", "لا توجد إشارات بهذه الحالة.", "note"));
+      return;
+    }
+
+    const table = document.createElement("table");
+    const head = make("tr");
+    ["الفريم", "الوقت", "السهم", "الدخول", "الوقف", "الهدف", "الحالة", "النتيجة %"].forEach((t) => head.append(make("th", t)));
+    const thead = make("thead");
+    thead.append(head);
+    table.append(thead);
+    const body = make("tbody");
+    sigs.slice(0, 60).forEach((s) => {
+      const tr = make("tr");
+      if (s.status === "pending" || s.status === "open") tr.style.background = "rgba(34,197,94,0.12)";
+      const sym = make("button", s.symbol, "sym-btn");
+      sym.onclick = () => {
+        if (state.market !== "US") setMarket("US");
+        selectPriceChart("US", s.symbol);
+        document.getElementById("sChart").scrollIntoView({ behavior: "smooth" });
+      };
+      const symCell = make("td");
+      symCell.append(sym);
+      tr.append(make("td", s.frame || ""), make("td", s.time || ""), symCell,
+        make("td", s.entry ?? ""), make("td", s.stop ?? ""), make("td", s.target ?? ""),
+        make("td", statusAr[s.status] || s.status || ""), make("td", s.result_pct ?? "—"));
+      body.append(tr);
+    });
+    table.append(body);
+    box.append(table);
+    box.append(make("div", "الإشارة تعني أن الشروط انطبقت على الشمعة المكتملة، وليست أمر شراء. الدخول فقط إذا ارتفع السعر فوق نقطة الدخول، ولا تدخل بفلوس قبل ما يكتمل السجل (30 صفقة مغلقة لكل فريم). هذي متابعة وليست توصية.", "note"));
+  }
+
+  async function load() {
     try {
       const res = await fetch("./paper_signals.json?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("no file");
-      const data = await res.json();
-      const sigs = [...(data.signals || [])].sort((a, b) => (b.time > a.time ? 1 : -1));
-      if (!sigs.length) {
-        box.append(make("div", "لا توجد إشارات مسجلة بعد. تظهر هنا أول ما تنطبق الشروط على أي سهم.", "note"));
-        return;
-      }
-      const active = sigs.filter((s) => s.status === "pending" || s.status === "open");
-      box.append(make("div", `مفتوحة أو بانتظار الدخول: ${active.length} | إجمالي المسجل: ${sigs.length}`));
-
-      const table = document.createElement("table");
-      const head = make("tr");
-      ["الفريم", "الوقت", "السهم", "الدخول", "الوقف", "الهدف", "الحالة", "النتيجة %"].forEach((t) => head.append(make("th", t)));
-      const thead = make("thead");
-      thead.append(head);
-      table.append(thead);
-      const body = make("tbody");
-      sigs.slice(0, 40).forEach((s) => {
-        const tr = make("tr");
-        if (s.status === "pending" || s.status === "open") tr.style.background = "rgba(34,197,94,0.12)";
-        const sym = make("button", s.symbol, "sym-btn");
-        sym.onclick = () => {
-          if (state.market !== "US") setMarket("US");
-          selectPriceChart("US", s.symbol);
-          document.getElementById("sChart").scrollIntoView({ behavior: "smooth" });
-        };
-        const symCell = make("td");
-        symCell.append(sym);
-        tr.append(make("td", s.frame || ""), make("td", s.time || ""), symCell,
-          make("td", s.entry ?? ""), make("td", s.stop ?? ""), make("td", s.target ?? ""),
-          make("td", statusAr[s.status] || s.status || ""), make("td", s.result_pct ?? "—"));
-        body.append(tr);
-      });
-      table.append(body);
-      box.append(table);
-      box.append(make("div", "الإشارة تعني أن الشروط انطبقت على الشمعة المكتملة. الدخول فقط إذا ارتفع السعر فوق نقطة الدخول، ولا تدخل بفلوس قبل ما يكتمل السجل (30 صفقة مغلقة لكل فريم). هذي متابعة وليست توصية.", "note"));
+      lastData = await res.json();
     } catch {
-      box.append(make("div", "تعذر قراءة سجل الإشارات (paper_signals.json). تأكد إن ملف السجل شغال.", "note"));
+      lastData = null;
+      box.replaceChildren(make("h3", "⚡ إشارات الاستنفاد الصاعد"), make("div", "تعذر قراءة سجل الإشارات (paper_signals.json).", "note"));
+      return;
     }
+    render();
   }
-  paint();
-  setInterval(paint, 300000);
+  load();
+  setInterval(load, 300000);
+})();
+
+// ===== تكبير وتصغير كل كرت في الصفحة المبسطة =====
+(function cardZoom() {
+  const panel = document.getElementById("sPanel");
+  if (!panel) return;
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("turkiCardZoom")) || {}; } catch { return {}; } })();
+  const cards = [...panel.querySelectorAll(":scope > .card")];
+  cards.forEach((card, idx) => {
+    const key = card.id || ("card" + idx);
+    let z = Number(saved[key]) || 1;
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex;gap:4px;align-items:center;justify-content:flex-end;margin:0 0 4px";
+    const label = document.createElement("span");
+    label.style.cssText = "font-size:11px;color:var(--muted)";
+    const mk = (t, d) => {
+      const b = document.createElement("button");
+      b.textContent = t;
+      b.onclick = () => {
+        z = Math.min(1.6, Math.max(0.5, Number((z + d).toFixed(2))));
+        card.style.zoom = z;
+        label.textContent = Math.round(z * 100) + "%";
+        saved[key] = z;
+        try { localStorage.setItem("turkiCardZoom", JSON.stringify(saved)); } catch {}
+      };
+      return b;
+    };
+    bar.append(label, mk("−", -0.1), mk("+", 0.1));
+    card.style.zoom = z;
+    label.textContent = Math.round(z * 100) + "%";
+    card.before(bar);
+  });
 })();
