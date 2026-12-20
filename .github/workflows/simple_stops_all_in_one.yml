@@ -1,0 +1,203 @@
+name: Test simple signals with percent stop and target
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ss-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write test script and run it
+        run: |
+          cat > simple_stops_test.py <<'EOF'
+          """استراتيجية بسيطة وسريعة: إشارة دخول + وقف خسارة وهدف بنسب مئوية ثابتة.
+          الإشارات (3):
+          - تقاطع EMA9 فوق EMA21.
+          - RSI يعبر 50 للأعلى.
+          - MACD يعبر خط الإشارة للأعلى.
+          نسب الوقف والهدف (4 تركيبات، مكتوبة مسبقاً):
+          - وقف 1% + هدف 2%، وقف 1% + هدف 3%، وقف 2% + هدف 3%، وقف 2% + هدف 4%.
+          الخروج الزمني: بعد 10 شموع إذا ما تحقق الوقف أو الهدف.
+          الدخول: افتتاح الشمعة التالية. إذا الوقف والهدف في نفس الشمعة يُحسب الوقف (تحفظ). التكلفة 0.1%.
+          الفريمات: 15د (60 يوم) و1س (730 يوم). المعيار: متوسط صافي > 0.1% لكل صفقة في النصفين، t ≥ 3،
+          والنجاح في المجموعتين معاً. التركيبات: 3 إشارات × 4 نسب × فريمين = 24 لكل مجموعة."""
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          COST = 0.001
+          MAX_BARS = 10
+          FRAMES = {"15m": ("60d", "15m"), "1h": ("730d", "1h")}
+          STOPS_TARGETS = [(0.01, 0.02), (0.01, 0.03), (0.02, 0.03), (0.02, 0.04)]
+          SETS = {
+              "مجموعة1": [
+                  "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+                  "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+                  "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+                  "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BK", "BKNG", "BLK",
+                  "BMY", "C", "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "D",
+                  "DHR", "DOW", "ECL", "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX",
+                  "GD", "GILD", "GM", "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN",
+                  "LOW", "MAR", "MCO", "MDLZ", "MDT", "MET", "MMC", "MU", "NEM", "OXY",
+                  "PFE", "PGR", "PNC", "PSX", "PYPL", "SCHW", "SPGI", "STZ", "SYK", "TGT",
+                  "TJX", "TMO", "TRV", "USB", "VRTX", "WFC", "WM", "ZTS", "ABNB", "UBER",
+              ],
+              "مجموعة2": [
+                  "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+                  "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+                  "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+                  "ADI", "AMAT", "AZO", "BBY", "BDX", "BIIB", "BSX", "CCI", "CHTR", "CMG",
+                  "CNC", "COF", "CTAS", "CTSH", "DG", "DLTR", "DVN", "EQIX", "EXC", "FIS",
+                  "FISV", "GIS", "GLW", "HCA", "HUM", "INTU", "ISRG", "JCI", "K", "KDP",
+                  "KHC", "KLAC", "LRCX", "MAS", "MCK", "MNST", "MPC", "MSCI", "NSC", "ODFL",
+                  "ORLY", "PAYX", "PH", "PEG", "PRU", "PCAR", "PPG", "ROP", "ROST", "SBAC",
+                  "SRE", "SWK", "SYY", "TEL", "TSN", "TT", "WBA", "WELL", "WMB", "WY",
+                  "XYL", "ZBH", "ADP", "AEP", "AFL", "AMP", "APD", "ARE", "AWK", "CAH",
+              ],
+          }
+
+
+
+          def utc(d):
+              d = d.copy()
+              d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
+              return d
+
+
+          def clean(raw):
+              if isinstance(raw.columns, pd.MultiIndex):
+                  raw.columns = raw.columns.get_level_values(0)
+              return utc(raw[["Open", "High", "Low", "Close", "Volume"]].dropna())
+
+
+          def edge(cond):
+              cond = cond.fillna(False).astype(bool)
+              return cond & ~cond.shift(1, fill_value=False)
+
+
+          def signals(e):
+              c = e.Close
+              e9, e21 = c.ewm(span=9, adjust=False).mean(), c.ewm(span=21, adjust=False).mean()
+              m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
+              sg = m.ewm(span=9, adjust=False).mean()
+              d = c.diff()
+              g = d.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+              lo = (-d.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
+              r = 100 - 100 / (1 + g / lo.where(lo > 0))
+              return {
+                  "EMA9 يعبر EMA21": edge(e9 > e21),
+                  "RSI يعبر 50": edge((r > 50) & (r.shift(1) <= 50)),
+                  "MACD يعبر الإشارة": edge(m > sg),
+              }
+
+
+          def simulate(e, sig, stop_pct, target_pct):
+              o, h, l, c = e.Open.to_numpy(), e.High.to_numpy(), e.Low.to_numpy(), e.Close.to_numpy()
+              s = sig.to_numpy()
+              n = len(e)
+              out = []
+              i = 0
+              while i < n - 1:
+                  if not s[i]:
+                      i += 1
+                      continue
+                  entry = o[i + 1]
+                  stop = entry * (1 - stop_pct)
+                  target = entry * (1 + target_pct)
+                  exit_price, j = None, i + 1
+                  while j < n and j - i <= MAX_BARS:
+                      if l[j] <= stop:
+                          exit_price = min(o[j], stop)
+                          break
+                      if h[j] >= target:
+                          exit_price = max(o[j], target)
+                          break
+                      j += 1
+                  if exit_price is None:
+                      if j >= n:
+                          break
+                      j = min(j, n - 1)
+                      exit_price = c[j]
+                  out.append((str(e.index[i].date()), (exit_price - entry) / entry - COST))
+                  i = j + 1
+              return out
+
+
+          def stats(values):
+              r = np.array([x[1] for x in values]) * 100
+              days = sorted(x[0] for x in values)
+              cut = days[len(days) // 2]
+              h1 = [x[1] * 100 for x in values if x[0] < cut]
+              h2 = [x[1] * 100 for x in values if x[0] >= cut]
+              t = float(r.mean() / r.std() * len(r) ** 0.5) if r.std() > 0 else 0.0
+              return {"n": len(r), "win": round(float((r > 0).mean() * 100), 1), "avg_pct": round(float(r.mean()), 3),
+                      "t": round(t, 1), "h1": round(float(np.mean(h1)), 3) if h1 else None,
+                      "h2": round(float(np.mean(h2)), 3) if h2 else None}
+
+
+          def passed(s):
+              return bool(s and s["n"] >= 30 and s["avg_pct"] > 0.1 and s["h1"] > 0.1 and s["h2"] > 0.1 and s["t"] >= 3)
+
+
+          def run_set(symbols):
+              res = {}
+              for sym in symbols:
+                  for fname, (period, interval) in FRAMES.items():
+                      try:
+                          e = clean(yf.download(sym, period=period, interval=interval, auto_adjust=True, progress=False))
+                      except Exception as ex:
+                          print("تعذر", sym, fname, ex)
+                          continue
+                      if len(e) < 300:
+                          continue
+                      for sname, sig in signals(e).items():
+                          for sp, tp in STOPS_TARGETS:
+                              key = f"{fname} | {sname} | وقف {sp*100:g}% هدف {tp*100:g}%"
+                              for t in simulate(e, sig, sp, tp):
+                                  res.setdefault(key, []).append(t)
+              return {k: stats(v) for k, v in res.items() if len(v) >= 30}
+
+
+          def main():
+              all_res = {}
+              for name, syms in SETS.items():
+                  out = run_set(syms)
+                  all_res[name] = out
+                  print(f"--- {name} ---")
+                  for k, s in sorted(out.items(), key=lambda kv: -kv[1]["avg_pct"])[:12]:
+                      print(k, s, "PASS" if passed(s) else "")
+                  if not out:
+                      print("ما فيه صفقات كافية")
+              print("--- الحكم النهائي (يجب النجاح في المجموعتين معاً) ---")
+              labels = set(all_res["مجموعة1"]) | set(all_res["مجموعة2"])
+              winners = [l for l in sorted(labels) if passed(all_res["مجموعة1"].get(l)) and passed(all_res["مجموعة2"].get(l))]
+              print("عدد التركيبات التي نجحت في المجموعتين:", len(winners))
+              for w in winners:
+                  print("نجح:", w)
+              if not winners:
+                  print("لا توجد تركيبة نجحت في المجموعتين")
+              Path("simple_results.json").write_text(json.dumps(all_res, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python simple_stops_test.py | tee ss_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ss-results
+          path: |
+            ss_log.txt
+            simple_results.json
