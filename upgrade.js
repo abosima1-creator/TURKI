@@ -1268,3 +1268,68 @@ renderPinnedChart = (...args) => {
   paint();
   setInterval(paint, 3600000);
 })();
+
+// ===== إشارات الاستنفاد الصاعد (من السجل الورقي، 5 و15 و30 دقيقة) =====
+(function exhaustionPanel() {
+  const panel = document.getElementById("sPanel");
+  if (!panel) return;
+  const box = document.createElement("div");
+  box.className = "card";
+  box.id = "sExh";
+  panel.prepend(box);
+
+  const make = (tag, text = "", cls = "") => {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+  const statusAr = { pending: "بانتظار الدخول", open: "مفتوحة", closed: "مغلقة", cancelled: "ملغاة", expired: "منتهية" };
+
+  async function paint() {
+    box.replaceChildren(make("h3", "⚡ إشارات الاستنفاد الصاعد (تطابق الشروط، ليست توصية)"));
+    try {
+      const res = await fetch("./paper_signals.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("no file");
+      const data = await res.json();
+      const sigs = [...(data.signals || [])].sort((a, b) => (b.time > a.time ? 1 : -1));
+      if (!sigs.length) {
+        box.append(make("div", "لا توجد إشارات مسجلة بعد. تظهر هنا أول ما تنطبق الشروط على أي سهم.", "note"));
+        return;
+      }
+      const active = sigs.filter((s) => s.status === "pending" || s.status === "open");
+      box.append(make("div", `مفتوحة أو بانتظار الدخول: ${active.length} | إجمالي المسجل: ${sigs.length}`));
+
+      const table = document.createElement("table");
+      const head = make("tr");
+      ["الفريم", "الوقت", "السهم", "الدخول", "الوقف", "الهدف", "الحالة", "النتيجة %"].forEach((t) => head.append(make("th", t)));
+      const thead = make("thead");
+      thead.append(head);
+      table.append(thead);
+      const body = make("tbody");
+      sigs.slice(0, 40).forEach((s) => {
+        const tr = make("tr");
+        if (s.status === "pending" || s.status === "open") tr.style.background = "rgba(34,197,94,0.12)";
+        const sym = make("button", s.symbol, "sym-btn");
+        sym.onclick = () => {
+          if (state.market !== "US") setMarket("US");
+          selectPriceChart("US", s.symbol);
+          document.getElementById("sChart").scrollIntoView({ behavior: "smooth" });
+        };
+        const symCell = make("td");
+        symCell.append(sym);
+        tr.append(make("td", s.frame || ""), make("td", s.time || ""), symCell,
+          make("td", s.entry ?? ""), make("td", s.stop ?? ""), make("td", s.target ?? ""),
+          make("td", statusAr[s.status] || s.status || ""), make("td", s.result_pct ?? "—"));
+        body.append(tr);
+      });
+      table.append(body);
+      box.append(table);
+      box.append(make("div", "الإشارة تعني أن الشروط انطبقت على الشمعة المكتملة. الدخول فقط إذا ارتفع السعر فوق نقطة الدخول، ولا تدخل بفلوس قبل ما يكتمل السجل (30 صفقة مغلقة لكل فريم). هذي متابعة وليست توصية.", "note"));
+    } catch {
+      box.append(make("div", "تعذر قراءة سجل الإشارات (paper_signals.json). تأكد إن ملف السجل شغال.", "note"));
+    }
+  }
+  paint();
+  setInterval(paint, 300000);
+})();
