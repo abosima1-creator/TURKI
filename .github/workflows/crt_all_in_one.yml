@@ -1,0 +1,174 @@
+name: Test CRT sweep and reclaim (HTF candle range)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  crt-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write test script and run it
+        run: |
+          cat > crt_test.py <<'EOF'
+          """اختبار CRT (كسر طرف الشمعة الكبيرة ثم الرجوع داخلها)، بقواعد محددة وبدون نظر للمستقبل.
+          - الشمعة الكبيرة (HTF): اليوم السابق للفريم 1 ساعة، والساعة السابقة للفريم 15 دقيقة.
+          - الإشارة الصاعدة: السعر ينزل تحت قاع الشمعة الكبيرة ثم يغلق فوقه في نفس الشمعة الحالية،
+            وإغلاقها في النصف العلوي من مداها.
+          - الدخول: الافتتاح التالي. الوقف والخروج حسب محرك الاختبار (2.5 ATR، و8 شموع).
+          الشبكة: 2 فريم (1س مع يومي، 15د مع ساعي) على مجموعتين أسهم (100 لكل مجموعة).
+          المعيار الصارم: النجاح في المجموعتين معاً، t ≥ 3، ومتوسط > 0.03R في النصفين."""
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          from upgrade import backtest
+
+          COST = 0.001
+          CONFIGS = {"1h مع يومي": ("730d", "1h", "1d"), "15m مع ساعي": ("60d", "15m", "1h")}
+          SETS = {
+              "مجموعة1": [
+                  "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+                  "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+                  "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+                  "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BK", "BKNG", "BLK",
+                  "BMY", "C", "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "D",
+                  "DHR", "DOW", "ECL", "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX",
+                  "GD", "GILD", "GM", "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN",
+                  "LOW", "MAR", "MCO", "MDLZ", "MDT", "MET", "MMC", "MU", "NEM", "OXY",
+                  "PFE", "PGR", "PNC", "PSX", "PYPL", "SCHW", "SPGI", "STZ", "SYK", "TGT",
+                  "TJX", "TMO", "TRV", "USB", "VRTX", "WFC", "WM", "ZTS", "ABNB", "UBER",
+              ],
+              "مجموعة2": [
+                  "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+                  "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+                  "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+                  "ADI", "AMAT", "AZO", "BBY", "BDX", "BIIB", "BSX", "CCI", "CHTR", "CMG",
+                  "CNC", "COF", "CTAS", "CTSH", "DG", "DLTR", "DVN", "EQIX", "EXC", "FIS",
+                  "FISV", "GIS", "GLW", "HCA", "HUM", "INTU", "ISRG", "JCI", "K", "KDP",
+                  "KHC", "KLAC", "LRCX", "MAS", "MCK", "MNST", "MPC", "MSCI", "NSC", "ODFL",
+                  "ORLY", "PAYX", "PH", "PEG", "PRU", "PCAR", "PPG", "ROP", "ROST", "SBAC",
+                  "SRE", "SWK", "SYY", "TEL", "TSN", "TT", "WBA", "WELL", "WMB", "WY",
+                  "XYL", "ZBH", "ADP", "AEP", "AFL", "AMP", "APD", "ARE", "AWK", "CAH",
+              ],
+          }
+
+
+
+          def utc(d):
+              d = d.copy()
+              d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
+              return d
+
+
+          def clean(raw):
+              if isinstance(raw.columns, pd.MultiIndex):
+                  raw.columns = raw.columns.get_level_values(0)
+              return utc(raw[["Open", "High", "Low", "Close", "Volume"]].dropna())
+
+
+          def atr14(e):
+              c = e.Close
+              return pd.concat([e.High - e.Low, (e.High - c.shift(1)).abs(), (e.Low - c.shift(1)).abs()], axis=1).max(axis=1).rolling(14).mean()
+
+
+          def htf_levels(htf, entry_index, freq_key):
+              """قمة وقاع الشمعة الكبيرة السابقة (مكتملة فقط)، مربوطة بكل شمعة من الفريم الأصغر."""
+              h = htf[["High", "Low"]].shift(1)
+              if freq_key == "day":
+                  keys = entry_index.normalize()
+                  h.index = h.index.normalize()
+              else:
+                  keys = entry_index.floor("h")
+              h = h[~h.index.duplicated(keep="last")]
+              return h.reindex(keys, method="ffill").set_axis(entry_index)
+
+
+          def crt_bull(e, htf, freq_key):
+              lv = htf_levels(htf, e.index, freq_key)
+              rng = (e.High - e.Low).replace(0, np.nan)
+              upper_half = (e.Close - e.Low) / rng >= 0.5
+              sig = (e.Low < lv.Low) & (e.Close > lv.Low) & upper_half
+              return sig.fillna(False).astype(bool)
+
+
+          FIXED_NOTE = "القاعدة ثابتة، لا تُعدّل بعد النتيجة."
+
+
+          def stats(values):
+              r = np.array([x[1] for x in values])
+              days = sorted(x[0] for x in values)
+              cut = days[len(days) // 2]
+              h1 = [x[1] for x in values if x[0] < cut]
+              h2 = [x[1] for x in values if x[0] >= cut]
+              t = float(r.mean() / r.std() * len(r) ** 0.5) if r.std() > 0 else 0.0
+              return {"n": len(r), "win": round(float((r > 0).mean() * 100), 1), "avg_r": round(float(r.mean()), 3),
+                      "t": round(t, 1), "h1": round(float(np.mean(h1)), 3) if h1 else None,
+                      "h2": round(float(np.mean(h2)), 3) if h2 else None}
+
+
+          def passed(s):
+              return bool(s and s["n"] >= 30 and s["avg_r"] > 0.03 and s["h1"] > 0.03 and s["h2"] > 0.03 and s["t"] >= 3)
+
+
+          def run_set(symbols):
+              res = {}
+              for sym in symbols:
+                  for name, (period, entry_tf, htf_tf) in CONFIGS.items():
+                      try:
+                          e = clean(yf.download(sym, period=period, interval=entry_tf, auto_adjust=True, progress=False))
+                          htf = clean(yf.download(sym, period="2y", interval=htf_tf, auto_adjust=True, progress=False))
+                      except Exception as ex:
+                          print("تعذر", sym, name, ex)
+                          continue
+                      if len(e) < 300 or len(htf) < 30:
+                          continue
+                      key = "day" if htf_tf == "1d" else "hour"
+                      sig = crt_bull(e, htf, key)
+                      sig = (sig & ~sig.shift(1, fill_value=False)).astype(bool)
+                      atr = atr14(e)
+                      for t in backtest(e, sig, atr, False, cost=COST)["log"]:
+                          res.setdefault(name, []).append((str(t[0]), t[1]))
+              return {k: stats(v) for k, v in res.items() if len(v) >= 30}
+
+
+          def main():
+              all_res = {}
+              for name, syms in SETS.items():
+                  out = run_set(syms)
+                  all_res[name] = out
+                  print(f"--- {name} ---")
+                  for k, s in out.items():
+                      print(k, s, "PASS" if passed(s) else "")
+                  if not out:
+                      print("ما فيه صفقات كافية")
+              print("--- الحكم النهائي (يجب النجاح في المجموعتين معاً، t ≥ 3) ---")
+              labels = set(all_res["مجموعة1"]) | set(all_res["مجموعة2"])
+              winners = [l for l in sorted(labels) if passed(all_res["مجموعة1"].get(l)) and passed(all_res["مجموعة2"].get(l))]
+              print("عدد التركيبات اللي نجحت في المجموعتين:", len(winners))
+              if not winners:
+                  print("لا توجد تركيبة نجحت في المجموعتين")
+              Path("crt_results.json").write_text(json.dumps(all_res, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python crt_test.py | tee crt_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crt-results
+          path: |
+            crt_log.txt
+            crt_results.json
