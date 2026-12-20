@@ -1,4 +1,4 @@
-name: Test harmonic patterns on two symbol sets
+name: Test harmonic patterns on two symbol sets (100 each)
 
 on:
   workflow_dispatch: {}
@@ -9,6 +9,7 @@ permissions:
 jobs:
   hm-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,7 +26,7 @@ jobs:
           - بات: B = 0.382-0.5 من XA، D = 0.886 (0.85-0.92) من XA.
           - كلاهما: C بين 0.382 و0.886 من AB.
           - الدخول: عند تأكيد D (انعكاس) بالإغلاق، وتنفيذ الصفقة في الافتتاح التالي.
-          الشبكة: 2 نمط × 2 فريم (15د و1س) = 4 اختبارات، على مجموعتين أسهم منفصلتين.
+          الشبكة: 2 نمط × 2 فريم (15د و1س) = 4 اختبارات، على مجموعتين أسهم منفصلتين (100 سهم لكل مجموعة).
           الفوز الحقيقي = النجاح في المجموعتين معاً، بنفس المعيار الصارم."""
           import json
           from pathlib import Path
@@ -45,11 +46,25 @@ jobs:
                   "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
                   "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
                   "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+                  "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BK", "BKNG", "BLK",
+                  "BMY", "C", "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "D",
+                  "DHR", "DOW", "ECL", "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX",
+                  "GD", "GILD", "GM", "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN",
+                  "LOW", "MAR", "MCO", "MDLZ", "MDT", "MET", "MMC", "MU", "NEM", "OXY",
+                  "PFE", "PGR", "PNC", "PSX", "PYPL", "SCHW", "SPGI", "STZ", "SYK", "TGT",
+                  "TJX", "TMO", "TRV", "USB", "VRTX", "WFC", "WM", "ZTS", "ABNB", "UBER",
               ],
               "مجموعة2": [
                   "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
                   "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
                   "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+                  "ADI", "AMAT", "AZO", "BBY", "BDX", "BIIB", "BSX", "CCI", "CHTR", "CMG",
+                  "CNC", "COF", "CTAS", "CTSH", "DG", "DLTR", "DVN", "EQIX", "EXC", "FIS",
+                  "FISV", "GIS", "GLW", "HCA", "HUM", "INTU", "ISRG", "JCI", "K", "KDP",
+                  "KHC", "KLAC", "LRCX", "MAS", "MCK", "MNST", "MPC", "MSCI", "NSC", "ODFL",
+                  "ORLY", "PAYX", "PH", "PEG", "PRU", "PCAR", "PPG", "ROP", "ROST", "SBAC",
+                  "SRE", "SWK", "SYY", "TEL", "TSN", "TT", "WBA", "WELL", "WMB", "WY",
+                  "XYL", "ZBH", "ADP", "AEP", "AFL", "AMP", "APD", "ARE", "AWK", "CAH",
               ],
           }
 
