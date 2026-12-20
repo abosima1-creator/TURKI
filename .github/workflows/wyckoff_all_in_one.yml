@@ -1,4 +1,4 @@
-name: Test Wyckoff accumulation events on two symbol sets
+name: Test Wyckoff breakouts with volume vs MA20 and MA50
 
 on:
   workflow_dispatch: {}
@@ -22,9 +22,10 @@ jobs:
           """اختبار وايكوف بقواعد آلية، بدون نظر للمستقبل:
           - النطاق (التجميع): آخر 40 شمعة، وعرضه أقل من 12% من أدنى سعر.
           - Spring: كسر أدنى النطاق بأقل من 1% ثم إغلاق فوقه في نفس الشمعة.
-          - SOS (بداية الصعود): إغلاق فوق قمة النطاق بحجم أكبر من 1.5 ضعف متوسط 20 شمعة.
+          - SOS (بداية الصعود): إغلاق فوق قمة النطاق.
           - LPS (تراجع الدعم بعد الاختراق): اختراق خلال آخر 10 شمعات، ثم تراجع يلمس قمة النطاق القديمة ولا يكسرها، ثم إغلاق فوقها.
-          الفريمات: 15د و1س. الأحداث: 3 × 2 = 6 اختبارات، على مجموعتين أسهم منفصلتين (100 سهم لكل مجموعة).
+          - شرط الحجم على شمعة الاختراق: الحجم أكبر من متوسط الحجم (20 شمعة أو 50 شمعة)، والاختبار يقارن الاثنين.
+          الفريمات: 15د و1س. الأحداث: (SOS، LPS) × (متوسط 20، متوسط 50) × فريمين = 8 اختبارات، على مجموعتين أسهم منفصلتين.
           الفوز الحقيقي = النجاح في المجموعتين معاً، بنفس المعيار الصارم."""
           import json
           from pathlib import Path
@@ -37,7 +38,7 @@ jobs:
 
           COST = 0.001
           FRAMES = {"15m": ("60d", "15m"), "1h": ("730d", "1h")}
-          EVENTS = ["spring", "sos", "lps"]
+          EVENTS = [("sos", 20), ("sos", 50), ("lps", 20), ("lps", 50)]
           RANGE_BARS = 40
           MAX_WIDTH = 0.12
           BREAK_WINDOW = 10
@@ -93,20 +94,18 @@ jobs:
               return cond & ~cond.shift(1, fill_value=False)
 
 
-          def wyckoff_signal(e, event):
+          def wyckoff_signal(e, event, vol_n):
               c, h, l, v = e.Close, e.High, e.Low, e.Volume
               rh = h.shift(1).rolling(RANGE_BARS).max()
               rl = l.shift(1).rolling(RANGE_BARS).min()
               compressed = (rh - rl) / rl <= MAX_WIDTH
-              if event == "spring":
-                  return edge(compressed & (l < rl * 0.99) & (c > rl))
+              vol_ok = v > v.shift(1).rolling(vol_n).mean()  # الحجم يخترق متوسطه
               if event == "sos":
-                  vol_ok = v > 1.5 * v.shift(1).rolling(20).mean()
                   return edge(compressed & (c > rh) & vol_ok)
               if event == "lps":
                   broke = (c > rh).shift(1).rolling(BREAK_WINDOW).max().fillna(0) > 0
                   pulled = (l <= rh * 1.01) & (l > rh * 0.99)
-                  return edge(compressed.shift(BREAK_WINDOW).fillna(False) & broke & pulled & (c > rh))
+                  return edge(compressed.shift(BREAK_WINDOW).fillna(False) & broke & pulled & (c > rh) & vol_ok)
               raise ValueError(event)
 
 
@@ -138,10 +137,10 @@ jobs:
                       if len(e) < 300:
                           continue
                       atr = atr14(e)
-                      for ev in EVENTS:
-                          sig = wyckoff_signal(e, ev).reindex(e.index).fillna(False).astype(bool)
+                      for ev, vn in EVENTS:
+                          sig = wyckoff_signal(e, ev, vn).reindex(e.index).fillna(False).astype(bool)
                           for t in backtest(e, sig, atr, False, cost=COST)["log"]:
-                              res.setdefault(f"{fname} | {ev}", []).append((str(t[0]), t[1]))
+                              res.setdefault(f"{fname} | {ev} | حجم>متوسط{vn}", []).append((str(t[0]), t[1]))
               return {k: stats(v) for k, v in res.items() if len(v) >= 30}
 
 
