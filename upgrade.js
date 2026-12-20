@@ -1031,38 +1031,47 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
 
   function paintTop() {
     const box = document.getElementById("sTop");
-    const m = payloadData?.markets?.[state.market];
     const cap = Number(localStorage.getItem("turkiCapital")) || 0;
-    const list = [...(m?.items || [])]
-      .sort((a, b) => (b.quant ?? -1) - (a.quant ?? -1) || b.momentum_score - a.momentum_score)
-      .slice(0, 10);
-    const rows = list.map((i) => {
-      const a = atr14(i.candles);
-      const stop = a > 0 ? Math.max(0.0001, i.price - 2 * a) : null;
-      const risk = stop ? i.price - stop : 0;
-      const qty = cap && risk > 0 ? Math.floor(Math.min((cap * 0.01) / risk, cap / i.price)) : "—";
-      return el("tr", {}, [
-        el("td", {}, [el("button", {
-          className: "sym-btn", textContent: i.symbol,
-          onclick: () => { selectPriceChart(state.market, i.symbol); document.getElementById("sChart").scrollIntoView({ behavior: "smooth" }); },
-        })]),
-        el("td", { textContent: i.price }),
-        el("td", { textContent: stop ? `${stop.toFixed(2)} (${((risk / i.price) * 100).toFixed(1)}%${risk / i.price > 0.08 ? " ⚠️ بعيد" : ""})` : "—" }),
-        el("td", { textContent: qty }),
-        el("td", { textContent: i.quant ?? "—" }),
+    const markets = [["US", "🇺🇸 الأمريكي"], ["SA", "🇸🇦 السعودي"]];
+    const blocks = markets.map(([mk, label]) => {
+      const m = payloadData?.markets?.[mk];
+      const allowed = !!m?.trend?.above_ma200;
+      const list = [...(m?.items || [])]
+        .sort((a, b) => (b.rs_rank ?? 0) - (a.rs_rank ?? 0) || (b.quant ?? -1) - (a.quant ?? -1))
+        .slice(0, 10);
+      const rows = list.map((i) => {
+        const a = atr14(i.candles);
+        const stop = a > 0 ? Math.max(0.0001, i.price - 2 * a) : null;
+        const risk = stop ? i.price - stop : 0;
+        const qty = cap && risk > 0 ? Math.floor(Math.min((cap * 0.01) / risk, cap / i.price)) : "—";
+        return el("tr", {}, [
+          el("td", {}, [el("button", {
+            className: "sym-btn", textContent: i.symbol,
+            onclick: () => {
+              if (state.market !== mk) setMarket(mk);
+              selectPriceChart(mk, i.symbol);
+              document.getElementById("sChart").scrollIntoView({ behavior: "smooth" });
+            },
+          })]),
+          el("td", { textContent: i.price }),
+          el("td", { textContent: i.rs_rank ?? "—" }),
+          el("td", { textContent: stop ? `${stop.toFixed(2)} (${((risk / i.price) * 100).toFixed(1)}%${risk / i.price > 0.08 ? " ⚠️" : ""})` : "—" }),
+          el("td", { textContent: qty }),
+        ]);
+      });
+      const table = el("table", {}, [
+        el("thead", {}, [el("tr", {}, ["الرمز", "السعر", "الزخم (RS)", "الوقف والمسافة", "الكمية (1%)"].map((t) => el("th", { textContent: t })))]),
+        el("tbody", {}, rows),
       ]);
+      return [
+        el("h3", { textContent: `📋 ${label}: أعلى 10 بالزخم` }),
+        el("div", { className: "note", textContent: allowed
+          ? "ترتيب بالزخم وليس توصية. ادخل بالوقف المحدد فقط."
+          : "السوق تحت متوسط 200 يوم: هذي للمراقبة فقط." }),
+        table,
+      ];
     });
-    const table = el("table", {}, [
-      el("thead", {}, [el("tr", {}, ["الرمز", "السعر", "الوقف (2 ATR) والمسافة", "الكمية (1%)", "كمي"].map((t) => el("th", { textContent: t })))]),
-      el("tbody", {}, rows),
-    ]);
-    box.replaceChildren(
-      el("h3", { textContent: "📋 أعلى 10 أسهم كمياً" }),
-      el("div", { className: "note", textContent: marketAllowed()
-        ? "ترتيب كمي وليس توصية. ادخل بالوقف المحدد فقط."
-        : "السوق تحت متوسط 200 يوم: هذي للمراقبة فقط." }),
-      table,
-    );
+    box.replaceChildren(...blocks.flat());
   }
 
   let journal = [];
