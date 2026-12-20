@@ -1181,3 +1181,81 @@ renderPinnedChart = (...args) => {
   renderPinnedChart = (...args) => { drawLink(...args); update(); };
   update();
 })();
+
+// ===== المتابعة على الورق (3 محافظ شهرياً، بدون فلوس حقيقية) =====
+(function paperPanel() {
+  const panel = document.getElementById("sPanel");
+  if (!panel) return;
+  const box = document.createElement("div");
+  box.className = "card";
+  box.id = "sPaper";
+  panel.prepend(box);
+
+  const make = (tag, text = "", cls = "") => {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+  const names = { basket: "المحفظة المتساوية", momentum10: "الزخم (أفضل 10)", spy: "السوق (SPY)" };
+
+  async function paint() {
+    box.replaceChildren(make("h3", "📒 المتابعة على الورق (ليست توصية)"));
+    try {
+      const res = await fetch("./paper_state.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("no file");
+      const state = await res.json();
+      const hist = state.history || [];
+      if (!hist.length) {
+        box.append(make("div", "المتابعة ما بدأت بعد. شغّل Paper tracker من Actions.", "note"));
+        return;
+      }
+      const first = hist[0];
+      const last = hist[hist.length - 1];
+      const summary = Object.keys(names).map((k) => {
+        const change = ((last[k] / first[k] - 1) * 100).toFixed(2);
+        return `${names[k]}: ${change >= 0 ? "+" : ""}${change}%`;
+      });
+      box.append(make("div", summary.join("  |  ")));
+      box.append(make("div", `من ${first.date} إلى ${last.date} (${hist.length} تحديث)`, "note"));
+
+      const table = document.createElement("table");
+      const head = make("tr");
+      ["التاريخ", "متساوية", "زخم", "سوق"].forEach((t) => head.append(make("th", t)));
+      const thead = make("thead");
+      thead.append(head);
+      table.append(thead);
+      const body = make("tbody");
+      hist.slice(-12).forEach((r) => {
+        const tr = make("tr");
+        [r.date, r.basket, r.momentum10, r.spy].forEach((v) => tr.append(make("td", typeof v === "number" ? v.toFixed(0) : v)));
+        body.append(tr);
+      });
+      table.append(body);
+      box.append(table);
+
+      const picks = last.momentum_picks || [];
+      if (picks.length) {
+        box.append(make("div", "أفضل 10 بالزخم حالياً (للمراقبة):", "note"));
+        const row = make("div", "", "row");
+        picks.forEach((sym) => {
+          const b = document.createElement("button");
+          b.className = "sym-btn";
+          b.textContent = sym;
+          b.onclick = () => {
+            if (state.market !== "US") setMarket("US");
+            selectPriceChart("US", sym);
+            document.getElementById("sChart").scrollIntoView({ behavior: "smooth" });
+          };
+          row.append(b);
+        });
+        box.append(row);
+      }
+      box.append(make("div", "هذي متابعة وليست توصية. الأرقام تتأثر بتحيز البقاء، والقرار بعد سجل سنة أو أكثر.", "note"));
+    } catch {
+      box.append(make("div", "تعذر قراءة ملف المتابعة (paper_state.json).", "note"));
+    }
+  }
+  paint();
+  setInterval(paint, 3600000);
+})();
