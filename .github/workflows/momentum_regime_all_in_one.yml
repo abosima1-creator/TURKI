@@ -1,0 +1,165 @@
+name: Test cross-sectional momentum with market regime filter
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  mo-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write test script and run it
+        run: |
+          cat > momentum_regime_test.py <<'EOF'
+          """اختبار زخم بين الأسهم مع فلتر حالة السوق، على 15 سنة يومية.
+          القواعد (مكتوبة مسبقاً):
+          - كل شهر (آخر يوم تداول): ترتيب الأسهم بالزخم 12 شهراً مع استبعاد آخر شهر (ارتفاع من 252 إلى 21 يوماً).
+          - الشراء: أعلى 10 أسهم بالتساوي.
+          - الفلتر: إذا المؤشر تحت متوسط 200 يوم، نبقى نقد (بدون تعرض).
+          - التكلفة: 0.2% على القيمة المعاد توزيعها عند كل تدوير.
+          المقارنات: السوق (S&P 500)، والمحفظة المتساوية لكل الأسهم، والزخم بدون فلتر.
+          تحيز البقاء: قائمة الأسهم الحالية تحتوي شركات نجحت، فالنتائج مبالغ فيها غالباً.
+          المعيار: الزخم مع الفلتر يجب أن يتفوق على السوق في النصفين معاً، وبعائد سنوي أعلى."""
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          COST = 0.002
+          TOP_N = 10
+          UNIVERSE = [
+              "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+              "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+              "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+              "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+              "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+              "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+              "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BLK", "BMY", "C",
+              "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "DHR", "DOW", "ECL",
+              "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX", "GD", "GILD", "GM",
+              "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN", "LOW", "MCO", "MDLZ",
+          ]
+
+
+          def load():
+              px = yf.download(UNIVERSE, period="15y", interval="1d", auto_adjust=True, progress=False)["Close"]
+              idx = yf.download("^GSPC", period="15y", interval="1d", auto_adjust=True, progress=False)["Close"]
+              if isinstance(idx, pd.DataFrame):
+                  idx = idx.iloc[:, 0]
+              px = px.dropna(axis=1, thresh=int(len(px) * 0.9)).ffill(limit=3)
+              return px, idx.reindex(px.index).ffill()
+
+
+          def month_ends(index):
+              s = pd.Series(index, index=index)
+              return s.groupby([index.year, index.month]).max().values
+
+
+          def backtest_monthly(px, idx, use_filter):
+              days = pd.DatetimeIndex(month_ends(px.index))
+              days = days[days >= px.index[260]]
+              value, equity, cash_rate = 1.0, [], []
+              dates = []
+              ma200 = idx.rolling(200).mean()
+              for i in range(len(days) - 1):
+                  d0, d1 = days[i], days[i + 1]
+                  mom = px.loc[px.index[px.index.get_loc(d0) - 21]] if False else None
+                  p0 = px.loc[d0]
+                  p_back21 = px.iloc[px.index.get_loc(d0) - 21]
+                  p_back252 = px.iloc[px.index.get_loc(d0) - 252]
+                  score = (p_back21 / p_back252 - 1).dropna()
+                  regime_on = (idx.loc[d0] > ma200.loc[d0]) if use_filter else True
+                  if regime_on and len(score) >= TOP_N:
+                      picks = score.sort_values(ascending=False).index[:TOP_N]
+                      r = (px.loc[d1, picks] / p0[picks] - 1).mean() - COST
+                  else:
+                      r = 0.0 - (COST if not regime_on and use_filter else 0.0)
+                  value *= (1 + r)
+                  equity.append(value)
+                  dates.append(d1)
+              return pd.Series(equity, index=dates)
+
+
+          def buy_hold_equal(px, idx):
+              days = pd.DatetimeIndex(month_ends(px.index))
+              days = days[days >= px.index[260]]
+              value, eq = 1.0, []
+              for i in range(len(days) - 1):
+                  d0, d1 = days[i], days[i + 1]
+                  r = (px.loc[d1] / px.loc[d0] - 1).dropna().mean()
+                  value *= (1 + r)
+                  eq.append(value)
+              return pd.Series(eq, index=days[1:])
+
+
+          def buy_hold_index(idx, start):
+              s = idx[idx.index >= start]
+              return s / s.iloc[0]
+
+
+          def metrics(eq):
+              eq = eq.dropna()
+              years = (eq.index[-1] - eq.index[0]).days / 365.25
+              cagr = eq.iloc[-1] ** (1 / years) - 1
+              rets = eq.pct_change().dropna()
+              vol = rets.std() * np.sqrt(12)
+              sharpe = (rets.mean() * 12) / vol if vol > 0 else 0
+              dd = (eq / eq.cummax() - 1).min()
+              return {"cagr": round(cagr * 100, 2), "vol": round(vol * 100, 2), "sharpe": round(float(sharpe), 2), "maxdd": round(dd * 100, 2)}
+
+
+          def halves(eq):
+              eq = eq.dropna()
+              mid = eq.index[len(eq) // 2]
+              a = eq[eq.index <= mid]
+              b = eq[eq.index > mid]
+              f = lambda s: round(((s.iloc[-1] / s.iloc[0]) ** (1 / ((s.index[-1] - s.index[0]).days / 365.25)) - 1) * 100, 2)
+              return f(a), f(b)
+
+
+          def main():
+              px, idx = load()
+              print("عدد الأسهم بعد التنظيف:", px.shape[1], "| أيام:", len(px))
+              strat = backtest_monthly(px, idx, use_filter=True)
+              nofilter = backtest_monthly(px, idx, use_filter=False)
+              eqw = buy_hold_equal(px, idx)
+              spx = buy_hold_index(idx, strat.index[0])
+              spx = spx.reindex(strat.index).ffill()
+              rows = {
+                  "الزخم + فلتر السوق": strat,
+                  "الزخم بدون فلتر": nofilter,
+                  "المحفظة المتساوية (كل الأسهم)": eqw.reindex(strat.index).ffill(),
+                  "السوق (S&P 500)": spx,
+              }
+              out = {}
+              for name, eq in rows.items():
+                  m = metrics(eq)
+                  h1, h2 = halves(eq)
+                  out[name] = {**m, "نصف_أول_سنوي": h1, "نصف_ثاني_سنوي": h2}
+                  print(name, out[name])
+              beats = (out["الزخم + فلتر السوق"]["نصف_أول_سنوي"] > out["السوق (S&P 500)"]["نصف_أول_سنوي"]
+                       and out["الزخم + فلتر السوق"]["نصف_ثاني_سنوي"] > out["السوق (S&P 500)"]["نصف_ثاني_سنوي"])
+              print("الحكم: الزخم مع الفلتر يتفوق على السوق في النصفين؟", "نعم" if beats else "لا")
+              Path("momentum_results.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python momentum_regime_test.py | tee mo_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mo-results
+          path: |
+            mo_log.txt
+            momentum_results.json
