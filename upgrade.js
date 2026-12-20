@@ -1452,3 +1452,22 @@ renderPinnedChart = (...args) => {
   };
   renderAll();
 })();
+
+// ===== تخطيط: الشارت على اليسار والإشارات والقوائم على اليمين (الشاشات الواسعة) =====
+(function sideBySideLayout() {
+  const css = document.createElement("style");
+  css.textContent = `
+    @media (min-width: 900px) {
+      #sPanel { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+      #sPanel > #sChart { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 12px; align-self: start; }
+      #sPanel > *:not(#sChart) { grid-column: 2; min-width: 0; }
+      #sPanel #dockedChartPanel { position: static; }
+      #sPanel table { min-width: 0; }
+    }
+    @media (max-width: 899px) {
+      #sPanel { display: block; }
+      #sPanel > #sChart { display: block; }
+    }
+  `;
+  document.head.append(css);
+})();
