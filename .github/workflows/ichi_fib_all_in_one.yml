@@ -1,0 +1,240 @@
+name: Test Ichimoku cloud breakout and Fibonacci 61.8 bounce
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  if-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write test script and run it
+        run: |
+          cat > ichi_fib_test.py <<'EOF'
+          """اختبار الإيشيموكو والفيبوناتشي بقواعد محددة مسبقاً، بدون نظر للمستقبل:
+          1) إيشيموكو: الدخول عند إغلاق فوق السحابة بعد أن كان تحتها (بداية اتجاه صاعد).
+             الوقف: 2% تحت أعلى السحابة. الهدف: +6%. خروج زمني بعد 20 شمعة.
+          2) فيبوناتشي: موجة صاعدة مؤكدة (ZigZag 5%)، ثم ارتداد يلمس 61.8% من الموجة ويغلق فوقها.
+             الوقف: تحت 78.6% بـ0.5%. الهدف: قمة الموجة. خروج زمني بعد 20 شمعة.
+          الفريمات: 1 ساعة و يومي. المجموعتان: 100 سهم لكل مجموعة. التكلفة 0.1%.
+          المعيار: متوسط صافي > 0.1% لكل صفقة في النصفين، t ≥ 3، والنجاح في المجموعتين معاً.
+          التركيبات: 2 نظام × 2 فريم = 4 لكل مجموعة."""
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          COST = 0.001
+          MAX_BARS = 20
+          CONFIGS = {"إيشيموكو 1س": ("730d", "1h", "ichi"), "إيشيموكو يومي": ("2y", "1d", "ichi"),
+                     "فيبوناتشي 1س": ("730d", "1h", "fib"), "فيبوناتشي يومي": ("2y", "1d", "fib")}
+          SETS = {
+              "مجموعة1": [
+                  "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+                  "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+                  "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+                  "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BK", "BKNG", "BLK",
+                  "BMY", "C", "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "D",
+                  "DHR", "DOW", "ECL", "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX",
+                  "GD", "GILD", "GM", "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN",
+                  "LOW", "MAR", "MCO", "MDLZ", "MDT", "MET", "MMC", "MU", "NEM", "OXY",
+                  "PFE", "PGR", "PNC", "PSX", "PYPL", "SCHW", "SPGI", "STZ", "SYK", "TGT",
+                  "TJX", "TMO", "TRV", "USB", "VRTX", "WFC", "WM", "ZTS", "ABNB", "UBER",
+              ],
+              "مجموعة2": [
+                  "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+                  "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+                  "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+                  "ADI", "AMAT", "AZO", "BBY", "BDX", "BIIB", "BSX", "CCI", "CHTR", "CMG",
+                  "CNC", "COF", "CTAS", "CTSH", "DG", "DLTR", "DVN", "EQIX", "EXC", "FIS",
+                  "FISV", "GIS", "GLW", "HCA", "HUM", "INTU", "ISRG", "JCI", "K", "KDP",
+                  "KHC", "KLAC", "LRCX", "MAS", "MCK", "MNST", "MPC", "MSCI", "NSC", "ODFL",
+                  "ORLY", "PAYX", "PH", "PEG", "PRU", "PCAR", "PPG", "ROP", "ROST", "SBAC",
+                  "SRE", "SWK", "SYY", "TEL", "TSN", "TT", "WBA", "WELL", "WMB", "WY",
+                  "XYL", "ZBH", "ADP", "AEP", "AFL", "AMP", "APD", "ARE", "AWK", "CAH",
+              ],
+          }
+
+
+
+          def utc(d):
+              d = d.copy()
+              d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
+              return d
+
+
+          def clean(raw):
+              if isinstance(raw.columns, pd.MultiIndex):
+                  raw.columns = raw.columns.get_level_values(0)
+              return utc(raw[["Open", "High", "Low", "Close", "Volume"]].dropna())
+
+
+          def causal_zigzag(close, th):
+              c = close.to_numpy()
+              pivots, direction, ext_idx, ext_val = [], 1, 0, c[0]
+              for i in range(1, len(c)):
+                  if direction == 1:
+                      if c[i] > ext_val:
+                          ext_idx, ext_val = i, c[i]
+                      elif c[i] <= ext_val * (1 - th):
+                          pivots.append((ext_idx, ext_val, "H", i))
+                          direction, ext_idx, ext_val = -1, i, c[i]
+                  else:
+                      if c[i] < ext_val:
+                          ext_idx, ext_val = i, c[i]
+                      elif c[i] >= ext_val * (1 + th):
+                          pivots.append((ext_idx, ext_val, "L", i))
+                          direction, ext_idx, ext_val = 1, i, c[i]
+              return pivots
+
+
+          def ichi_events(e):
+              h, l, c = e.High, e.Low, e.Close
+              tenkan = (h.rolling(9).max() + l.rolling(9).min()) / 2
+              kijun = (h.rolling(26).max() + l.rolling(26).min()) / 2
+              span_a = ((tenkan + kijun) / 2).shift(26)
+              span_b = ((h.rolling(52).max() + l.rolling(52).min()) / 2).shift(26)
+              top = pd.concat([span_a, span_b], axis=1).max(axis=1)
+              bottom = pd.concat([span_a, span_b], axis=1).min(axis=1)
+              above = c > top
+              trig = above & ~above.shift(1, fill_value=False)
+              events = []
+              for i in np.where(trig.fillna(False).to_numpy())[0]:
+                  if i + 1 < len(e) and not np.isnan(top.iloc[i]):
+                      stop = top.iloc[i] * 0.98
+                      events.append((i, stop, c.iloc[i] * 1.06))
+              return events
+
+
+          def fib_events(e):
+              piv = causal_zigzag(e.Close, 0.05)
+              events = []
+              low_p = None
+              active = None
+              by_confirm = {}
+              for p in piv:
+                  by_confirm.setdefault(p[3], []).append(p)
+              l, c = e.Low.to_numpy(), e.Close.to_numpy()
+              fired = set()
+              for i in range(len(e)):
+                  for p in by_confirm.get(i, []):
+                      if p[2] == "L":
+                          low_p = p
+                      elif p[2] == "H" and low_p is not None and p[1] > low_p[1]:
+                          active = (low_p[1], p[1], i, len(fired))
+                          fired.add(("swing", i))
+                  if active is None:
+                      continue
+                  lo_p, hi_p, since, _ = active
+                  f618 = hi_p - 0.618 * (hi_p - lo_p)
+                  f786 = hi_p - 0.786 * (hi_p - lo_p)
+                  if i > since and i + 1 < len(e) and l[i] <= f618 and c[i] > f618 and (since, round(f618, 6)) not in fired:
+                      fired.add((since, round(f618, 6)))
+                      events.append((i, f786 * 0.995, hi_p))
+                  if c[i] < f786 * 0.995:
+                      active = None
+              return events
+
+
+          def simulate(e, events):
+              o, h, l, c = e.Open.to_numpy(), e.High.to_numpy(), e.Low.to_numpy(), e.Close.to_numpy()
+              n = len(e)
+              out = []
+              busy_until = -1
+              for i, stop, target in events:
+                  if i <= busy_until or i + 1 >= n:
+                      continue
+                  entry = o[i + 1]
+                  if not (stop < entry < target):
+                      continue
+                  exit_price, j = None, i + 1
+                  while j < n and j - i <= MAX_BARS:
+                      if l[j] <= stop:
+                          exit_price = min(o[j], stop)
+                          break
+                      if h[j] >= target:
+                          exit_price = max(o[j], target)
+                          break
+                      j += 1
+                  if exit_price is None:
+                      if j >= n:
+                          break
+                      j = min(j, n - 1)
+                      exit_price = c[j]
+                  out.append((str(e.index[i].date()), (exit_price - entry) / entry - COST))
+                  busy_until = j
+              return out
+
+
+          def stats(values):
+              r = np.array([x[1] for x in values]) * 100
+              days = sorted(x[0] for x in values)
+              cut = days[len(days) // 2]
+              h1 = [x[1] * 100 for x in values if x[0] < cut]
+              h2 = [x[1] * 100 for x in values if x[0] >= cut]
+              t = float(r.mean() / r.std() * len(r) ** 0.5) if r.std() > 0 else 0.0
+              return {"n": len(r), "win": round(float((r > 0).mean() * 100), 1), "avg_pct": round(float(r.mean()), 3),
+                      "t": round(t, 1), "h1": round(float(np.mean(h1)), 3) if h1 else None,
+                      "h2": round(float(np.mean(h2)), 3) if h2 else None}
+
+
+          def passed(s):
+              return bool(s and s["n"] >= 30 and s["avg_pct"] > 0.1 and s["h1"] > 0.1 and s["h2"] > 0.1 and s["t"] >= 3)
+
+
+          def run_set(symbols):
+              res = {}
+              for sym in symbols:
+                  for name, (period, interval, kind) in CONFIGS.items():
+                      try:
+                          e = clean(yf.download(sym, period=period, interval=interval, auto_adjust=True, progress=False))
+                      except Exception as ex:
+                          print("تعذر", sym, name, ex)
+                          continue
+                      if len(e) < 300:
+                          continue
+                      events = ichi_events(e) if kind == "ichi" else fib_events(e)
+                      for t in simulate(e, events):
+                          res.setdefault(name, []).append(t)
+              return {k: stats(v) for k, v in res.items() if len(v) >= 30}
+
+
+          def main():
+              all_res = {}
+              for name, syms in SETS.items():
+                  out = run_set(syms)
+                  all_res[name] = out
+                  print(f"--- {name} ---")
+                  for k, s in out.items():
+                      print(k, s, "PASS" if passed(s) else "")
+                  if not out:
+                      print("ما فيه صفقات كافية")
+              print("--- الحكم النهائي (يجب النجاح في المجموعتين معاً) ---")
+              labels = set(all_res["مجموعة1"]) | set(all_res["مجموعة2"])
+              winners = [l for l in sorted(labels) if passed(all_res["مجموعة1"].get(l)) and passed(all_res["مجموعة2"].get(l))]
+              print("عدد الأنظمة التي نجحت في المجموعتين:", len(winners))
+              if not winners:
+                  print("لا يوجد نظام نجح في المجموعتين")
+              Path("ichi_fib_results.json").write_text(json.dumps(all_res, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python ichi_fib_test.py | tee if_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: if-results
+          path: |
+            if_log.txt
+            ichi_fib_results.json
