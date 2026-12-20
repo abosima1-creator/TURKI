@@ -1471,3 +1471,26 @@ renderPinnedChart = (...args) => {
   `;
   document.head.append(css);
 })();
+
+// ===== تخطيط ثابت: الشارت يسار، والكروت في عمود يمين (من 900px) =====
+(function layoutV2() {
+  const panel = document.getElementById("sPanel");
+  const chart = document.getElementById("sChart");
+  if (!panel || !chart || document.getElementById("sCol")) return;
+  const col = document.createElement("div");
+  col.id = "sCol";
+  [...panel.children].forEach((ch) => { if (ch !== chart) col.append(ch); });
+  panel.append(col);
+  const css = document.createElement("style");
+  css.textContent = `
+    #sPanel { display: flex; flex-direction: column; }
+    #sCol { display: flex; flex-direction: column; min-width: 0; }
+    @media (min-width: 900px) {
+      #sPanel { flex-direction: row; align-items: flex-start; gap: 12px; }
+      #sPanel > #sChart { order: -1; flex: 0 0 50%; max-width: 50%; min-width: 0; position: sticky; top: 12px; }
+      #sPanel > #sCol { flex: 1 1 0; min-width: 0; }
+      #sPanel #dockedChartPanel { position: static; }
+    }
+  `;
+  document.head.append(css);
+})();
