@@ -612,6 +612,10 @@
   infoRow.append(labelSpan, heartBtn);
   document.querySelector(".docked-chart-head")?.prepend(infoRow);
 
+  const linkEl = document.createElement("a");
+  linkEl.target = "_blank";
+  linkEl.style.cssText = "display:block;margin:0 0 8px;color:var(--accent);font-weight:700";
+
   function spaceRight() {
     setTimeout(() => {
       const scale = dockedChartInstance?.timeScale();
@@ -687,7 +691,7 @@
       const stBtn = document.createElement("button");
       stBtn.textContent = ui.tvStudies ? "المؤشرات: مفعلة" : "المؤشرات: مخفية";
       stBtn.onclick = () => { ui.tvStudies = !ui.tvStudies; ui.shownTV = ""; renderPinnedChart(); };
-      bar2.append(stBtn, linkEl);
+      bar2.append(stBtn);
       bar.append(bar2);
     } else {
       box.innerHTML = "";
@@ -760,7 +764,7 @@
     };
     if (pin) {
       linkEl.href = tvLink(pin.symbol, pin.market);
-      linkEl.textContent = `↗ فتح ${pin.symbol} في TradingView`;
+      linkEl.textContent = `↗ فتح ${pin.symbol} في TradingView (إذا الشارت أدناه فاضي)`;
     }
     fitChart();
   };
@@ -1065,11 +1069,9 @@
 
   const sChart = document.getElementById("sChart");
   const dockedChartPanel = document.getElementById("dockedChartPanel");
-  if (sChart && dockedChartPanel) sChart.append(dockedChartPanel);
-
-  const linkEl = document.createElement("a");
-  linkEl.target = "_blank";
-  linkEl.style.cssText = "display:inline-block;margin-inline-start:8px;color:var(--accent);font-weight:700";
+  if (sChart && dockedChartPanel) {
+    sChart.append(linkEl, dockedChartPanel);
+  }
 
   const sSearchInput = document.getElementById("sSearchInput");
   sSearchInput?.closest(".card")?.append(lookupPanel);
@@ -1444,4 +1446,3 @@
 
   renderAll();
 })();
-```[cite: 1]
