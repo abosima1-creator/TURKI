@@ -1444,5 +1444,82 @@
     paintJournal();
   };
 
+
+  // ---------- التحديث اللحظي البديل للسوق السعودي (Polling) ----------
+  let saLiveOn = localStorage.getItem("turkiSaLive") === "1";
+  let saLiveTimer = null;
+  let saCountdown = 15;
+
+  const saLiveBtn = document.createElement("button");
+  saLiveBtn.id = "saLiveBtn";
+  saLiveBtn.style.cssText = "font-size:12px;padding:4px 10px";
+  const updateSaBtn = () => {
+    saLiveBtn.textContent = saLiveOn
+      ? `🟢 لحظي السعودي (${saCountdown}ث)`
+      : "⚪ لحظي السعودي (متوقف)";
+    saLiveBtn.classList.toggle("active", saLiveOn);
+  };
+  updateSaBtn();
+
+  async function refreshSaLive() {
+    if (state.market !== "SA") return;
+    try {
+      const res = await fetch("./signals.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const fresh = await res.json();
+      if (!fresh?.markets?.SA?.items) return;
+      payloadData.markets.SA = fresh.markets.SA;
+
+      // تحديث الأسعار في الجدول دون كسر التمرير
+      document.querySelectorAll("#signalsBody tr").forEach((row) => {
+        const sym = row.querySelector(".sym-btn")?.textContent;
+        const item = sym && findStockInPayload("SA", sym);
+        if (!item) return;
+        const pBtn = row.querySelector(".price-btn");
+        if (pBtn) pBtn.textContent = item.price;
+        const ch = row.children[2];
+        if (ch) {
+          ch.textContent = (item.change_pct >= 0 ? "+" : "") + item.change_pct + "%";
+          ch.className = item.change_pct >= 0 ? "pos" : "neg";
+        }
+      });
+
+      // تحديث الشارت المفتوح إن كان سهم سعودي
+      if (state.pinnedChart?.market === "SA") {
+        renderPinnedChart();
+      }
+      alertNew();
+    } catch {}
+  }
+
+  function startSaLiveLoop() {
+    if (saLiveTimer) clearInterval(saLiveTimer);
+    if (!saLiveOn) {
+      updateSaBtn();
+      return;
+    }
+    saCountdown = 15;
+    updateSaBtn();
+    saLiveTimer = setInterval(() => {
+      if (state.market !== "SA") return;
+      saCountdown--;
+      if (saCountdown <= 0) {
+        saCountdown = 15;
+        refreshSaLive();
+      }
+      updateSaBtn();
+    }, 1000);
+  }
+
+  saLiveBtn.onclick = () => {
+    saLiveOn = !saLiveOn;
+    try { localStorage.setItem("turkiSaLive", saLiveOn ? "1" : "0"); } catch {}
+    startSaLiveLoop();
+    if (saLiveOn) refreshSaLive();
+  };
+
+  topBarControls?.append(saLiveBtn);
+  if (saLiveOn) startSaLiveLoop();
+
   renderAll();
 })();
