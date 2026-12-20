@@ -1,0 +1,119 @@
+name: Paper tracker (monthly)
+
+on:
+  schedule:
+    - cron: "0 20 1 * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write tracker script and run it
+        run: |
+          cat > paper_tracker.py <<'EOF'
+          """متابعة على الورق (بدون فلوس حقيقية) لثلاث محافظ، تُحدَّث شهرياً:
+          1) المحفظة المتساوية: كل أسهم القائمة بالتساوي.
+          2) الزخم: أفضل 10 أسهم بالزخم 12 شهراً (مع استبعاد آخر شهر)، بالتساوي.
+          3) السوق: صندوق SPY.
+          كل تشغيل: يحسب قيمة كل محفظة بأسعار اليوم، ثم يعيد التوزيع حسب القاعدة، ويخصم تكلفة 0.2%.
+          النتيجة تُحفظ في paper_state.json (تاريخ + قيم المحافظ).
+          تنبيه: هذي متابعة وليست توصية، والمقياس الحقيقي هو الفرق بين المحافظ مع الوقت."""
+          import json
+          from pathlib import Path
+
+          import pandas as pd
+          import yfinance as yf
+
+          START_CAPITAL = 10000.0
+          COST = 0.002
+          STATE = Path("paper_state.json")
+          UNIVERSE = [
+              "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+              "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+              "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+              "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+              "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+              "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+              "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BLK", "BMY", "C",
+              "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "DHR", "DOW", "ECL",
+              "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX", "GD", "GILD", "GM",
+              "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN", "LOW", "MCO", "MDLZ",
+          ]
+
+
+          def fetch_prices():
+              px = yf.download(UNIVERSE + ["SPY"], period="14mo", interval="1d", auto_adjust=True, progress=False)["Close"]
+              return px.dropna(axis=1, thresh=int(len(px) * 0.9)).ffill(limit=3)
+
+
+          def momentum_picks(px, n=10):
+              score = (px.iloc[-22] / px.iloc[-253] - 1).dropna().drop("SPY", errors="ignore")
+              return list(score.sort_values(ascending=False).index[:n])
+
+
+          def value_of(holdings, prices):
+              return sum(sh * prices[s] for s, sh in holdings.items() if s in prices and pd.notna(prices[s]))
+
+
+          def allocate(names, budget, prices):
+              names = [s for s in names if s in prices and pd.notna(prices[s]) and prices[s] > 0]
+              w = budget / len(names)
+              return {s: w / prices[s] for s in names}
+
+
+          def run(px):
+              state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"history": [], "holdings": {}}
+              prices = px.iloc[-1]
+              today = str(px.index[-1].date())
+              if state["history"] and state["history"][-1]["date"] == today:
+                  print("تم التحديث لهذا اليوم بالفعل:", today)
+                  return state
+              plans = {
+                  "basket": [c for c in px.columns if c != "SPY"],
+                  "momentum10": momentum_picks(px),
+                  "spy": ["SPY"],
+              }
+              row = {"date": today}
+              new_holdings = {}
+              for key, names in plans.items():
+                  prev = state["holdings"].get(key)
+                  if prev:
+                      budget = value_of(prev, prices) * (1 - COST)
+                  else:
+                      budget = START_CAPITAL
+                  new_holdings[key] = allocate(names, budget, prices)
+                  row[key] = round(budget, 2)
+              row["momentum_picks"] = plans["momentum10"]
+              state["holdings"] = new_holdings
+              state["history"].append(row)
+              STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+              print("تم تحديث المحافظ:", row)
+              return state
+
+
+          def main():
+              run(fetch_prices())
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python paper_tracker.py
+      - name: Save state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add paper_state.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update paper tracker [skip ci]"
+            git push
+          fi
