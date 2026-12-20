@@ -1,0 +1,206 @@
+name: Paper signals logger (5m, 15m, 30m, every 15 minutes in market hours)
+
+on:
+  schedule:
+    - cron: "*/15 14-21 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write logger script and run it
+        run: |
+          cat > paper_signals.py <<'EOF'
+          """سجل إشارات الاستنفاد الصاعد على الورق (بدون فلوس حقيقية)، يُشغَّل كل 15 دقيقة في ساعات السوق، ويفحص فواصل 5 و15 و30 دقيقة.
+          كل تشغيل:
+          1) يفحص آخر شمعة مكتملة لكل فريم لكل سهم في القائمة، ويسجل أي إشارة جديدة (دخول معلّق فوق قمة الشمعة).
+          2) يعيد حساب نتيجة كل الإشارات السابقة من الأسعار الفعلية بعد ظهورها (لا شيء يُخمّن).
+          القواعد نفسها المكتوبة في اختبار الاستنفاد: قاع 20 شمعة، مدى ≥ 1.2 ATR، إغلاق في الأعلى 40%+،
+          حجم ≥ 2×المتوسط، ستوكاستيك RSI ≤ 30. الدخول: فوق قمة الإشارة خلال 10 شموع.
+          الوقف: قاع الإشارة - 0.1 ATR. الهدف: 2R. خروج زمني بعد 20 شمعة. التكلفة 0.1%.
+          النتائج في paper_signals.json، والملخص في paper_summary.txt.
+          تنبيه: هذي متابعة وليست توصية، والحكم يكون بعد عدد كافٍ من الصفقات المغلقة."""
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          COST = 0.001
+          PENDING = 10
+          MAX_BARS = 20
+          TARGET_R = 2.0
+          FRAMES = {"5m": "5m", "15m": "15m", "30m": "30m"}
+          STATE = Path("paper_signals.json")
+          SUMMARY = Path("paper_summary.txt")
+          SETS = {
+              "مجموعة1": [
+                  "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+                  "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+                  "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+                  "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BK", "BKNG", "BLK",
+                  "BMY", "C", "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "D",
+                  "DHR", "DOW", "ECL", "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX",
+                  "GD", "GILD", "GM", "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN",
+                  "LOW", "MAR", "MCO", "MDLZ", "MDT", "MET", "MMC", "MU", "NEM", "OXY",
+                  "PFE", "PGR", "PNC", "PSX", "PYPL", "SCHW", "SPGI", "STZ", "SYK", "TGT",
+                  "TJX", "TMO", "TRV", "USB", "VRTX", "WFC", "WM", "ZTS", "ABNB", "UBER",
+              ],
+              "مجموعة2": [
+                  "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+                  "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+                  "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+                  "ADI", "AMAT", "AZO", "BBY", "BDX", "BIIB", "BSX", "CCI", "CHTR", "CMG",
+                  "CNC", "COF", "CTAS", "CTSH", "DG", "DLTR", "DVN", "EQIX", "EXC", "FIS",
+                  "FISV", "GIS", "GLW", "HCA", "HUM", "INTU", "ISRG", "JCI", "K", "KDP",
+                  "KHC", "KLAC", "LRCX", "MAS", "MCK", "MNST", "MPC", "MSCI", "NSC", "ODFL",
+                  "ORLY", "PAYX", "PH", "PEG", "PRU", "PCAR", "PPG", "ROP", "ROST", "SBAC",
+                  "SRE", "SWK", "SYY", "TEL", "TSN", "TT", "WBA", "WELL", "WMB", "WY",
+                  "XYL", "ZBH", "ADP", "AEP", "AFL", "AMP", "APD", "ARE", "AWK", "CAH",
+              ],
+          }
+
+          SYMBOLS = sorted(set(SETS["مجموعة1"]) | set(SETS["مجموعة2"]))
+
+
+          def clean(raw, sym):
+              if isinstance(raw.columns, pd.MultiIndex):
+                  raw.columns = raw.columns.get_level_values(1) if sym in raw.columns.get_level_values(1) else raw.columns.get_level_values(0)
+              d = raw[["Open", "High", "Low", "Close", "Volume"]].dropna()
+              if d.index.tz is not None:
+                  d.index = d.index.tz_convert("UTC").tz_localize(None)
+              return d
+
+
+          def signal_at(e, i):
+              h, l, c, v = e.High, e.Low, e.Close, e.Volume
+              pc = c.shift(1)
+              atr = pd.concat([h - l, (h - pc).abs(), (l - pc).abs()], axis=1).max(axis=1).rolling(14).mean()
+              rng = h - l
+              cloc = ((c - l) / rng.replace(0, np.nan)).fillna(0.5)
+              rv = v / v.rolling(20).mean()
+              delta = c.diff()
+              rsi = 100 - 100 / (1 + delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+                                 / (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean().where(lambda x: x > 0))
+              rl, rh = rsi.rolling(14).min(), rsi.rolling(14).max()
+              stoch_k = (100 * (rsi - rl) / (rh - rl).replace(0, np.nan)).rolling(3).mean()
+              ok = (l.iloc[i] <= l.rolling(20).min().iloc[i]) and (rng.iloc[i] >= 1.2 * atr.iloc[i]) and (cloc.iloc[i] >= 0.4) \
+                  and (rv.iloc[i] >= 2.0) and (stoch_k.iloc[i] <= 30)
+              return bool(ok), float(atr.iloc[i]) if pd.notna(atr.iloc[i]) else 0.0
+
+
+          def evaluate(e, sig):
+              """يعيد حالة الإشارة ونتيجتها من الأسعار بعد ظهورها."""
+              t0 = pd.Timestamp(sig["time"])
+              after = e[e.index > t0]
+              entry = sig["entry"]
+              stop = sig["stop"]
+              target = sig["target"]
+              k = 0
+              entered = None
+              for k in range(min(PENDING, len(after))):
+                  r = after.iloc[k]
+                  if r.Low <= stop:
+                      return "cancelled", None
+                  if r.High >= entry:
+                      entered = max(r.Open, entry)
+                      break
+              if entered is None:
+                  if len(after) >= PENDING:
+                      return "expired", None
+                  return "pending", None
+              rest = after.iloc[k + 1:]
+              for j in range(min(MAX_BARS, len(rest))):
+                  r = rest.iloc[j]
+                  if r.Low <= stop:
+                      return "closed", round(((min(r.Open, stop) - entered) / entered - COST) * 100, 3)
+                  if r.High >= target:
+                      return "closed", round(((max(r.Open, target) - entered) / entered - COST) * 100, 3)
+              if len(rest) >= MAX_BARS:
+                  last = rest.iloc[MAX_BARS - 1]
+                  return "closed", round(((last.Close - entered) / entered - COST) * 100, 3)
+              return "open", None
+
+
+          def main():
+              state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"signals": []}
+              seen = {(s["symbol"], s.get("frame", "1h"), s["time"]) for s in state["signals"]}
+              now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+              raws = {}
+              for fname, interval in FRAMES.items():
+                  raws[fname] = yf.download(SYMBOLS, period="60d", interval=interval, auto_adjust=True, progress=False, group_by="ticker")
+              for fname in FRAMES:
+                  raw = raws[fname]
+                  for sym in SYMBOLS:
+                      try:
+                          sub = raw[sym] if isinstance(raw.columns, pd.MultiIndex) else raw
+                          e = clean(sub.copy(), sym)
+                      except Exception:
+                          continue
+                      if len(e) < 60:
+                          continue
+                      i = len(e) - 2  # آخر شمعة مكتملة فقط
+                      ok, a = signal_at(e, i)
+                      if not ok or a <= 0:
+                          continue
+                      t = str(e.index[i])
+                      if (sym, fname, t) in seen:
+                          continue
+                      entry = float(e.High.iloc[i]) + 1e-9
+                      stop = float(e.Low.iloc[i]) - 0.1 * a
+                      if entry - stop <= 0:
+                          continue
+                      state["signals"].append({"symbol": sym, "frame": fname, "time": t, "entry": round(entry, 4),
+                                               "stop": round(stop, 4), "target": round(entry + TARGET_R * (entry - stop), 4),
+                                               "logged_at": now})
+              lines, stats_by_frame = [], {}
+              for sig in state["signals"]:
+                  fname = sig.get("frame", "1h")
+                  raw = raws.get(fname)
+                  if raw is None:
+                      continue
+                  sub = raw[sig["symbol"]] if isinstance(raw.columns, pd.MultiIndex) else raw
+                  e = clean(sub.copy(), sig["symbol"])
+                  status, pct = evaluate(e, sig)
+                  sig["status"], sig["result_pct"] = status, pct
+                  if status == "closed":
+                      stats_by_frame.setdefault(fname, []).append(pct)
+                  lines.append(f"{fname} | {sig['time']} | {sig['symbol']} | دخول {sig['entry']} | وقف {sig['stop']} | هدف {sig['target']} | {status} | {pct if pct is not None else '-'}")
+              STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+              summary = [f"آخر تحديث: {now}", f"إجمالي الإشارات: {len(state['signals'])}"]
+              for fname in FRAMES:
+                  arr = np.array(stats_by_frame.get(fname, []))
+                  n_all = sum(1 for x in state["signals"] if x.get("frame") == fname)
+                  if len(arr):
+                      summary.append(f"{fname}: إشارات {n_all} | مغلقة {len(arr)} | متوسط {arr.mean():.3f}% | نجاح {round((arr > 0).mean() * 100, 1)}%")
+                  else:
+                      summary.append(f"{fname}: إشارات {n_all} | مغلقة 0")
+              summary.append("الحكم: لا يُعتد به قبل 30 صفقة مغلقة لكل فريم على الأقل.")
+              SUMMARY.write_text("\n".join(summary + ["---"] + lines[-300:]), encoding="utf-8")
+              print("\n".join(summary))
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python paper_signals.py
+      - name: Save journal
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add paper_signals.json paper_summary.txt
+          if ! git diff --staged --quiet; then
+            git commit -m "Update paper signals [skip ci]"
+            git push
+          fi
