@@ -1,0 +1,191 @@
+name: Test exit rules on one breakout signal (two symbol sets)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ex-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write test script and run it
+        run: |
+          cat > exit_rules_test.py <<'EOF'
+          """اختبار قواعد الخروج: إشارة واحدة فقط (اختراق قمة 20 شمعة على الساعة)، وثلاث قواعد خروج محددة مسبقاً:
+          - A: وقف 1.5 ATR وهدف 2R.
+          - B: وقف 2.5 ATR بدون هدف، وخروج بعد 8 شموع.
+          - C: وقف 2.5 ATR، ووقف متحرك (إغلاق - 3 ATR) مع خروج بعد 20 شمعة.
+          الدخول: افتتاح الشمعة التالية للإشارة. التكلفة 0.1%. الوقف يُفحص قبل الهدف في الشمعة الواحدة (تحفظ).
+          المجموعتان: 100 سهم لكل مجموعة، النجاح في المجموعتين معاً، t ≥ 3، ومتوسط > 0.03R في النصفين."""
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          COST = 0.001
+          RULES = {
+              "A: وقف 1.5 ATR + هدف 2R": {"stop": 1.5, "target": 2.0, "trail": False, "max_bars": 8},
+              "B: وقف 2.5 ATR + خروج بعد 8": {"stop": 2.5, "target": None, "trail": False, "max_bars": 8},
+              "C: وقف 2.5 ATR + متحرك + 20 شمعة": {"stop": 2.5, "target": None, "trail": True, "max_bars": 20},
+          }
+          SETS = {
+              "مجموعة1": [
+                  "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+                  "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+                  "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+                  "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BK", "BKNG", "BLK",
+                  "BMY", "C", "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "D",
+                  "DHR", "DOW", "ECL", "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX",
+                  "GD", "GILD", "GM", "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN",
+                  "LOW", "MAR", "MCO", "MDLZ", "MDT", "MET", "MMC", "MU", "NEM", "OXY",
+                  "PFE", "PGR", "PNC", "PSX", "PYPL", "SCHW", "SPGI", "STZ", "SYK", "TGT",
+                  "TJX", "TMO", "TRV", "USB", "VRTX", "WFC", "WM", "ZTS", "ABNB", "UBER",
+              ],
+              "مجموعة2": [
+                  "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+                  "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+                  "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+                  "ADI", "AMAT", "AZO", "BBY", "BDX", "BIIB", "BSX", "CCI", "CHTR", "CMG",
+                  "CNC", "COF", "CTAS", "CTSH", "DG", "DLTR", "DVN", "EQIX", "EXC", "FIS",
+                  "FISV", "GIS", "GLW", "HCA", "HUM", "INTU", "ISRG", "JCI", "K", "KDP",
+                  "KHC", "KLAC", "LRCX", "MAS", "MCK", "MNST", "MPC", "MSCI", "NSC", "ODFL",
+                  "ORLY", "PAYX", "PH", "PEG", "PRU", "PCAR", "PPG", "ROP", "ROST", "SBAC",
+                  "SRE", "SWK", "SYY", "TEL", "TSN", "TT", "WBA", "WELL", "WMB", "WY",
+                  "XYL", "ZBH", "ADP", "AEP", "AFL", "AMP", "APD", "ARE", "AWK", "CAH",
+              ],
+          }
+
+
+
+          def utc(d):
+              d = d.copy()
+              d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
+              return d
+
+
+          def clean(raw):
+              if isinstance(raw.columns, pd.MultiIndex):
+                  raw.columns = raw.columns.get_level_values(0)
+              return utc(raw[["Open", "High", "Low", "Close", "Volume"]].dropna())
+
+
+          def atr14(e):
+              c = e.Close
+              return pd.concat([e.High - e.Low, (e.High - c.shift(1)).abs(), (e.Low - c.shift(1)).abs()], axis=1).max(axis=1).rolling(14).mean()
+
+
+          def breakout_signal(e):
+              c, h = e.Close, e.High
+              brk = c > h.shift(1).rolling(20).max()
+              return (brk & ~brk.shift(1, fill_value=False)).fillna(False).astype(bool)
+
+
+          def simulate(e, sig, atr, rule):
+              o, h, l, c = e.Open.to_numpy(), e.High.to_numpy(), e.Low.to_numpy(), e.Close.to_numpy()
+              a = atr.to_numpy()
+              s = sig.to_numpy()
+              n = len(e)
+              out = []
+              i = 0
+              while i < n - 1:
+                  if not s[i] or not a[i] > 0:
+                      i += 1
+                      continue
+                  entry = o[i + 1]
+                  risk = rule["stop"] * a[i]
+                  stop = entry - risk
+                  target = entry + rule["target"] * risk if rule["target"] else None
+                  exit_price, j = None, i + 1
+                  while j < n and j - i <= rule["max_bars"]:
+                      if l[j] <= stop:
+                          exit_price = min(o[j], stop)
+                          break
+                      if target is not None and h[j] >= target:
+                          exit_price = max(o[j], target)
+                          break
+                      if rule["trail"]:
+                          stop = max(stop, c[j] - 3 * a[j])
+                      j += 1
+                  if exit_price is None:
+                      if j >= n:
+                          break
+                      exit_price = c[min(j, n - 1)]
+                      j = min(j, n - 1)
+                  out.append((str(e.index[i].date()), (exit_price - entry - COST * entry) / risk))
+                  i = j + 1
+              return out
+
+
+          def stats(values):
+              r = np.array([x[1] for x in values])
+              days = sorted(x[0] for x in values)
+              cut = days[len(days) // 2]
+              h1 = [x[1] for x in values if x[0] < cut]
+              h2 = [x[1] for x in values if x[0] >= cut]
+              t = float(r.mean() / r.std() * len(r) ** 0.5) if r.std() > 0 else 0.0
+              return {"n": len(r), "win": round(float((r > 0).mean() * 100), 1), "avg_r": round(float(r.mean()), 3),
+                      "t": round(t, 1), "h1": round(float(np.mean(h1)), 3) if h1 else None,
+                      "h2": round(float(np.mean(h2)), 3) if h2 else None}
+
+
+          def passed(s):
+              return bool(s and s["n"] >= 30 and s["avg_r"] > 0.03 and s["h1"] > 0.03 and s["h2"] > 0.03 and s["t"] >= 3)
+
+
+          def run_set(symbols):
+              res = {}
+              for sym in symbols:
+                  try:
+                      e = clean(yf.download(sym, period="730d", interval="1h", auto_adjust=True, progress=False))
+                  except Exception as ex:
+                      print("تعذر", sym, ex)
+                      continue
+                  if len(e) < 300:
+                      continue
+                  sig = breakout_signal(e)
+                  atr = atr14(e)
+                  for name, rule in RULES.items():
+                      for t in simulate(e, sig, atr, rule):
+                          res.setdefault(name, []).append(t)
+              return {k: stats(v) for k, v in res.items() if len(v) >= 30}
+
+
+          def main():
+              all_res = {}
+              for name, syms in SETS.items():
+                  out = run_set(syms)
+                  all_res[name] = out
+                  print(f"--- {name} ---")
+                  for k, s in out.items():
+                      print(k, s, "PASS" if passed(s) else "")
+                  if not out:
+                      print("ما فيه صفقات كافية")
+              print("--- الحكم النهائي (يجب النجاح في المجموعتين معاً، t ≥ 3) ---")
+              labels = set(all_res["مجموعة1"]) | set(all_res["مجموعة2"])
+              winners = [l for l in sorted(labels) if passed(all_res["مجموعة1"].get(l)) and passed(all_res["مجموعة2"].get(l))]
+              print("عدد قواعد الخروج التي نجحت في المجموعتين:", len(winners))
+              if not winners:
+                  print("لا توجد قاعدة خروج نجحت في المجموعتين")
+              Path("exit_results.json").write_text(json.dumps(all_res, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python exit_rules_test.py | tee ex_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ex-results
+          path: |
+            ex_log.txt
+            exit_results.json
