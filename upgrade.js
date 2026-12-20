@@ -949,6 +949,29 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.value.trim()) showLookup(e.target.value);
 });
 
+// ===== أسماء الأسهم السعودية بالعربي (قائمة جزئية، توسّع بإضافة أسطر) =====
+const SA_NAMES = {
+  "2222": "أرامكو السعودية", "1120": "مصرف الراجحي", "2010": "سابك", "1180": "البنك الأهلي",
+  "7010": "اس تي سي", "1211": "معادن", "2380": "بترو رابغ", "2310": "سبكيم العالمية",
+  "4190": "جرير", "2280": "المراعي", "2350": "كيان السعودية", "4003": "إكسترا",
+  "1010": "بنك الرياض", "1150": "مصرف الإنماء", "1140": "بنك البلاد", "2050": "صافولا",
+  "2082": "أكوا باور", "4200": "الدريس", "4030": "البحري", "1080": "البنك العربي الوطني",
+  "1060": "بنك الأول", "1020": "بنك الجزيرة", "1030": "بنك الاستثمار", "4001": "أسواق العثيم",
+  "4002": "المواساة", "4004": "دله الصحية", "4161": "بن داود", "3020": "أسمنت اليمامة",
+  "3030": "أسمنت السعودية", "3040": "أسمنت القصيم", "3060": "أسمنت ينبع", "6010": "نادك",
+  "6040": "تبوك الزراعية", "8010": "التعاونية", "8210": "بوبا العربية", "8230": "تكافل الراجحي",
+  "2001": "كيمانول", "2030": "المصافي", "2020": "سافكو", "2080": "غازكو", "2290": "ينساب",
+  "1111": "مجموعة تداول", "2060": "التصنيع",
+};
+function stockLabel(item, market) {
+  const code = String(item.symbol || "").replace(".SR", "");
+  if (market === "SA" || String(item.symbol || "").endsWith(".SR")) {
+    const ar = SA_NAMES[code];
+    return ar ? `${ar} (${code})` : `${item.name || code} (${code})`;
+  }
+  return `${item.name || item.symbol} (${item.symbol})`;
+}
+
 // ===== الوضع المبسط: ادخل واطلع =====
 (function simpleView() {
   document.body.classList.add("simple");
@@ -1052,7 +1075,7 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
               selectPriceChart(mk, i.symbol);
               document.getElementById("sChart").scrollIntoView({ behavior: "smooth" });
             },
-          })]),
+          }), el("span", { className: "company", textContent: " " + stockLabel(i, mk) })]),
           el("td", { textContent: i.price }),
           el("td", { textContent: i.rs_rank ?? "—" }),
           el("td", { textContent: stop ? `${stop.toFixed(2)} (${((risk / i.price) * 100).toFixed(1)}%${risk / i.price > 0.08 ? " ⚠️" : ""})` : "—" }),
@@ -1310,9 +1333,9 @@ renderPinnedChart = (...args) => {
   function render() {
     box.replaceChildren(make("h3", "⚡ إشارات الاستنفاد الصاعد (تطابق الشروط، ليست توصية)"));
     if (!lastData) return;
-    const all = lastData.signals || [];
+    const all = (lastData.signals || []).filter((s) => (state.market === "SA") === String(s.symbol).endsWith(".SR"));
     if (!all.length) {
-      box.append(make("div", "لا توجد إشارات مسجلة بعد. تظهر هنا أول ما تنطبق الشروط على أي سهم.", "note"));
+      box.append(make("div", state.market === "SA" ? "لا توجد إشارات سعودية مسجلة بعد." : "لا توجد إشارات أمريكية مسجلة بعد.", "note"));
       return;
     }
     const active = all.filter((s) => s.status === "pending" || s.status === "open");
@@ -1344,12 +1367,11 @@ renderPinnedChart = (...args) => {
       if (s.status === "pending" || s.status === "open") tr.style.background = "rgba(34,197,94,0.12)";
       const sym = make("button", s.symbol, "sym-btn");
       sym.onclick = () => {
-        if (state.market !== "US") setMarket("US");
-        selectPriceChart("US", s.symbol);
+        selectPriceChart(state.market, s.symbol);
         document.getElementById("sChart").scrollIntoView({ behavior: "smooth" });
       };
       const symCell = make("td");
-      symCell.append(sym);
+      symCell.append(sym, make("span", " " + stockLabel({ symbol: s.symbol, name: "" }, state.market), "company"));
       tr.append(make("td", s.frame || ""), make("td", s.time || ""), symCell,
         make("td", s.entry ?? ""), make("td", s.stop ?? ""), make("td", s.target ?? ""),
         make("td", statusAr[s.status] || s.status || ""), make("td", s.result_pct ?? "—"));
@@ -1372,6 +1394,7 @@ renderPinnedChart = (...args) => {
     }
     render();
   }
+  window.refreshExh = render;
   load();
   setInterval(load, 300000);
 })();
@@ -1406,4 +1429,26 @@ renderPinnedChart = (...args) => {
     label.textContent = Math.round(z * 100) + "%";
     card.before(bar);
   });
+})();
+
+
+// ===== ربط اللوحات بالسوق المختار + الأسماء العربية في الجدول الرئيسي =====
+(function marketLinks() {
+  const oldSet = setMarket;
+  setMarket = (m) => {
+    oldSet(m);
+    if (window.refreshExh) window.refreshExh();
+  };
+  const oldRender = renderAll;
+  renderAll = () => {
+    oldRender();
+    document.querySelectorAll("#signalsBody tr").forEach((tr) => {
+      const btn = tr.querySelector(".sym-btn");
+      const comp = tr.querySelector(".company");
+      if (!btn || !comp) return;
+      const item = findStockInPayload(state.market, btn.textContent);
+      if (item) comp.textContent = stockLabel(item, state.market);
+    });
+  };
+  renderAll();
 })();
