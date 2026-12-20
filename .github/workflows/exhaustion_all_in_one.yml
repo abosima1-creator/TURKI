@@ -1,0 +1,213 @@
+name: Test bullish exhaustion component only
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  exh-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas yfinance
+      - name: Write test script and run it
+        run: |
+          cat > exhaustion_test.py <<'EOF'
+          """اختبار مكوّن واحد من مؤشر Pine: الاستنفاد الصاعد فقط.
+          الشروط (من الكود الأصلي):
+          - قاع جديد: القاع الحالي أدنى قاع خلال 20 شمعة.
+          - المدى ≥ 1.2 ATR(14).
+          - الإغلاق في الأعلى: موقع الإغلاق ≥ 0.4 من المدى.
+          - الحجم ≥ 2 × متوسط الحجم (20).
+          - ستوكاستيك RSI (K بعد تنعيم 3) ≤ 30.
+          الدخول المعلّق: فوق قمة شمعة الإشارة، ويُلغى إذا لم يتحقق خلال 10 شموع، أو إذا كُسر الوقف أولاً.
+          الوقف: قاع الشمعة - 0.1 ATR. الهدف: 2R. خروج زمني بعد 20 شمعة.
+          الفريمات: 1 ساعة ويومي. المجموعتان: 100 سهم لكل مجموعة. التكلفة 0.1%.
+          المعيار: متوسط صافي > 0.1% في النصفين، t ≥ 3، والنجاح في المجموعتين معاً.
+          ملاحظة: التركيب يُقاس بالقواعد المكتوبة فقط، ولا يُعدّل بعد النتيجة."""
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import pandas as pd
+          import yfinance as yf
+
+          COST = 0.001
+          PENDING = 10
+          MAX_BARS = 20
+          TARGET_R = 2.0
+          FRAMES = {"1h": ("730d", "1h"), "1d": ("2y", "1d")}
+          SETS = {
+              "مجموعة1": [
+                  "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL", "JPM", "XOM",
+                  "BAC", "WMT", "COST", "HD", "LLY", "V", "MA", "UNH", "PG", "KO",
+                  "PEP", "MRK", "ABBV", "CVX", "NFLX", "ORCL", "CRM", "ADBE", "INTC", "CSCO",
+                  "ABT", "ACN", "AIG", "ALL", "AMGN", "ELV", "AXP", "BK", "BKNG", "BLK",
+                  "BMY", "C", "CB", "CI", "CL", "CME", "COP", "CSX", "CVS", "D",
+                  "DHR", "DOW", "ECL", "EL", "EMR", "EOG", "ETN", "EW", "F", "FCX",
+                  "GD", "GILD", "GM", "HPQ", "ICE", "ITW", "JNJ", "KMB", "KMI", "LIN",
+                  "LOW", "MAR", "MCO", "MDLZ", "MDT", "MET", "MMC", "MU", "NEM", "OXY",
+                  "PFE", "PGR", "PNC", "PSX", "PYPL", "SCHW", "SPGI", "STZ", "SYK", "TGT",
+                  "TJX", "TMO", "TRV", "USB", "VRTX", "WFC", "WM", "ZTS", "ABNB", "UBER",
+              ],
+              "مجموعة2": [
+                  "TXN", "QCOM", "AVGO", "IBM", "GE", "CAT", "DE", "BA", "LMT", "RTX",
+                  "MMM", "HON", "UPS", "FDX", "NKE", "SBUX", "MCD", "DIS", "CMCSA", "T",
+                  "VZ", "TMUS", "SO", "DUK", "NEE", "AMT", "PLD", "SPG", "MS", "GS",
+                  "ADI", "AMAT", "AZO", "BBY", "BDX", "BIIB", "BSX", "CCI", "CHTR", "CMG",
+                  "CNC", "COF", "CTAS", "CTSH", "DG", "DLTR", "DVN", "EQIX", "EXC", "FIS",
+                  "FISV", "GIS", "GLW", "HCA", "HUM", "INTU", "ISRG", "JCI", "K", "KDP",
+                  "KHC", "KLAC", "LRCX", "MAS", "MCK", "MNST", "MPC", "MSCI", "NSC", "ODFL",
+                  "ORLY", "PAYX", "PH", "PEG", "PRU", "PCAR", "PPG", "ROP", "ROST", "SBAC",
+                  "SRE", "SWK", "SYY", "TEL", "TSN", "TT", "WBA", "WELL", "WMB", "WY",
+                  "XYL", "ZBH", "ADP", "AEP", "AFL", "AMP", "APD", "ARE", "AWK", "CAH",
+              ],
+          }
+
+
+
+          def utc(d):
+              d = d.copy()
+              d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
+              return d
+
+
+          def clean(raw):
+              if isinstance(raw.columns, pd.MultiIndex):
+                  raw.columns = raw.columns.get_level_values(0)
+              return utc(raw[["Open", "High", "Low", "Close", "Volume"]].dropna())
+
+
+          def exhaustion_signal(e):
+              h, l, c, v = e.High, e.Low, e.Close, e.Volume
+              pc = c.shift(1)
+              atr = pd.concat([h - l, (h - pc).abs(), (l - pc).abs()], axis=1).max(axis=1).rolling(14).mean()
+              rng = h - l
+              cloc = ((c - l) / rng.replace(0, np.nan)).fillna(0.5)
+              rv = v / v.rolling(20).mean()
+              delta = c.diff()
+              rsi = 100 - 100 / (1 + delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+                                 / (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean().where(lambda x: x > 0))
+              rl, rh = rsi.rolling(14).min(), rsi.rolling(14).max()
+              stoch_rsi = 100 * (rsi - rl) / (rh - rl).replace(0, np.nan)
+              stoch_k = stoch_rsi.rolling(3).mean()
+              cond = (l <= l.rolling(20).min()) & (rng >= 1.2 * atr) & (cloc >= 0.4) & (rv >= 2.0) & (stoch_k <= 30)
+              return cond.fillna(False).astype(bool), atr
+
+
+          def simulate(e, sig, atr):
+              o, h, l, c = e.Open.to_numpy(), e.High.to_numpy(), e.Low.to_numpy(), e.Close.to_numpy()
+              s, a = sig.to_numpy(), atr.to_numpy()
+              n = len(e)
+              out = []
+              busy = -1
+              for i in range(n - 1):
+                  if i <= busy or not s[i] or not a[i] > 0:
+                      continue
+                  entry_level = h[i] + 1e-9
+                  stop = l[i] - 0.1 * a[i]
+                  risk = entry_level - stop
+                  if risk <= 0:
+                      continue
+                  target = entry_level + TARGET_R * risk
+                  k = i + 1
+                  entered = None
+                  while k < n and k - i <= PENDING:
+                      if entered is None:
+                          if l[k] <= stop:
+                              break
+                          if h[k] >= entry_level:
+                              entered = max(o[k], entry_level)
+                              entry_k = k
+                      else:
+                          break
+                      k += 1
+                  if entered is None:
+                      continue
+                  exit_price, j = None, entry_k + 1
+                  while j < n and j - entry_k <= MAX_BARS:
+                      if l[j] <= stop:
+                          exit_price = min(o[j], stop)
+                          break
+                      if h[j] >= target:
+                          exit_price = max(o[j], target)
+                          break
+                      j += 1
+                  if exit_price is None:
+                      if j >= n:
+                          break
+                      j = min(j, n - 1)
+                      exit_price = c[j]
+                  out.append((str(e.index[i].date()), (exit_price - entered) / entered - COST))
+                  busy = j
+              return out
+
+
+          def stats(values):
+              r = np.array([x[1] for x in values]) * 100
+              days = sorted(x[0] for x in values)
+              cut = days[len(days) // 2]
+              h1 = [x[1] * 100 for x in values if x[0] < cut]
+              h2 = [x[1] * 100 for x in values if x[0] >= cut]
+              t = float(r.mean() / r.std() * len(r) ** 0.5) if r.std() > 0 else 0.0
+              return {"n": len(r), "win": round(float((r > 0).mean() * 100), 1), "avg_pct": round(float(r.mean()), 3),
+                      "t": round(t, 1), "h1": round(float(np.mean(h1)), 3) if h1 else None,
+                      "h2": round(float(np.mean(h2)), 3) if h2 else None}
+
+
+          def passed(s):
+              return bool(s and s["n"] >= 30 and s["avg_pct"] > 0.1 and s["h1"] > 0.1 and s["h2"] > 0.1 and s["t"] >= 3)
+
+
+          def run_set(symbols):
+              res = {}
+              for sym in symbols:
+                  for fname, (period, interval) in FRAMES.items():
+                      try:
+                          e = clean(yf.download(sym, period=period, interval=interval, auto_adjust=True, progress=False))
+                      except Exception as ex:
+                          print("تعذر", sym, fname, ex)
+                          continue
+                      if len(e) < 300:
+                          continue
+                      sig, atr = exhaustion_signal(e)
+                      for t in simulate(e, sig, atr):
+                          res.setdefault(f"استنفاد صاعد {fname}", []).append(t)
+              return {k: stats(v) for k, v in res.items() if len(v) >= 30}
+
+
+          def main():
+              all_res = {}
+              for name, syms in SETS.items():
+                  out = run_set(syms)
+                  all_res[name] = out
+                  print(f"--- {name} ---")
+                  for k, s in out.items():
+                      print(k, s, "PASS" if passed(s) else "")
+                  if not out:
+                      print("ما فيه صفقات كافية")
+              print("--- الحكم النهائي (يجب النجاح في المجموعتين معاً) ---")
+              labels = set(all_res["مجموعة1"]) | set(all_res["مجموعة2"])
+              winners = [l for l in sorted(labels) if passed(all_res["مجموعة1"].get(l)) and passed(all_res["مجموعة2"].get(l))]
+              print("عدد التركيبات التي نجحت في المجموعتين:", len(winners))
+              if not winners:
+                  print("لا توجد تركيبة نجحت في المجموعتين")
+              Path("exhaustion_results.json").write_text(json.dumps(all_res, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+          if __name__ == "__main__":
+              main()
+          EOF
+          python exhaustion_test.py | tee exh_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exh-results
+          path: |
+            exh_log.txt
+            exhaustion_results.json
