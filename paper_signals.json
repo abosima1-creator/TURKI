@@ -9,7 +9,7 @@
    "target": 187.3963,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": 1.172
+   "result_pct": 1.161
   },
   {
    "symbol": "ADP",
@@ -229,7 +229,7 @@
    "target": 460.957,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": -0.072
+   "result_pct": 0.315
   },
   {
    "symbol": "NFLX",
@@ -415,6 +415,105 @@
    "stop": 61.7743,
    "target": 65.3014,
    "logged_at": "2026-12-21 16:22 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "DLTR",
+   "frame": "5m",
+   "time": "2026-12-21 20:50:00",
+   "entry": 145.98,
+   "stop": 145.4624,
+   "target": 147.0152,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "DVN",
+   "frame": "5m",
+   "time": "2026-12-21 20:50:00",
+   "entry": 42.05,
+   "stop": 41.9648,
+   "target": 42.2204,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "FCX",
+   "frame": "5m",
+   "time": "2026-12-21 20:50:00",
+   "entry": 51.41,
+   "stop": 51.3084,
+   "target": 51.6133,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "ROST",
+   "frame": "5m",
+   "time": "2026-12-21 20:50:00",
+   "entry": 196.015,
+   "stop": 195.523,
+   "target": 196.9989,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "SYY",
+   "frame": "5m",
+   "time": "2026-12-21 20:50:00",
+   "entry": 77.44,
+   "stop": 77.2372,
+   "target": 77.8455,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "TGT",
+   "frame": "5m",
+   "time": "2026-12-21 20:50:00",
+   "entry": 159.665,
+   "stop": 159.2701,
+   "target": 160.4547,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "USB",
+   "frame": "5m",
+   "time": "2026-12-21 20:50:00",
+   "entry": 52.685,
+   "stop": 52.5895,
+   "target": 52.876,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "CMCSA",
+   "frame": "15m",
+   "time": "2026-12-21 20:30:00",
+   "entry": 26.37,
+   "stop": 26.2629,
+   "target": 26.5843,
+   "logged_at": "2026-12-21 23:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "MAR",
+   "frame": "15m",
+   "time": "2026-12-21 20:30:00",
+   "entry": 401.3,
+   "stop": 400.1051,
+   "target": 403.6898,
+   "logged_at": "2026-12-21 23:09 UTC",
    "status": "open",
    "result_pct": null
   }
