@@ -712,8 +712,8 @@
    "stop": 184.227,
    "target": 186.0359,
    "logged_at": "2026-12-23 00:44 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": -0.426
   },
   {
    "symbol": "BA",
@@ -723,8 +723,8 @@
    "stop": 160.5299,
    "target": 161.8202,
    "logged_at": "2026-12-23 00:44 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 0.434
   },
   {
    "symbol": "NFLX",
@@ -734,8 +734,8 @@
    "stop": 63.0104,
    "target": 63.6393,
    "logged_at": "2026-12-23 00:44 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 0.563
   },
   {
    "symbol": "4007.SR",
