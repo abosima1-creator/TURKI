@@ -701,7 +701,40 @@
    "stop": 184.519,
    "target": 185.8117,
    "logged_at": "2026-12-22 20:32 UTC",
-   "status": "pending",
+   "status": "closed",
+   "result_pct": -0.333
+  },
+  {
+   "symbol": "ABNB",
+   "frame": "5m",
+   "time": "2026-12-22 20:50:00",
+   "entry": 184.83,
+   "stop": 184.227,
+   "target": 186.0359,
+   "logged_at": "2026-12-23 00:44 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "BA",
+   "frame": "5m",
+   "time": "2026-12-22 20:50:00",
+   "entry": 160.96,
+   "stop": 160.5299,
+   "target": 161.8202,
+   "logged_at": "2026-12-23 00:44 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "NFLX",
+   "frame": "5m",
+   "time": "2026-12-22 20:50:00",
+   "entry": 63.22,
+   "stop": 63.0104,
+   "target": 63.6393,
+   "logged_at": "2026-12-23 00:44 UTC",
+   "status": "open",
    "result_pct": null
   }
  ]
