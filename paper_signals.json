@@ -800,8 +800,8 @@
    "stop": 766.6702,
    "target": 780.2596,
    "logged_at": "2026-12-24 00:14 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": -0.925
   },
   {
    "symbol": "ABBV",
@@ -811,8 +811,8 @@
    "stop": 289.7168,
    "target": 291.4663,
    "logged_at": "2026-12-24 00:14 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 0.365
   },
   {
    "symbol": "DOW",
@@ -822,8 +822,8 @@
    "stop": 25.5735,
    "target": 25.8329,
    "logged_at": "2026-12-24 00:14 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 0.574
   },
   {
    "symbol": "2380.SR",
@@ -844,8 +844,8 @@
    "stop": 117.6687,
    "target": 118.6026,
    "logged_at": "2026-12-24 14:29 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 1.197
   },
   {
    "symbol": "1810.SR",
@@ -877,7 +877,51 @@
    "stop": 25.5672,
    "target": 26.0856,
    "logged_at": "2026-12-24 14:29 UTC",
+   "status": "closed",
+   "result_pct": 1.085
+  },
+  {
+   "symbol": "GM",
+   "frame": "5m",
+   "time": "2026-12-24 17:50:00",
+   "entry": 91.715,
+   "stop": 91.5558,
+   "target": 92.0334,
+   "logged_at": "2026-12-24 20:08 UTC",
+   "status": "pending",
+   "result_pct": null
+  },
+  {
+   "symbol": "INTU",
+   "frame": "5m",
+   "time": "2026-12-24 17:50:00",
+   "entry": 284.52,
+   "stop": 283.5532,
+   "target": 286.4535,
+   "logged_at": "2026-12-24 20:08 UTC",
    "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "MAR",
+   "frame": "5m",
+   "time": "2026-12-24 17:50:00",
+   "entry": 404.09,
+   "stop": 403.3163,
+   "target": 405.6374,
+   "logged_at": "2026-12-24 20:08 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "QCOM",
+   "frame": "5m",
+   "time": "2026-12-24 17:50:00",
+   "entry": 164.95,
+   "stop": 164.4268,
+   "target": 165.9964,
+   "logged_at": "2026-12-24 20:08 UTC",
+   "status": "cancelled",
    "result_pct": null
   }
  ]
