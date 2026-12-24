@@ -791,6 +791,39 @@
    "logged_at": "2026-12-23 14:28 UTC",
    "status": "open",
    "result_pct": null
+  },
+  {
+   "symbol": "MU",
+   "frame": "5m",
+   "time": "2026-12-23 20:50:00",
+   "entry": 771.2,
+   "stop": 766.6702,
+   "target": 780.2596,
+   "logged_at": "2026-12-24 00:14 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "ABBV",
+   "frame": "15m",
+   "time": "2026-12-23 20:30:00",
+   "entry": 290.3,
+   "stop": 289.7168,
+   "target": 291.4663,
+   "logged_at": "2026-12-24 00:14 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "DOW",
+   "frame": "15m",
+   "time": "2026-12-23 20:30:00",
+   "entry": 25.66,
+   "stop": 25.5735,
+   "target": 25.8329,
+   "logged_at": "2026-12-24 00:14 UTC",
+   "status": "open",
+   "result_pct": null
   }
  ]
 }
