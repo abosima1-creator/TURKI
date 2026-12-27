@@ -9,7 +9,7 @@
    "target": 187.3963,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": 1.172
+   "result_pct": 1.161
   },
   {
    "symbol": "ADP",
@@ -229,7 +229,7 @@
    "target": 460.957,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": -0.072
+   "result_pct": 0.315
   },
   {
    "symbol": "NFLX",
@@ -724,7 +724,7 @@
    "target": 161.8202,
    "logged_at": "2026-12-23 00:44 UTC",
    "status": "closed",
-   "result_pct": 0.487
+   "result_pct": 0.434
   },
   {
    "symbol": "NFLX",
@@ -778,8 +778,8 @@
    "stop": 55.7729,
    "target": 59.0043,
    "logged_at": "2026-12-23 14:28 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": -1.995
   },
   {
    "symbol": "8160.SR",
@@ -833,8 +833,8 @@
    "stop": 12.9473,
    "target": 13.1654,
    "logged_at": "2026-12-24 14:29 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 1.017
   },
   {
    "symbol": "ORCL",
@@ -866,8 +866,8 @@
    "stop": 8.0949,
    "target": 8.3203,
    "logged_at": "2026-12-24 14:29 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": -1.079
   },
   {
    "symbol": "DOW",
@@ -922,6 +922,39 @@
    "target": 165.9964,
    "logged_at": "2026-12-24 20:08 UTC",
    "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "2030.SR",
+   "frame": "5m",
+   "time": "2026-12-27 11:50:00",
+   "entry": 44.0,
+   "stop": 43.8306,
+   "target": 44.3389,
+   "logged_at": "2026-12-27 14:04 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "4100.SR",
+   "frame": "15m",
+   "time": "2026-12-27 11:30:00",
+   "entry": 62.4,
+   "stop": 62.2918,
+   "target": 62.6164,
+   "logged_at": "2026-12-27 14:04 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "2350.SR",
+   "frame": "30m",
+   "time": "2026-12-27 11:00:00",
+   "entry": 4.87,
+   "stop": 4.8379,
+   "target": 4.9343,
+   "logged_at": "2026-12-27 14:04 UTC",
+   "status": "pending",
    "result_pct": null
   }
  ]
