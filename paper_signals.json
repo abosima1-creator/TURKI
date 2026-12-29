@@ -9,7 +9,7 @@
    "target": 187.3963,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": 1.161
+   "result_pct": 1.172
   },
   {
    "symbol": "ADP",
@@ -229,7 +229,7 @@
    "target": 460.957,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": 0.315
+   "result_pct": -0.072
   },
   {
    "symbol": "NFLX",
@@ -724,7 +724,7 @@
    "target": 161.8202,
    "logged_at": "2026-12-23 00:44 UTC",
    "status": "closed",
-   "result_pct": 0.434
+   "result_pct": 0.487
   },
   {
    "symbol": "NFLX",
@@ -1406,7 +1406,7 @@
    "target": 74.1334,
    "logged_at": "2026-12-29 01:10 UTC",
    "status": "closed",
-   "result_pct": 0.162
+   "result_pct": 0.414
   },
   {
    "symbol": "ZTS",
@@ -1449,7 +1449,7 @@
    "stop": 151.1182,
    "target": 159.7485,
    "logged_at": "2026-12-29 01:10 UTC",
-   "status": "pending",
+   "status": "expired",
    "result_pct": null
   },
   {
@@ -1526,8 +1526,8 @@
    "stop": 141.1468,
    "target": 145.7465,
    "logged_at": "2026-12-29 15:30 UTC",
-   "status": "pending",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 0.391
   },
   {
    "symbol": "1213.SR",
@@ -1560,6 +1560,28 @@
    "target": 647.081,
    "logged_at": "2026-12-29 15:30 UTC",
    "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "TT",
+   "frame": "5m",
+   "time": "2026-12-29 20:50:00",
+   "entry": 392.33,
+   "stop": 391.1999,
+   "target": 394.5901,
+   "logged_at": "2026-12-29 21:54 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "CHTR",
+   "frame": "30m",
+   "time": "2026-12-29 20:00:00",
+   "entry": 183.82,
+   "stop": 181.7565,
+   "target": 187.947,
+   "logged_at": "2026-12-29 21:54 UTC",
+   "status": "pending",
    "result_pct": null
   }
  ]
