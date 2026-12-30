@@ -1559,8 +1559,8 @@
    "stop": 619.8845,
    "target": 647.081,
    "logged_at": "2026-12-29 15:30 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": 0.357
   },
   {
    "symbol": "TT",
@@ -1680,7 +1680,7 @@
    "stop": 77.4675,
    "target": 78.7649,
    "logged_at": "2026-12-30 14:45 UTC",
-   "status": "pending",
+   "status": "cancelled",
    "result_pct": null
   },
   {
@@ -1691,7 +1691,7 @@
    "stop": 62.2511,
    "target": 64.4529,
    "logged_at": "2026-12-30 14:45 UTC",
-   "status": "pending",
+   "status": "expired",
    "result_pct": null
   },
   {
@@ -1702,7 +1702,7 @@
    "stop": 79.139,
    "target": 79.7571,
    "logged_at": "2026-12-30 14:45 UTC",
-   "status": "pending",
+   "status": "cancelled",
    "result_pct": null
   },
   {
@@ -1735,7 +1735,7 @@
    "stop": 39.9168,
    "target": 41.1863,
    "logged_at": "2026-12-30 14:45 UTC",
-   "status": "pending",
+   "status": "cancelled",
    "result_pct": null
   },
   {
@@ -1757,6 +1757,28 @@
    "stop": 100.9842,
    "target": 102.8767,
    "logged_at": "2026-12-30 14:45 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "SBAC",
+   "frame": "5m",
+   "time": "2026-12-30 20:50:00",
+   "entry": 185.29,
+   "stop": 184.7002,
+   "target": 186.4695,
+   "logged_at": "2026-12-30 20:56 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "EOG",
+   "frame": "15m",
+   "time": "2026-12-30 20:30:00",
+   "entry": 149.385,
+   "stop": 148.9483,
+   "target": 150.2583,
+   "logged_at": "2026-12-30 20:56 UTC",
    "status": "open",
    "result_pct": null
   }
