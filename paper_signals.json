@@ -9,7 +9,7 @@
    "target": 187.3963,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": 1.161
+   "result_pct": 1.172
   },
   {
    "symbol": "ADP",
@@ -229,7 +229,7 @@
    "target": 460.957,
    "logged_at": "2026-12-20 17:14 UTC",
    "status": "closed",
-   "result_pct": 0.315
+   "result_pct": -0.072
   },
   {
    "symbol": "NFLX",
@@ -724,7 +724,7 @@
    "target": 161.8202,
    "logged_at": "2026-12-23 00:44 UTC",
    "status": "closed",
-   "result_pct": 0.434
+   "result_pct": 0.487
   },
   {
    "symbol": "NFLX",
@@ -1406,7 +1406,7 @@
    "target": 74.1334,
    "logged_at": "2026-12-29 01:10 UTC",
    "status": "closed",
-   "result_pct": 0.162
+   "result_pct": 0.414
   },
   {
    "symbol": "ZTS",
@@ -1812,7 +1812,7 @@
    "stop": 136.8342,
    "target": 139.3115,
    "logged_at": "2026-12-31 14:57 UTC",
-   "status": "pending",
+   "status": "cancelled",
    "result_pct": null
   },
   {
@@ -1823,8 +1823,8 @@
    "stop": 116.4276,
    "target": 117.5747,
    "logged_at": "2026-12-31 14:57 UTC",
-   "status": "open",
-   "result_pct": null
+   "status": "closed",
+   "result_pct": -0.427
   },
   {
    "symbol": "AIG",
@@ -1945,6 +1945,204 @@
    "target": 446.4913,
    "logged_at": "2026-12-31 14:57 UTC",
    "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "ABT",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 110.14,
+   "stop": 109.9268,
+   "target": 110.5664,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "AMAT",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 285.08,
+   "stop": 283.4707,
+   "target": 288.2985,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "AMD",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 463.57,
+   "stop": 460.5338,
+   "target": 469.6425,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "APD",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 288.905,
+   "stop": 288.2795,
+   "target": 290.156,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "BAC",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 46.42,
+   "stop": 46.3157,
+   "target": 46.6286,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "CAT",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 565.95,
+   "stop": 564.5668,
+   "target": 568.7164,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "CSCO",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 134.16,
+   "stop": 133.3763,
+   "target": 135.7274,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "DVN",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 44.11,
+   "stop": 43.994,
+   "target": 44.3421,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "pending",
+   "result_pct": null
+  },
+  {
+   "symbol": "GD",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 379.4875,
+   "stop": 378.5697,
+   "target": 381.3231,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "GLW",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 101.95,
+   "stop": 101.4276,
+   "target": 102.9947,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "HON",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 227.22,
+   "stop": 226.7651,
+   "target": 228.1299,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "HPQ",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 31.63,
+   "stop": 31.4832,
+   "target": 31.9236,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "INTC",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 55.15,
+   "stop": 54.7741,
+   "target": 55.9019,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "LRCX",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 171.625,
+   "stop": 170.5733,
+   "target": 173.7284,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "MAS",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 74.31,
+   "stop": 74.0794,
+   "target": 74.7712,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "SRE",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 76.42,
+   "stop": 76.2822,
+   "target": 76.6956,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "STZ",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 127.24,
+   "stop": 126.9845,
+   "target": 127.751,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "cancelled",
+   "result_pct": null
+  },
+  {
+   "symbol": "TT",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 380.035,
+   "stop": 379.1961,
+   "target": 381.7127,
+   "logged_at": "2026-12-31 21:09 UTC",
+   "status": "open",
    "result_pct": null
   }
  ]
