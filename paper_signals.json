@@ -2166,6 +2166,28 @@
    "logged_at": "2027-01-01 01:53 UTC",
    "status": "cancelled",
    "result_pct": null
+  },
+  {
+   "symbol": "JPM",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 305.15,
+   "stop": 304.5616,
+   "target": 306.3267,
+   "logged_at": "2027-01-01 15:27 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "KO",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 93.285,
+   "stop": 93.1786,
+   "target": 93.4979,
+   "logged_at": "2027-01-01 15:27 UTC",
+   "status": "cancelled",
+   "result_pct": null
   }
  ]
 }
