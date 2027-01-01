@@ -2144,6 +2144,28 @@
    "logged_at": "2026-12-31 21:09 UTC",
    "status": "open",
    "result_pct": null
+  },
+  {
+   "symbol": "ETN",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 323.75,
+   "stop": 322.7462,
+   "target": 325.7576,
+   "logged_at": "2027-01-01 01:53 UTC",
+   "status": "open",
+   "result_pct": null
+  },
+  {
+   "symbol": "NEM",
+   "frame": "5m",
+   "time": "2026-12-31 20:50:00",
+   "entry": 106.21,
+   "stop": 105.8947,
+   "target": 106.8406,
+   "logged_at": "2027-01-01 01:53 UTC",
+   "status": "cancelled",
+   "result_pct": null
   }
  ]
 }
